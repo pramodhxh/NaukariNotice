@@ -12,7 +12,7 @@
         <i class="bi bi-plus-circle"></i> Add Job
     </a>
 
-    <a href="/NaukriNotice/admin/jobs/manage-jobs.php">
+    <a href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php">Manage Jobs</a>
         <i class="bi bi-table"></i> Manage Jobs
     </a>
 
