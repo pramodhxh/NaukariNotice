@@ -1,0 +1,213 @@
+<?php
+include 'includes/db.php';
+include 'includes/header.php';
+?>
+
+<div class="site-shell">
+
+<?php
+include 'includes/navbar.php';
+include 'includes/breaking-news.php';
+
+$limit = 10;
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+
+if ($page < 1) {
+    $page = 1;
+}
+
+$offset = ($page - 1) * $limit;
+
+$totalQuery = $conn->query("
+    SELECT 
+    (
+        SELECT COUNT(*) FROM admit_cards
+    ) 
+    +
+    (
+        SELECT COUNT(*) FROM jobs 
+        WHERE admit_card_link IS NOT NULL 
+        AND admit_card_link != ''
+    ) AS total
+");
+$totalRow = $totalQuery->fetch_assoc();
+$totalRecords = $totalRow['total'];
+$totalPages = ceil($totalRecords / $limit);
+
+$stmt = $conn->prepare("
+    (
+        SELECT 
+            id,
+            title,
+            department,
+            created_at AS display_date,
+            created_at AS sort_date,
+            download_link AS final_link,
+            'manual' AS source_type
+        FROM admit_cards
+    )
+
+    UNION ALL
+
+    (
+        SELECT 
+            id,
+            COALESCE(NULLIF(admit_card_title, ''), title) AS title,
+            department,
+            post_update AS display_date,
+            admit_card_updated_at AS sort_date,
+            CONCAT('job-details.php?id=', id) AS final_link,
+            'job' AS source_type
+        FROM jobs
+        WHERE admit_card_link IS NOT NULL
+        AND admit_card_link != ''
+    )
+
+    ORDER BY sort_date DESC
+    LIMIT ? OFFSET ?
+");
+
+$stmt->bind_param("ii", $limit, $offset);
+$stmt->execute();
+$result = $stmt->get_result();
+?>
+
+<section style="padding:30px 0;background:#f5f5f5;">
+<div class="container">
+
+<div style="
+    background:#fff;
+    border:2px solid #f2a100;
+    border-radius:3px;
+    overflow:hidden;
+">
+
+    <div style="
+        background:#a0003d;
+        color:white;
+        text-align:center;
+        font-size:26px;
+        font-weight:700;
+        padding:10px;
+    ">
+        Latest Admit Cards
+    </div>
+
+    <ul style="padding:20px 30px;margin:0;">
+
+        <?php if($result && $result->num_rows > 0){ ?>
+
+            <?php while($row = $result->fetch_assoc()){ ?>
+
+                <li style="margin-bottom:18px;line-height:1.6;">
+
+                    <a href="<?php echo !empty($row['final_link']) ? htmlspecialchars($row['final_link']) : '#'; ?>"
+                       <?php echo ($row['source_type'] == 'manual') ? 'target="_blank"' : ''; ?>
+                       class="box-link"
+                       data-link-id="<?php echo md5('admit-card-' . $row['id'] . $row['title']); ?>">
+
+                        <?php echo htmlspecialchars($row['title']); ?>
+
+                    </a>
+
+                    <br>
+
+                    <small style="color:#555;">
+
+                        <?php
+                        if(isset($row['department']) && !empty($row['department'])){
+                            echo htmlspecialchars($row['department']) . " | ";
+                        }
+                        ?>
+
+                        Published:
+                        <?php
+                        if (!empty($row['display_date']) && strtotime($row['display_date']) !== false) {
+    echo date("d M Y", strtotime($row['display_date']));
+} elseif (!empty($row['display_date'])) {
+    echo htmlspecialchars($row['display_date']);
+} else {
+    echo "Not Available";
+}
+                        ?>
+
+                    </small>
+
+                </li>
+
+            <?php } ?>
+
+        <?php } else { ?>
+
+            <li>No Admit Cards Available.</li>
+
+        <?php } ?>
+
+    </ul>
+
+    <?php if($totalPages > 1){ ?>
+
+    <div style="
+        text-align:center;
+        padding:15px;
+        border-top:1px solid #ddd;
+        background:#fafafa;
+    ">
+
+        <?php if($page > 1){ ?>
+            <a href="?page=<?php echo $page - 1; ?>"
+               style="
+                    padding:8px 12px;
+                    margin:3px;
+                    background:#a0003d;
+                    color:white;
+                    text-decoration:none;
+                    border-radius:3px;
+               ">
+                Prev
+            </a>
+        <?php } ?>
+
+        <?php for($i = 1; $i <= $totalPages; $i++){ ?>
+
+            <a href="?page=<?php echo $i; ?>"
+               style="
+                    padding:8px 12px;
+                    margin:3px;
+                    text-decoration:none;
+                    border-radius:3px;
+                    <?php echo ($i == $page)
+                        ? 'background:#f2a100;color:#000;font-weight:bold;'
+                        : 'background:#eee;color:#000;'; ?>
+               ">
+                <?php echo $i; ?>
+            </a>
+
+        <?php } ?>
+
+        <?php if($page < $totalPages){ ?>
+            <a href="?page=<?php echo $page + 1; ?>"
+               style="
+                    padding:8px 12px;
+                    margin:3px;
+                    background:#a0003d;
+                    color:white;
+                    text-decoration:none;
+                    border-radius:3px;
+               ">
+                Next
+            </a>
+        <?php } ?>
+
+    </div>
+
+    <?php } ?>
+	<?php include 'includes/footer.php'; ?>
+
+</div>
+
+</div>
+</section>
+
+</div>
+

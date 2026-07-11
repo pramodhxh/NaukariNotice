@@ -1,0 +1,42 @@
+# Private configuration and environment files
+.env
+.env.*
+includes/config.php
+admin/includes/config.php
+
+# User-uploaded files
+uploads/**
+!uploads/.gitkeep
+
+# Logs, cache and backups
+*.log
+logs/
+cache/
+storage/logs/
+storage/cache/
+backup/
+backups/
+*.sql
+*.sql.gz
+*.zip
+*.tar
+*.tar.gz
+
+# Local development and editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*~
+
+# Dependencies
+/vendor/
+/node_modules/
