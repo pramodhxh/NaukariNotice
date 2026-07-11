@@ -27,7 +27,7 @@ Answer Keys and Exam Updates.
 
 <div style="max-width:560px; margin:0 auto;">
 
-<form action="/NaukriNotice/search.php" method="GET">
+<form action="<?= SITE_URL ?>/search.php" method="GET">
 
 <div class="input-group">
 
