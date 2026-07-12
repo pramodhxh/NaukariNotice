@@ -1,11 +1,7 @@
 <?php
+require_once __DIR__ . '/../includes/admin-security.php';
 
-session_start();
+adminDestroySession();
 
-session_destroy();
-
-header("Location: login.php");
-
-exit();
-
-?>
+header('Location: ' . adminLoginUrl(['logout' => '1']));
+exit;

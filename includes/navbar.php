@@ -16,7 +16,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
             </a>
 
             <div class="nav-menu">
-
                 <a href="index.php" class="nav-box">Home</a>
                 <a href="jobs.php" class="nav-box">Latest Jobs</a>
                 <a href="results.php" class="nav-box">Results</a>
@@ -26,15 +25,6 @@ $current_page = basename($_SERVER['PHP_SELF']);
                 <a href="admissions.php" class="nav-box">Admissions</a>
                 <a href="scholarships.php" class="nav-box">Scholarships</a>
                 <a href="schemes.php" class="nav-box">Schemes</a>
-
-                <?php if(isset($_SESSION['admin_id'])) { ?>
-                    <a href="admin/dashboard.php" class="admin-box">Dashboard</a>
-                <?php } else { ?>
-                    <a href="admin/login.php" class="admin-box">
-                        <i class="bi bi-person-lock"></i> Admin
-                    </a>
-                <?php } ?>
-
             </div>
 
         </div>
@@ -48,7 +38,10 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".nav-box").forEach(function (link) {
         const linkPath = link.getAttribute("href").split("/").pop();
 
-        if (linkPath === currentPath || (currentPath === "" && linkPath === "index.php")) {
+        if (
+            linkPath === currentPath ||
+            (currentPath === "" && linkPath === "index.php")
+        ) {
             link.classList.add("active-nav");
         }
     });

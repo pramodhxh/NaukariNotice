@@ -1,8 +1,4 @@
 <?php
-session_start();
+require_once __DIR__ . '/admin-security.php';
 
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: login.php");
-    exit();
-}
-?>
+adminRequireAuth();
