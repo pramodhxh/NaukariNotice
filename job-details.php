@@ -90,7 +90,7 @@ function sectionBox($title, $content): void {
         return;
     }
 
-    echo '<div style="background:#a0003d;color:#fff;padding:10px;margin-top:25px;font-size:22px;font-weight:700;text-align:center;">' . e($title) . '</div>';
+    echo '<div class="job-section-title">' . e($title) . '</div>';
     echo '<div style="border:2px solid #f2a100;padding:18px;background:#fff;">';
     formatBulletText($content);
     echo '</div>';
@@ -110,9 +110,21 @@ include 'includes/breaking-news.php';
     .job-section-title{
         background:#a0003d;
         color:#fff;
-        padding:10px;
-        margin-top:25px;
-        font-size:22px;
+        padding:7px 10px;
+        margin-top:18px;
+        font-size:17px;
+        line-height:1.35;
+        font-weight:700;
+        text-align:center;
+    }
+
+    .sidebar-section-title{
+        background:#a0003d;
+        color:#fff;
+        padding:7px 10px;
+        margin:0;
+        font-size:17px;
+        line-height:1.35;
         font-weight:700;
         text-align:center;
     }
@@ -170,7 +182,7 @@ include 'includes/breaking-news.php';
 <div class="col-lg-8">
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;">
 
-<div style="background:#a0003d;color:#fff;padding:15px;text-align:center;font-size:26px;font-weight:700;">
+<div style="background:#a0003d;color:#fff;padding:11px 14px;text-align:center;font-size:21px;line-height:1.35;font-weight:700;">
     <?php echo e($job['title']); ?>
 </div>
 
@@ -765,7 +777,7 @@ foreach ($linkOrder as $linkType) {
 <div class="col-lg-4">
 
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;">
-<div style="background:#a0003d;color:#fff;padding:10px;font-size:22px;font-weight:700;text-align:center;">
+<div class="sidebar-section-title">
     Latest Jobs
 </div>
 
@@ -775,7 +787,7 @@ $latest = $conn->query('SELECT id, title FROM jobs ORDER BY id DESC LIMIT 8');
 if ($latest && $latest->num_rows > 0) {
     while ($latestJob = $latest->fetch_assoc()) {
 ?>
-<li style="margin-bottom:14px;line-height:1.5;">
+<li style="margin-bottom:8px;line-height:1.4;">
     <a href="job-details.php?id=<?php echo (int) $latestJob['id']; ?>&amp;from=jobs"
        style="color:#0000EE;text-decoration:underline;font-size:15px;"
        onmouseover="this.style.color='#cc0000';"
@@ -791,7 +803,7 @@ if ($latest && $latest->num_rows > 0) {
 </div>
 
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;margin-top:25px;">
-<div style="background:#a0003d;color:#fff;padding:10px;font-size:22px;font-weight:700;text-align:center;">
+<div class="sidebar-section-title">
     Advertisement
 </div>
 <div style="padding:35px;text-align:center;">Google AdSense Area</div>
