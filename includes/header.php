@@ -10,8 +10,7 @@ ini_set('display_errors', 0);
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon.png">
 
-<meta name="viewport"
-content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=1100, initial-scale=0.35, minimum-scale=0.2, maximum-scale=5, user-scalable=yes">
 
 <title>NaukriNotice</title>
 

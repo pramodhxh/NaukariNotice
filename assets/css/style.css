@@ -491,7 +491,7 @@ a {
    The page keeps the same visual structure on smaller screens.
    It does not stack the clock or navigation into a separate mobile design.
 */
-@media (max-width: 1032px) {
+/* @media (max-width: 1032px) {
     body {
         padding: 8px 0;
     }
@@ -520,4 +520,16 @@ a {
     .brand span {
         font-size: 15px !important;
     }
+}
+*/
+/* Desktop-style rendering on mobile */
+html,
+body {
+    min-width: 1100px;
+}
+
+.site-shell {
+    width: 1100px;
+    max-width: 1100px;
+    margin: 0 auto;
 }
