@@ -22,71 +22,145 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
     $csrfToken = $_POST['csrf_token'] ?? null;
+    $clientIp = adminClientIp();
 
     if (!adminVerifyCsrf(is_string($csrfToken) ? $csrfToken : null)) {
         $error = 'The login request expired. Please refresh the page and try again.';
     } elseif ($username === '' || $password === '') {
         $error = 'Invalid username or password.';
     } else {
-        $stmt = $conn->prepare(
-            'SELECT id, full_name, username, password, role, status
-             FROM admins
-             WHERE username = ?
-             LIMIT 1'
-        );
+        $throttle = adminThrottleStatus($conn, $username, $clientIp);
 
-        if ($stmt) {
-            $stmt->bind_param('s', $username);
-            $stmt->execute();
-            $result = $stmt->get_result();
-            $admin = $result ? $result->fetch_assoc() : null;
+        if ($throttle['blocked']) {
+            adminRecordLoginHistory(
+                $conn,
+                null,
+                $username,
+                $clientIp,
+                false,
+                'temporarily_blocked'
+            );
 
-            $validLogin = is_array($admin)
-                && (int) ($admin['status'] ?? 0) === 1
-                && password_verify($password, (string) ($admin['password'] ?? ''));
+            $error = 'Too many unsuccessful attempts. Try again in '
+                . adminFormatWaitTime($throttle['seconds_remaining'])
+                . '.';
+        } else {
+            $stmt = $conn->prepare(
+                'SELECT id, full_name, username, password, role, status
+                 FROM admins
+                 WHERE username = ?
+                 LIMIT 1'
+            );
 
-            if ($validLogin) {
-                session_regenerate_id(true);
+            if ($stmt) {
+                $stmt->bind_param('s', $username);
+                $stmt->execute();
+                $result = $stmt->get_result();
+                $admin = $result ? $result->fetch_assoc() : null;
 
-                $_SESSION['admin_id'] = (int) $admin['id'];
-                $_SESSION['admin_name'] = (string) $admin['full_name'];
-                $_SESSION['admin_role'] = (string) $admin['role'];
-                $_SESSION['admin_login_time'] = time();
-                $_SESSION['admin_last_activity'] = time();
-                $_SESSION['admin_ip'] = adminClientIp();
-                $_SESSION['admin_user_agent'] = adminUserAgentFingerprint();
+                $accountExists = is_array($admin);
+                $accountActive = $accountExists
+                    && (int) ($admin['status'] ?? 0) === 1;
+                $passwordCorrect = $accountExists
+                    && password_verify(
+                        $password,
+                        (string) ($admin['password'] ?? '')
+                    );
 
-                unset($_SESSION['admin_csrf_token']);
-                adminCsrfToken();
+                $validLogin = $accountActive && $passwordCorrect;
 
-                $loginIp = adminClientIp();
-                $adminId = (int) $admin['id'];
+                if ($validLogin) {
+                    $adminId = (int) $admin['id'];
 
-                $update = $conn->prepare(
-                    'UPDATE admins
-                     SET last_login = NOW(), last_login_ip = ?
-                     WHERE id = ?'
-                );
+                    adminClearThrottle($conn, $username, $clientIp);
+                    adminRecordLoginHistory(
+                        $conn,
+                        $adminId,
+                        $username,
+                        $clientIp,
+                        true,
+                        ''
+                    );
 
-                if ($update) {
-                    $update->bind_param('si', $loginIp, $adminId);
-                    $update->execute();
-                    $update->close();
+                    session_regenerate_id(true);
+
+                    $_SESSION['admin_id'] = $adminId;
+                    $_SESSION['admin_name'] = (string) $admin['full_name'];
+                    $_SESSION['admin_role'] = (string) $admin['role'];
+                    $_SESSION['admin_login_time'] = time();
+                    $_SESSION['admin_last_activity'] = time();
+                    $_SESSION['admin_ip'] = $clientIp;
+                    $_SESSION['admin_user_agent'] =
+                        adminUserAgentFingerprint();
+
+                    unset($_SESSION['admin_csrf_token']);
+                    adminCsrfToken();
+
+                    $update = $conn->prepare(
+                        'UPDATE admins
+                         SET last_login = NOW(), last_login_ip = ?
+                         WHERE id = ?'
+                    );
+
+                    if ($update) {
+                        $update->bind_param('si', $clientIp, $adminId);
+                        $update->execute();
+                        $update->close();
+                    }
+
+                    header('Location: ' . adminDashboardUrl());
+                    exit;
                 }
 
-                header('Location: ' . adminDashboardUrl());
-                exit;
-            }
+                $failureReason = !$accountExists
+                    ? 'unknown_username'
+                    : (!$accountActive
+                        ? 'inactive_account'
+                        : 'incorrect_password');
 
-            /*
-             * Keep the same response for an unknown username, disabled
-             * account, and wrong password to prevent username discovery.
-             */
-            usleep(350000);
-            $error = 'Invalid username or password.';
-            $stmt->close();
-        } else {
-            $error = 'Unable to process the login request right now.';
+                adminRecordLoginHistory(
+                    $conn,
+                    $accountExists ? (int) $admin['id'] : null,
+                    $username,
+                    $clientIp,
+                    false,
+                    $failureReason
+                );
+
+                $newThrottle = adminRegisterFailedAttempt(
+                    $conn,
+                    $username,
+                    $clientIp
+                );
+
+                /*
+                 * The visible response does not reveal whether the username
+                 * exists or whether the account is disabled.
+                 */
+                if ($newThrottle['blocked']) {
+                    $error = 'Too many unsuccessful attempts. Try again in 15 minutes.';
+                } else {
+                    usleep(350000);
+                    $remaining = max(
+                        0,
+                        ADMIN_MAX_FAILED_ATTEMPTS
+                        - $newThrottle['failed_attempts']
+                    );
+
+                    $error = 'Invalid username or password.';
+
+                    if ($remaining > 0 && $remaining <= 2) {
+                        $error .= ' ' . $remaining
+                            . ($remaining === 1
+                                ? ' attempt remains.'
+                                : ' attempts remain.');
+                    }
+                }
+
+                $stmt->close();
+            } else {
+                $error = 'Unable to process the login request right now.';
+            }
         }
     }
 }
@@ -176,7 +250,7 @@ $csrfToken = adminCsrfToken();
             </form>
 
             <p class="security-note text-center mt-3 mb-0">
-                Sessions close automatically after 30 minutes of inactivity.
+                Five failed attempts trigger a temporary 15-minute lock.
             </p>
         </div>
     </div>
