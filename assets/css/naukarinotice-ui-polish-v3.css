@@ -1,0 +1,257 @@
+/* =========================================================
+   NaukariNotice UI Polish v3.0
+   Add this file AFTER style.css and vacancy-builder.css
+   ========================================================= */
+
+/* ---------- Global Typography ---------- */
+body {
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    letter-spacing: -0.01em;
+}
+
+h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+h2 {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+h3 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+h4 {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* ---------- Main Job Title ---------- */
+.job-title,
+.job-page-title,
+.job-details-title {
+    font-size: 21px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    padding: 11px 14px !important;
+}
+
+/*
+   Fallback for the current job-details title that still uses inline styles.
+   This targets the first maroon title panel inside the main job card.
+*/
+.col-lg-8 > div[style*="border:2px solid #f2a100"] > div:first-child {
+    font-size: 21px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+    padding: 11px 14px !important;
+}
+
+/* ---------- Job Details Section Headings ---------- */
+.job-section-title {
+    margin-top: 18px !important;
+    padding: 7px 10px !important;
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+}
+
+.job-section-body {
+    padding: 13px 15px !important;
+}
+
+.job-section-body ul,
+.job-section-body ol {
+    line-height: 1.65 !important;
+    font-size: 14px !important;
+}
+
+.job-section-body li {
+    margin-bottom: 2px;
+}
+
+/* ---------- Generic Section Titles ---------- */
+.section-title {
+    margin-bottom: 24px !important;
+    font-size: 24px !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
+}
+
+.form-section-title,
+.admin-box-title {
+    padding: 9px 14px !important;
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+}
+
+/* ---------- Homepage and Listing Box Titles ---------- */
+.home-box-title,
+.box-title,
+.card-title,
+.latest-box-title {
+    font-size: 17px !important;
+    line-height: 1.35 !important;
+    font-weight: 700 !important;
+}
+
+.card-header,
+.list-group-item {
+    line-height: 1.45;
+}
+
+/* ---------- Links in Homepage Boxes ---------- */
+.box-link {
+    display: inline-block;
+    margin: 0 !important;
+    padding: 1px 0 !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    font-weight: 500 !important;
+}
+
+/* Reduce spacing where links are inside lists */
+.home-boxes ul,
+.job-box ul,
+.result-box ul,
+.admit-box ul,
+.syllabus-box ul,
+.latest-jobs-box ul {
+    margin-bottom: 0 !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+
+.home-boxes li,
+.job-box li,
+.result-box li,
+.admit-box li,
+.syllabus-box li,
+.latest-jobs-box li,
+.card-body li {
+    margin-bottom: 5px !important;
+    line-height: 1.35 !important;
+}
+
+/* Fallback for inline-styled list items on listing pages */
+li[style*="margin-bottom:16px"] {
+    margin-bottom: 9px !important;
+    line-height: 1.4 !important;
+}
+
+/* ---------- Important Links Table ---------- */
+.important-links-table td {
+    padding: 6px 9px !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+}
+
+.important-links-table .link-label {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+.important-links-table .btn {
+    margin: 1px 2px !important;
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    border-radius: 4px !important;
+}
+
+/* ---------- Vacancy Tables ---------- */
+.table {
+    font-size: 13px;
+}
+
+.table th {
+    padding: 7px 8px !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
+}
+
+.table td {
+    padding: 7px 8px !important;
+    line-height: 1.4 !important;
+}
+
+.vacancy-public-table th,
+.vacancy-public-table td,
+.vb-table th,
+.vb-table td {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+}
+
+/* ---------- Cards and Boxes ---------- */
+.card-body {
+    padding: 14px !important;
+}
+
+.job-card,
+.top-card {
+    border-radius: 10px !important;
+}
+
+.form-section-body {
+    padding: 15px !important;
+}
+
+.form-section {
+    margin-bottom: 17px !important;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+    font-weight: 600;
+}
+
+.btn-sm {
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+    padding: 52px 0 !important;
+}
+
+.hero h1 {
+    font-size: 34px !important;
+    line-height: 1.25 !important;
+}
+
+.hero p {
+    font-size: 15px !important;
+    line-height: 1.55 !important;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+    padding: 28px 32px !important;
+    font-size: 13px;
+}
+
+/* ---------- Compact vertical spacing ---------- */
+.section-space {
+    padding: 45px 0 !important;
+}
+
+.job-section-body p:last-child,
+.card-body p:last-child {
+    margin-bottom: 0 !important;
+}
