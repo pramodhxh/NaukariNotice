@@ -1,0 +1,184 @@
+/* NaukariNotice Vacancy Builder v2.1 - Spreadsheet UI */
+.vacancy-builder-help { line-height: 1.7; }
+
+.vacancy-builder {
+    border: 2px solid #343a40;
+    border-radius: 8px;
+    background: #f4f6f8;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,.08);
+}
+
+.vacancy-builder-toolbar,
+.vacancy-builder-formatbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #adb5bd;
+    background: linear-gradient(#ffffff, #f1f3f5);
+}
+
+.vacancy-builder-toolbar { position: sticky; top: 0; z-index: 8; }
+.vacancy-builder-formatbar { position: sticky; top: 48px; z-index: 7; }
+
+.vacancy-builder-formatbar label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vacancy-builder-formatbar .form-select,
+.vacancy-builder-formatbar .form-control {
+    width: auto;
+    min-width: 110px;
+}
+
+.vacancy-builder-formatbar [data-vb-control="link"] { min-width: 240px; }
+.vacancy-builder-formatbar input[type="color"] { width: 38px; height: 31px; padding: 2px; border: 1px solid #6c757d; }
+.vacancy-builder-check { padding-left: 28px; }
+
+.vacancy-builder-status {
+    padding: 8px 12px;
+    color: #253858;
+    background: #e9f2ff;
+    border-bottom: 1px solid #8eb8e8;
+    font-size: 13px;
+}
+
+.vacancy-builder-canvas {
+    max-height: 650px;
+    overflow: auto;
+    padding: 0;
+    background: #dfe3e8;
+    user-select: none;
+}
+
+.vacancy-builder-table {
+    width: max-content;
+    min-width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: #fff;
+    margin: 0;
+}
+
+.vacancy-builder-table col.vb-row-number-col { width: 46px !important; }
+
+.vacancy-builder-table th,
+.vacancy-builder-table td {
+    position: relative;
+    min-width: 80px;
+    height: 48px;
+    padding: 0;
+    vertical-align: middle;
+    cursor: cell;
+    border: 2px solid #343a40 !important;
+}
+
+.vacancy-builder-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+}
+
+.vb-corner-cell,
+.vb-column-letter,
+.vb-row-number {
+    color: #212529 !important;
+    background: #d6dbe1 !important;
+    font-weight: 700;
+    text-align: center !important;
+    user-select: none;
+}
+
+.vb-corner-cell { left: 0; z-index: 7 !important; }
+.vb-row-number { position: sticky !important; left: 0; z-index: 4; width: 46px; min-width: 46px !important; }
+.vb-column-letter { height: 34px !important; min-height: 34px; }
+
+.vb-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 9;
+}
+
+.vb-resize-handle:hover { background: rgba(13,110,253,.45); }
+
+.vacancy-builder-table td.is-selected,
+.vacancy-builder-table th.is-selected {
+    outline: 3px solid #0d6efd;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 9999px rgba(13,110,253,.12);
+}
+
+.vacancy-builder-table .is-bold .vacancy-cell-editor { font-weight: 700; }
+.vacancy-builder-table .has-link::after {
+    position: absolute;
+    top: 3px;
+    right: 5px;
+    content: "🔗";
+    font-size: 11px;
+}
+
+.vacancy-cell-editor {
+    min-height: 46px;
+    padding: 9px 10px;
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.vacancy-cell-editor:focus {
+    background: rgba(255,255,255,.78);
+    box-shadow: inset 0 0 0 3px #0d6efd;
+}
+
+.vacancy-context-menu {
+    position: fixed;
+    z-index: 99999;
+    display: none;
+    width: 210px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #6c757d;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}
+
+.vacancy-context-menu button {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    color: #212529;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    text-align: left;
+    font-size: 13px;
+}
+
+.vacancy-context-menu button:hover { background: #e9f2ff; }
+.vacancy-context-menu button:nth-last-child(-n+2) { color: #b02a37; }
+
+.vacancy-public-table { table-layout: fixed; }
+.vacancy-public-table th { font-weight: 700; }
+.vacancy-public-table td,
+.vacancy-public-table th {
+    min-width: 90px;
+    padding: 10px;
+    vertical-align: middle;
+    border: 2px solid #343a40 !important;
+}
+
+@media (max-width: 900px) {
+    .vacancy-builder-formatbar [data-vb-control="link"] { min-width: 180px; }
+}

@@ -39,4 +39,4 @@ desktop.ini
 
 # Dependencies
 /vendor/
-/node_modules/
+/node_modules/backup-before-vacancy-builder/

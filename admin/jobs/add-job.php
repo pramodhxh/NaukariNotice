@@ -24,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $department = postValue('department');
     $category = postValue('category', 0);
     $qualification = postValue('qualification');
-    $vacancies = postValue('vacancies', 0);
+    $vacancies = postValue('vacancies');
+    $vacancies = ($vacancies === '') ? null : $vacancies;
     $location = postValue('location');
     $salary = postValue('salary');
 
@@ -79,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $important_instructions = postValue('important_instructions');
     $short_description = postValue('short_description');
     $description = postValue('description');
-    $vacancy_details = "";
+    $vacancy_details = postValue('vacancy_details');
 
     $columns = [
         'title',
@@ -225,12 +226,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
                 $state_name = $_POST['state_name'][$key] ?? '';
                 $post_name = $_POST['post_name'][$key] ?? '';
-                $total_post = $_POST['total_post'][$key] ?? 0;
-                $ur_post = $_POST['ur_post'][$key] ?? 0;
-                $ews_post = $_POST['ews_post'][$key] ?? 0;
-                $obc_post = $_POST['obc_post'][$key] ?? 0;
-                $sc_post = $_POST['sc_post'][$key] ?? 0;
-                $st_post = $_POST['st_post'][$key] ?? 0;
+                $total_postRaw = trim((string) ($_POST['total_post'][$key] ?? ''));
+                $total_post = ($total_postRaw === '') ? null : (int) $total_postRaw;
+                $ur_postRaw = trim((string) ($_POST['ur_post'][$key] ?? ''));
+                $ur_post = ($ur_postRaw === '') ? null : (int) $ur_postRaw;
+                $ews_postRaw = trim((string) ($_POST['ews_post'][$key] ?? ''));
+                $ews_post = ($ews_postRaw === '') ? null : (int) $ews_postRaw;
+                $obc_postRaw = trim((string) ($_POST['obc_post'][$key] ?? ''));
+                $obc_post = ($obc_postRaw === '') ? null : (int) $obc_postRaw;
+                $sc_postRaw = trim((string) ($_POST['sc_post'][$key] ?? ''));
+                $sc_post = ($sc_postRaw === '') ? null : (int) $sc_postRaw;
+                $st_postRaw = trim((string) ($_POST['st_post'][$key] ?? ''));
+                $st_post = ($st_postRaw === '') ? null : (int) $st_postRaw;
                 $eligibility = $_POST['eligibility'][$key] ?? '';
 
                 $vacancyStmt->bind_param(
@@ -302,6 +309,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
+<link rel="stylesheet" href="../../assets/css/vacancy-builder.css">
 
 <div class="container-fluid">
 
@@ -349,7 +357,7 @@ while($cat = $result->fetch_assoc()){
 
 <div class="col-md-4 mb-3">
 <label>Vacancies</label>
-<input type="number" class="form-control" name="vacancies" value="0">
+<input type="number" class="form-control" name="vacancies" value="" placeholder="Leave blank if not available">
 </div>
 
 <div class="col-md-4 mb-3">
@@ -414,43 +422,74 @@ while($cat = $result->fetch_assoc()){
 </div>
 
 <div class="form-section">
-<div class="form-section-title vacancy">Vacancy Details</div>
+<div class="form-section-title vacancy">NaukariNotice Vacancy Builder v2.0</div>
 <div class="form-section-body">
 
-<div class="table-responsive">
-<table class="table table-bordered" id="vacancyTable">
-<thead class="table-warning">
-<tr>
-<th>State</th>
-<th>Post Name</th>
-<th>Total</th>
-<th>UR</th>
-<th>EWS</th>
-<th>OBC</th>
-<th>SC</th>
-<th>ST</th>
-<th>Eligibility</th>
-<th>Action</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><input type="text" name="state_name[]" class="form-control"></td>
-<td><input type="text" name="post_name[]" class="form-control"></td>
-<td><input type="number" name="total_post[]" class="form-control" value="0"></td>
-<td><input type="number" name="ur_post[]" class="form-control" value="0"></td>
-<td><input type="number" name="ews_post[]" class="form-control" value="0"></td>
-<td><input type="number" name="obc_post[]" class="form-control" value="0"></td>
-<td><input type="number" name="sc_post[]" class="form-control" value="0"></td>
-<td><input type="number" name="st_post[]" class="form-control" value="0"></td>
-<td><textarea name="eligibility[]" class="form-control" rows="2"></textarea></td>
-<td><button type="button" class="btn btn-danger removeRow">Delete</button></td>
-</tr>
-</tbody>
-</table>
+<div class="alert alert-info vacancy-builder-help">
+    Build any vacancy table visually. Add header rows for sub-columns, select cells and merge them,
+    add links inside cells, and preview the exact public table before publishing.
 </div>
 
-<button type="button" class="btn btn-primary" id="addRow">+ Add Row</button>
+<input type="hidden" name="vacancy_details" id="vacancy_details" value="">
+
+<div id="vacancyBuilder" class="vacancy-builder" data-input="vacancy_details">
+    <div class="vacancy-builder-toolbar">
+        <button type="button" class="btn btn-primary btn-sm" data-vb-action="add-row">+ Data Row</button>
+        <button type="button" class="btn btn-warning btn-sm" data-vb-action="add-header-row">+ Header Row</button>
+        <button type="button" class="btn btn-primary btn-sm" data-vb-action="add-column">+ Column</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-vb-action="delete-row">Delete Row</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-vb-action="delete-column">Delete Column</button>
+        <button type="button" class="btn btn-success btn-sm" data-vb-action="merge">Merge Selected</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-vb-action="split">Split Cell</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-vb-action="clear-selection">Clear Selection</button>
+        <button type="button" class="btn btn-dark btn-sm" data-vb-action="preview">Preview</button>
+    </div>
+
+    <div class="vacancy-builder-formatbar">
+        <label>Cell type
+            <select class="form-select form-select-sm" data-vb-control="type">
+                <option value="data">Data</option>
+                <option value="header">Header</option>
+            </select>
+        </label>
+        <label>Alignment
+            <select class="form-select form-select-sm" data-vb-control="align">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+            </select>
+        </label>
+        <label class="form-check vacancy-builder-check">
+            <input class="form-check-input" type="checkbox" data-vb-control="bold">
+            <span class="form-check-label">Bold</span>
+        </label>
+        <label>Link URL
+            <input type="url" class="form-control form-control-sm" data-vb-control="link" placeholder="https://example.com">
+        </label>
+        <label>Link target
+            <select class="form-select form-select-sm" data-vb-control="target">
+                <option value="_blank">New tab</option>
+                <option value="_self">Same tab</option>
+            </select>
+        </label>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-vb-action="apply-format">Apply to Selected</button>
+    </div>
+
+    <div class="vacancy-builder-status" data-vb-status>Select one or more cells to edit or merge.</div>
+    <div class="vacancy-builder-canvas" data-vb-canvas></div>
+</div>
+
+<div class="modal fade" id="vacancyPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Vacancy Table Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" data-vb-preview></div>
+        </div>
+    </div>
+</div>
 
 </div>
 </div>
@@ -687,58 +726,24 @@ while($cat = $result->fetch_assoc()){
 
 </div>
 
+<script src="../../assets/js/vacancy-builder.js"></script>
 <script>
-document.getElementById("addRow").addEventListener("click", function () {
-    let tableBody = document.querySelector("#vacancyTable tbody");
-    let newRow = document.createElement("tr");
-
-    newRow.innerHTML = `
-        <td><input type="text" name="state_name[]" class="form-control"></td>
-        <td><input type="text" name="post_name[]" class="form-control"></td>
-        <td><input type="number" name="total_post[]" class="form-control" value="0"></td>
-        <td><input type="number" name="ur_post[]" class="form-control" value="0"></td>
-        <td><input type="number" name="ews_post[]" class="form-control" value="0"></td>
-        <td><input type="number" name="obc_post[]" class="form-control" value="0"></td>
-        <td><input type="number" name="sc_post[]" class="form-control" value="0"></td>
-        <td><input type="number" name="st_post[]" class="form-control" value="0"></td>
-        <td><textarea name="eligibility[]" class="form-control" rows="2"></textarea></td>
-        <td><button type="button" class="btn btn-danger removeRow">Delete</button></td>
-    `;
-
-    tableBody.appendChild(newRow);
-});
-
 document.getElementById("addCustomLink").addEventListener("click", function () {
-    let tableBody = document.querySelector("#customLinksTable tbody");
-    let newRow = document.createElement("tr");
-
+    const tableBody = document.querySelector("#customLinksTable tbody");
+    const newRow = document.createElement("tr");
     newRow.innerHTML = `
         <td><input type="text" name="custom_link_title[]" class="form-control" placeholder="Download Admit Card"></td>
         <td><input type="text" name="custom_link_text[]" class="form-control" value="Click Here"></td>
         <td><input type="text" name="custom_link_url[]" class="form-control" placeholder="https://example.com"></td>
-        <td><button type="button" class="btn btn-danger removeCustomLink">Delete</button></td>
-    `;
-
+        <td><button type="button" class="btn btn-danger removeCustomLink">Delete</button></td>`;
     tableBody.appendChild(newRow);
 });
 
-document.addEventListener("click", function (e) {
-    if (e.target.classList.contains("removeRow")) {
-        let rows = document.querySelectorAll("#vacancyTable tbody tr");
-        if (rows.length > 1) {
-            e.target.closest("tr").remove();
-        } else {
-            alert("At least one vacancy row is required.");
-        }
-    }
-
-    if (e.target.classList.contains("removeCustomLink")) {
-        let rows = document.querySelectorAll("#customLinksTable tbody tr");
-        if (rows.length > 1) {
-            e.target.closest("tr").remove();
-        } else {
-            alert("At least one custom link row is required.");
-        }
+document.addEventListener("click", function (event) {
+    if (event.target.classList.contains("removeCustomLink")) {
+        const rows = document.querySelectorAll("#customLinksTable tbody tr");
+        if (rows.length > 1) event.target.closest("tr").remove();
+        else alert("At least one custom link row is required.");
     }
 });
 </script>

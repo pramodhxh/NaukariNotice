@@ -26,9 +26,8 @@ ini_set('display_errors', 0);
 
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/naukarinotice-ui-polish-v3.css">
-
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="stylesheet" href="/assets/css/naukarinotice-ui-polish-v3.css">
 </head>
 
 <body>

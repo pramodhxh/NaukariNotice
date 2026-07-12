@@ -50,6 +50,12 @@ function hasValue($value): bool {
     return trim((string) ($value ?? '')) !== '';
 }
 
+/** Optional public fields: blank, NULL and automatic zero are hidden. */
+function hasDisplayValue($value): bool {
+    $value = trim((string) ($value ?? ''));
+    return $value !== '' && $value !== '0' && $value !== '0.00';
+}
+
 function formatBulletText($text): void {
     $text = trim((string) ($text ?? ''));
 
@@ -117,6 +123,20 @@ include 'includes/breaking-news.php';
         background:#fff;
     }
 
+
+    .vacancy-public-table th{
+        background:#fff3cd;
+        color:#212529;
+        font-weight:700;
+    }
+
+    .vacancy-public-table td,
+    .vacancy-public-table th{
+        min-width:90px;
+        padding:10px;
+        border:2px solid #343a40 !important;
+    }
+
     .important-links-table td{
         vertical-align:middle;
     }
@@ -174,9 +194,9 @@ if (hasValue($job['short_info'])) {
 <div class="job-section-title">Vacancy Details</div>
 <div class="job-section-body">
 
-<?php if (hasValue($job['vacancies']) || hasValue($job['location']) || hasValue($job['salary'])) { ?>
+<?php if (hasDisplayValue($job['vacancies']) || hasValue($job['location']) || hasValue($job['salary'])) { ?>
 <ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
-    <?php if (hasValue($job['vacancies'])) { ?>
+    <?php if (hasDisplayValue($job['vacancies'])) { ?>
         <li>Total Vacancies : <strong><?php echo e($job['vacancies']); ?></strong></li>
     <?php } ?>
 
@@ -191,94 +211,136 @@ if (hasValue($job['short_info'])) {
 <?php } ?>
 
 <?php
-$vacancyQuery = $conn->prepare('SELECT * FROM job_post_details WHERE job_id = ? ORDER BY id ASC');
-$vacancies = [];
+$vacancyV2 = json_decode((string) ($job['vacancy_details'] ?? ''), true);
+$isVacancyV2 = is_array($vacancyV2) && (int) ($vacancyV2['version'] ?? 0) === 2;
 
-if ($vacancyQuery) {
-    $vacancyQuery->bind_param('i', $id);
-    $vacancyQuery->execute();
-    $vacancyResult = $vacancyQuery->get_result();
-
-    while ($vacancyRow = $vacancyResult->fetch_assoc()) {
-        $vacancies[] = $vacancyRow;
-    }
-}
-
-$showState = false;
-$showTotal = false;
-$showUR = false;
-$showEWS = false;
-$showOBC = false;
-$showSC = false;
-$showST = false;
-$showEligibility = false;
-
-foreach ($vacancies as $vacancyRow) {
-    if (hasValue($vacancyRow['state_name'] ?? '')) $showState = true;
-    if (($vacancyRow['total_post'] ?? '') !== '' && $vacancyRow['total_post'] !== null) $showTotal = true;
-    if (($vacancyRow['ur_post'] ?? '') !== '' && $vacancyRow['ur_post'] !== null) $showUR = true;
-    if (($vacancyRow['ews_post'] ?? '') !== '' && $vacancyRow['ews_post'] !== null) $showEWS = true;
-    if (($vacancyRow['obc_post'] ?? '') !== '' && $vacancyRow['obc_post'] !== null) $showOBC = true;
-    if (($vacancyRow['sc_post'] ?? '') !== '' && $vacancyRow['sc_post'] !== null) $showSC = true;
-    if (($vacancyRow['st_post'] ?? '') !== '' && $vacancyRow['st_post'] !== null) $showST = true;
-    if (hasValue($vacancyRow['eligibility'] ?? '')) $showEligibility = true;
-}
+if ($isVacancyV2 && !empty($vacancyV2['rows']) && is_array($vacancyV2['rows'])) {
 ?>
-
-<?php if (count($vacancies) > 0) { ?>
 <div class="table-responsive mt-3">
-<table class="table table-bordered table-striped mb-0">
-<thead class="table-warning">
-<tr>
-    <?php if ($showState) { ?><th>State</th><?php } ?>
-    <th>Post Name</th>
-    <?php if ($showTotal) { ?><th>Total</th><?php } ?>
-    <?php if ($showUR) { ?><th>UR</th><?php } ?>
-    <?php if ($showEWS) { ?><th>EWS</th><?php } ?>
-    <?php if ($showOBC) { ?><th>OBC</th><?php } ?>
-    <?php if ($showSC) { ?><th>SC</th><?php } ?>
-    <?php if ($showST) { ?><th>ST</th><?php } ?>
-    <?php if ($showEligibility) { ?><th>Eligibility</th><?php } ?>
-</tr>
-</thead>
-<tbody>
-<?php foreach ($vacancies as $vac) { ?>
-<tr>
-    <?php if ($showState) { ?><td><?php echo e($vac['state_name']); ?></td><?php } ?>
-    <td><strong><?php echo e($vac['post_name']); ?></strong></td>
-    <?php if ($showTotal) { ?><td><?php echo e($vac['total_post']); ?></td><?php } ?>
-    <?php if ($showUR) { ?><td><?php echo e($vac['ur_post']); ?></td><?php } ?>
-    <?php if ($showEWS) { ?><td><?php echo e($vac['ews_post']); ?></td><?php } ?>
-    <?php if ($showOBC) { ?><td><?php echo e($vac['obc_post']); ?></td><?php } ?>
-    <?php if ($showSC) { ?><td><?php echo e($vac['sc_post']); ?></td><?php } ?>
-    <?php if ($showST) { ?><td><?php echo e($vac['st_post']); ?></td><?php } ?>
+<table class="table table-bordered vacancy-public-table mb-0">
+<?php
+if (!empty($vacancyV2['columnWidths']) && is_array($vacancyV2['columnWidths'])) {
+    echo '<colgroup>';
+    foreach ($vacancyV2['columnWidths'] as $columnWidth) {
+        $safeWidth = max(80, min(500, (int) $columnWidth));
+        echo '<col style="width:' . $safeWidth . 'px">';
+    }
+    echo '</colgroup>';
+}
 
-    <?php if ($showEligibility) { ?>
-    <td>
-        <?php
-        $eligibilityText = trim((string) ($vac['eligibility'] ?? ''));
-        if ($eligibilityText !== '') {
-            $points = preg_split('/\r\n|\r|\n/', $eligibilityText);
-            echo '<ul style="margin:0;padding-left:18px;line-height:1.7;">';
-            foreach ($points as $point) {
-                $point = trim($point);
-                if ($point !== '') {
-                    echo '<li>' . e($point) . '</li>';
-                }
-            }
-            echo '</ul>';
-        } else {
-            echo '-';
+$bodyStarted = false;
+foreach ($vacancyV2['rows'] as $designerRow) {
+    $rowKind = (($designerRow['kind'] ?? 'data') === 'header') ? 'header' : 'data';
+
+    if ($rowKind === 'header' && !$bodyStarted) {
+        if (!isset($headStarted)) {
+            echo '<thead class="table-warning">';
+            $headStarted = true;
         }
-        ?>
-    </td>
-    <?php } ?>
-</tr>
-<?php } ?>
-</tbody>
+    } else {
+        if (isset($headStarted) && !$bodyStarted) {
+            echo '</thead><tbody>';
+            $bodyStarted = true;
+        } elseif (!isset($headStarted) && !$bodyStarted) {
+            echo '<tbody>';
+            $bodyStarted = true;
+        }
+    }
+
+    echo '<tr>';
+    foreach (($designerRow['cells'] ?? []) as $cell) {
+        if (!empty($cell['hidden'])) continue;
+
+        $tag = (($cell['type'] ?? $rowKind) === 'header' || $rowKind === 'header') ? 'th' : 'td';
+        $rowspan = max(1, (int) ($cell['rowspan'] ?? 1));
+        $colspan = max(1, (int) ($cell['colspan'] ?? 1));
+        $align = in_array(($cell['align'] ?? 'left'), ['left', 'center', 'right'], true)
+            ? $cell['align'] : 'left';
+        $background = preg_match('/^#[0-9a-f]{6}$/i', (string) ($cell['background'] ?? ''))
+            ? $cell['background'] : (($tag === 'th') ? '#fff3cd' : '#ffffff');
+        $textColor = preg_match('/^#[0-9a-f]{6}$/i', (string) ($cell['color'] ?? ''))
+            ? $cell['color'] : '#212529';
+        $style = 'text-align:' . $align . ';vertical-align:middle;white-space:pre-line;';
+        $style .= 'background:' . $background . ';color:' . $textColor . ';';
+        if (!empty($cell['bold'])) $style .= 'font-weight:700;';
+
+        echo '<' . $tag . ' rowspan="' . $rowspan . '" colspan="' . $colspan . '" style="' . e($style) . '">';
+        $text = e($cell['text'] ?? '');
+        $link = trim((string) ($cell['link'] ?? ''));
+        if ($link !== '' && filter_var($link, FILTER_VALIDATE_URL)) {
+            $target = (($cell['target'] ?? '_blank') === '_self') ? '_self' : '_blank';
+            echo '<a href="' . e($link) . '" target="' . e($target) . '" rel="noopener noreferrer">' . $text . '</a>';
+        } else {
+            echo $text;
+        }
+        echo '</' . $tag . '>';
+    }
+    echo '</tr>';
+}
+if (isset($headStarted) && !$bodyStarted) echo '</thead>';
+if ($bodyStarted) echo '</tbody>';
+?>
 </table>
 </div>
+<?php
+} else {
+    /* Backward-compatible rendering for jobs created with the old fixed vacancy table. */
+    $vacancyQuery = $conn->prepare('SELECT * FROM job_post_details WHERE job_id = ? ORDER BY id ASC');
+    $vacancies = [];
+
+    if ($vacancyQuery) {
+        $vacancyQuery->bind_param('i', $id);
+        $vacancyQuery->execute();
+        $vacancyResult = $vacancyQuery->get_result();
+        while ($vacancyRow = $vacancyResult->fetch_assoc()) $vacancies[] = $vacancyRow;
+    }
+
+    $fieldMap = [
+        'state_name' => 'State', 'post_name' => 'Post Name', 'total_post' => 'Total',
+        'ur_post' => 'UR', 'ews_post' => 'EWS', 'obc_post' => 'OBC',
+        'sc_post' => 'SC', 'st_post' => 'ST', 'eligibility' => 'Eligibility'
+    ];
+    $visibleFields = [];
+    $legacyNumericFields = ['total_post', 'ur_post', 'ews_post', 'obc_post', 'sc_post', 'st_post'];
+    foreach ($fieldMap as $field => $label) {
+        foreach ($vacancies as $legacyVacancy) {
+            $fieldValue = $legacyVacancy[$field] ?? '';
+            $isVisible = in_array($field, $legacyNumericFields, true)
+                ? hasDisplayValue($fieldValue)
+                : hasValue($fieldValue);
+
+            if ($isVisible) {
+                $visibleFields[$field] = $label;
+                break;
+            }
+        }
+    }
+
+    if (count($vacancies) > 0) {
+?>
+<div class="table-responsive mt-3">
+<table class="table table-bordered table-striped mb-0">
+<thead class="table-warning"><tr>
+<?php foreach ($visibleFields as $label) { ?><th><?php echo e($label); ?></th><?php } ?>
+</tr></thead>
+<tbody>
+<?php foreach ($vacancies as $legacyVacancy) { ?><tr>
+<?php foreach ($visibleFields as $field => $label) { ?>
+<td style="white-space:pre-line;"><?php
+$value = $legacyVacancy[$field] ?? '';
+if (in_array($field, $legacyNumericFields, true) && !hasDisplayValue($value)) {
+    echo '';
+} else {
+    echo e($value);
+}
+?></td>
 <?php } ?>
+</tr><?php } ?>
+</tbody></table></div>
+<?php
+    }
+}
+?>
 
 </div>
 
