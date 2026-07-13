@@ -19,6 +19,52 @@ function normalizeJobTitle($title) {
     return strtolower($title);
 }
 
+
+function makeSlug($text) {
+    $text = trim((string) $text);
+
+    if (function_exists('iconv')) {
+        $converted = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $text);
+        if ($converted !== false) {
+            $text = $converted;
+        }
+    }
+
+    $text = strtolower($text);
+    $text = preg_replace('/[^a-z0-9]+/', '-', $text);
+    $text = trim($text, '-');
+
+    return $text !== '' ? $text : 'job';
+}
+
+function generateUniqueSlug($conn, $title) {
+    $baseSlug = makeSlug($title);
+    $slug = $baseSlug;
+    $counter = 2;
+
+    $check = $conn->prepare("SELECT id FROM jobs WHERE slug = ? LIMIT 1");
+
+    if (!$check) {
+        throw new RuntimeException("Slug check failed: " . $conn->error);
+    }
+
+    while (true) {
+        $check->bind_param("s", $slug);
+        $check->execute();
+        $result = $check->get_result();
+
+        if ($result->num_rows === 0) {
+            break;
+        }
+
+        $slug = $baseSlug . '-' . $counter;
+        $counter++;
+    }
+
+    $check->close();
+    return $slug;
+}
+
 function duplicateJobTitleExists($conn, $title) {
     $normalizedTitle = normalizeJobTitle($title);
     $check = $conn->prepare("SELECT id, title FROM jobs");
@@ -63,6 +109,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $messageType = "danger";
     } else {
 
+    $slug = generateUniqueSlug($conn, $title);
+
     $department = postValue('department');
     $category = postValue('category', 0);
     $qualification = postValue('qualification');
@@ -72,6 +120,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $salary = postValue('salary');
 
     $post_update = postValue('post_update');
+    if ($post_update === '') {
+        $post_update = date("d F Y | h:i A");
+    }
+
+    $updated_at = date("Y-m-d H:i:s");
+
     $start_date = postValue('start_date');
     $last_date = postValue('last_date');
     $exam_date = postValue('exam_date');
@@ -126,6 +180,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $columns = [
         'title',
+        'slug',
         'department',
         'category_id',
         'qualification',
@@ -135,6 +190,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         'age_limit',
         'application_fee',
         'post_update',
+        'updated_at',
         'short_info',
         'exam_date',
         'admit_card_date',
@@ -177,6 +233,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $params = [
         $title,
+        $slug,
         $department,
         $category,
         $qualification,
@@ -186,6 +243,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $age_limit,
         $application_fee,
         $post_update,
+        $updated_at,
         $short_info,
         $exam_date,
         $admit_card_date,
@@ -342,7 +400,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
 
-        $message = "Job Added Successfully!";
+        $message = "Job Added Successfully! Friendly URL slug: " . $slug;
     } else {
         $message = "Error: " . $stmt->error;
         $messageType = "danger";
@@ -380,7 +438,7 @@ include '../includes/sidebar.php';
 
 <div class="col-md-6 mb-3">
 <label>Department</label>
-<input type="text" class="form-control" name="department">
+<input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars(postValue('department')); ?>">
 </div>
 
 <div class="col-md-6 mb-3">
@@ -397,7 +455,7 @@ while($cat = $result->fetch_assoc()){
 
 <div class="col-md-6 mb-3">
 <label>Qualification</label>
-<input type="text" class="form-control" name="qualification">
+<input type="text" class="form-control" name="qualification" value="<?php echo htmlspecialchars(postValue('qualification')); ?>">
 </div>
 
 <div class="col-md-4 mb-3">
@@ -407,12 +465,12 @@ while($cat = $result->fetch_assoc()){
 
 <div class="col-md-4 mb-3">
 <label>Location</label>
-<input type="text" class="form-control" name="location">
+<input type="text" class="form-control" name="location" value="<?php echo htmlspecialchars(postValue('location')); ?>">
 </div>
 
 <div class="col-md-4 mb-3">
 <label>Salary</label>
-<input type="text" class="form-control" name="salary">
+<input type="text" class="form-control" name="salary" value="<?php echo htmlspecialchars(postValue('salary')); ?>">
 </div>
 
 </div>
