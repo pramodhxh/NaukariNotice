@@ -1,11 +1,16 @@
 <?php
 include 'includes/db.php';
+require_once 'includes/url-helper.php';
 
-if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
-    die('Invalid Job ID');
+$slug = trim((string) ($_GET['slug'] ?? ''));
+$id = isset($_GET['id']) && is_numeric($_GET['id'])
+    ? (int) $_GET['id']
+    : 0;
+
+if ($slug === '' && $id < 1) {
+    http_response_code(404);
+    die('Job not found');
 }
-
-$id = (int) $_GET['id'];
 
 $from = $_GET['from'] ?? 'jobs';
 
@@ -21,18 +26,36 @@ if (!in_array($from, $allowedSources, true)) {
     $from = 'jobs';
 }
 
-$stmt = $conn->prepare("
-    SELECT jobs.*, categories.name AS category_name
-    FROM jobs
-    LEFT JOIN categories ON jobs.category_id = categories.id
-    WHERE jobs.id = ?
-");
+if ($slug !== '') {
+    $stmt = $conn->prepare("
+        SELECT jobs.*, categories.name AS category_name
+        FROM jobs
+        LEFT JOIN categories ON jobs.category_id = categories.id
+        WHERE jobs.slug = ?
+        LIMIT 1
+    ");
 
-if (!$stmt) {
-    die('Prepare failed: ' . $conn->error);
+    if (!$stmt) {
+        die('Prepare failed: ' . $conn->error);
+    }
+
+    $stmt->bind_param('s', $slug);
+} else {
+    $stmt = $conn->prepare("
+        SELECT jobs.*, categories.name AS category_name
+        FROM jobs
+        LEFT JOIN categories ON jobs.category_id = categories.id
+        WHERE jobs.id = ?
+        LIMIT 1
+    ");
+
+    if (!$stmt) {
+        die('Prepare failed: ' . $conn->error);
+    }
+
+    $stmt->bind_param('i', $id);
 }
 
-$stmt->bind_param('i', $id);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -41,6 +64,19 @@ if (!$result || $result->num_rows === 0) {
 }
 
 $job = $result->fetch_assoc();
+$id = (int) $job['id'];
+
+$canonicalJobUrl = jobPublicUrl($job, 'jobs');
+
+/*
+ * Permanently redirect legacy ID-based URLs to the final slug URL.
+ * Query parameter "from" is preserved only for module button ordering.
+ */
+if ($slug === '' && $id > 0 && !headers_sent()) {
+    $redirectUrl = jobPublicUrl($job, $from);
+    header('Location: ' . $redirectUrl, true, 301);
+    exit;
+}
 
 /*
  * Dynamic SEO values for the central includes/seo.php engine.
@@ -104,9 +140,7 @@ if ($seoDescription === '') {
     $seoDescription = 'View government job details, eligibility, important dates, vacancies, notification and official links on Naukari Notice.';
 }
 
-$seoCanonical = rtrim(SITE_URL, '/')
-    . '/job-details.php?id='
-    . rawurlencode((string) $id);
+$seoCanonical = $canonicalJobUrl;
 
 $seoType = 'article';
 $seoRobots = 'index,follow';
@@ -1070,12 +1104,12 @@ foreach ($linkOrder as $linkType) {
 
 <ul style="padding:15px 20px 10px 30px;margin:0;">
 <?php
-$latest = $conn->query('SELECT id, title FROM jobs ORDER BY id DESC LIMIT 8');
+$latest = $conn->query('SELECT id, title, slug FROM jobs ORDER BY id DESC LIMIT 8');
 if ($latest && $latest->num_rows > 0) {
     while ($latestJob = $latest->fetch_assoc()) {
 ?>
 <li style="margin-bottom:8px;line-height:1.4;">
-    <a href="job-details.php?id=<?php echo (int) $latestJob['id']; ?>&amp;from=jobs"
+    <a href="<?php echo e(jobPublicUrl($latestJob, 'jobs')); ?>"
        style="color:#0000EE;text-decoration:underline;font-size:15px;"
        onmouseover="this.style.color='#cc0000';"
        onmouseout="this.style.color='#0000EE';">

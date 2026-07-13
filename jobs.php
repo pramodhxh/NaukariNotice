@@ -1,5 +1,11 @@
 <?php
 include 'includes/db.php';
+require_once 'includes/url-helper.php';
+
+$pageTitle = 'Latest Government Jobs | Naukari Notice';
+$seoDescription = 'Browse the latest government job notifications, vacancies, eligibility, important dates, official notifications and apply online links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/jobs.php';
+
 include 'includes/header.php';
 ?>
 
@@ -10,21 +16,16 @@ include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
 $limit = 10;
-$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-
-if ($page < 1) {
-    $page = 1;
-}
-
+$page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 
 $totalQuery = $conn->query("SELECT COUNT(*) AS total FROM jobs");
-$totalRow = $totalQuery->fetch_assoc();
-$totalRecords = $totalRow['total'];
-$totalPages = ceil($totalRecords / $limit);
+$totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
+$totalRecords = (int) ($totalRow['total'] ?? 0);
+$totalPages = max(1, (int) ceil($totalRecords / $limit));
 
 $stmt = $conn->prepare("
-    SELECT *
+    SELECT id, title, slug, department, last_date
     FROM jobs
     ORDER BY id DESC
     LIMIT ? OFFSET ?
@@ -46,14 +47,16 @@ $result = $stmt->get_result();
 
     <ul style="padding:20px 30px;margin:0;">
 
-        <?php if($result && $result->num_rows > 0){ ?>
+        <?php if ($result && $result->num_rows > 0) { ?>
 
-            <?php while($row = $result->fetch_assoc()){ ?>
+            <?php while ($row = $result->fetch_assoc()) {
+                $jobUrl = jobPublicUrl($row, 'jobs');
+            ?>
 
                 <li style="margin-bottom:16px;line-height:1.5;">
-                    <a href="job-details.php?id=<?php echo $row['id']; ?>"
+                    <a href="<?php echo htmlspecialchars($jobUrl, ENT_QUOTES, 'UTF-8'); ?>"
                        class="box-link"
-                       data-link-id="<?php echo md5('job-details.php?id=' . $row['id'] . $row['title']); ?>">
+                       data-link-id="<?php echo md5($jobUrl . $row['title']); ?>">
                         <?php echo htmlspecialchars($row['title']); ?>
                     </a>
 
@@ -63,7 +66,7 @@ $result = $stmt->get_result();
                         <?php echo htmlspecialchars($row['department']); ?> |
                         Last Date:
                         <?php
-                        echo (!empty($row['last_date']) && $row['last_date'] != '0000-00-00')
+                        echo (!empty($row['last_date']) && $row['last_date'] !== '0000-00-00')
                             ? date("d M Y", strtotime($row['last_date']))
                             : "Not Available";
                         ?>
@@ -80,35 +83,29 @@ $result = $stmt->get_result();
 
     </ul>
 
-    <?php if($totalPages > 1){ ?>
+    <?php if ($totalPages > 1) { ?>
 
     <div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa;">
 
-        <?php if($page > 1){ ?>
+        <?php if ($page > 1) { ?>
             <a href="?page=<?php echo $page - 1; ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Prev
             </a>
         <?php } ?>
 
-        <?php for($i = 1; $i <= $totalPages; $i++){ ?>
-
+        <?php for ($i = 1; $i <= $totalPages; $i++) { ?>
             <a href="?page=<?php echo $i; ?>"
-               style="
-                    padding:8px 12px;
-                    margin:3px;
-                    text-decoration:none;
-                    border-radius:3px;
-                    <?php echo ($i == $page)
+               style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php
+                    echo ($i === $page)
                         ? 'background:#f2a100;color:#000;font-weight:bold;'
-                        : 'background:#eee;color:#000;'; ?>
-               ">
+                        : 'background:#eee;color:#000;';
+               ?>">
                 <?php echo $i; ?>
             </a>
-
         <?php } ?>
 
-        <?php if($page < $totalPages){ ?>
+        <?php if ($page < $totalPages) { ?>
             <a href="?page=<?php echo $page + 1; ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Next
@@ -118,12 +115,10 @@ $result = $stmt->get_result();
     </div>
 
     <?php } ?>
-	<?php include 'includes/footer.php'; ?>
+
+    <?php include 'includes/footer.php'; ?>
 
 </div>
-
 </div>
 </section>
-
 </div>
-

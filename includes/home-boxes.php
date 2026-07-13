@@ -1,5 +1,6 @@
 <?php
 include_once __DIR__ . '/db.php';
+require_once __DIR__ . '/url-helper.php';
 
 $sections = [
     ['title' => 'Latest Job', 'table' => 'jobs', 'show_more' => 'jobs.php'],
@@ -16,188 +17,103 @@ $sections = [
 
 <section style="padding:25px 0;background:#f5f5f5;">
 <div class="container">
-
 <div class="row g-3">
 
 <?php foreach ($sections as $section) { ?>
 
 <div class="col-lg-4 col-md-6">
+<div style="background:#fff;border:2px solid #f2a100;border-radius:3px;min-height:520px;overflow:hidden;">
 
-<div style="
-    background:#fff;
-    border:2px solid #f2a100;
-    border-radius:3px;
-    min-height:520px;
-    overflow:hidden;
-">
-
-    <div style="
-        background:#a0003d;
-        color:white;
-        text-align:center;
-        font-size:24px;
-        font-weight:700;
-        padding:8px 10px;
-    ">
-        <?php echo htmlspecialchars($section['title']); ?>
+    <div style="background:#a0003d;color:white;text-align:center;font-size:24px;font-weight:700;padding:8px 10px;">
+        <?php echo htmlspecialchars($section['title'], ENT_QUOTES, 'UTF-8'); ?>
     </div>
 
-    <ul style="
-        padding:15px 15px 10px 30px;
-        margin:0;
-    ">
+    <ul style="padding:15px 15px 10px 30px;margin:0;">
 
 <?php
-$table = $section['table'];
-
-if ($table === 'admit_cards') {
-
+if ($section['table'] === 'admit_cards') {
     $query = "
         (
-            SELECT
-                id,
-                title,
-                created_at AS sort_date,
-                'manual' AS source_type
+            SELECT id, title, NULL AS slug, 'manual' AS source_type
             FROM admit_cards
         )
-
         UNION ALL
-
         (
             SELECT
                 id,
                 COALESCE(NULLIF(admit_card_title, ''), title) AS title,
-                admit_card_updated_at AS sort_date,
+                slug,
                 'job' AS source_type
             FROM jobs
             WHERE admit_card_link IS NOT NULL
-              AND admit_card_link <> ''
+              AND admit_card_link != ''
         )
-
-        ORDER BY sort_date DESC
+        ORDER BY id DESC
         LIMIT 10
     ";
-
-} elseif ($table === 'syllabus') {
-
+} elseif ($section['table'] === 'syllabus') {
     $query = "
         (
-            SELECT
-                id,
-                title,
-                created_at AS sort_date,
-                'manual' AS source_type
+            SELECT id, title, NULL AS slug, 'manual' AS source_type
             FROM syllabus
         )
-
         UNION ALL
-
         (
             SELECT
                 id,
                 COALESCE(NULLIF(syllabus_title, ''), title) AS title,
-                syllabus_updated_at AS sort_date,
+                slug,
                 'job' AS source_type
             FROM jobs
             WHERE
-                (syllabus_link IS NOT NULL AND syllabus_link <> '')
+                (syllabus_link IS NOT NULL AND syllabus_link != '')
                 OR
-                (syllabus_pdf IS NOT NULL AND syllabus_pdf <> '')
+                (syllabus_pdf IS NOT NULL AND syllabus_pdf != '')
         )
-
-        ORDER BY sort_date DESC
+        ORDER BY id DESC
         LIMIT 10
     ";
-
-} elseif ($table === 'answer_keys') {
-
+} elseif ($section['table'] === 'answer_keys') {
     $query = "
         (
-            SELECT
-                id,
-                title,
-                created_at AS sort_date,
-                'manual' AS source_type
+            SELECT id, title, NULL AS slug, 'manual' AS source_type
             FROM answer_keys
         )
-
         UNION ALL
-
         (
             SELECT
                 id,
                 COALESCE(NULLIF(answer_key_title, ''), title) AS title,
-                answer_key_updated_at AS sort_date,
+                slug,
                 'job' AS source_type
             FROM jobs
             WHERE
-                (answer_key_link IS NOT NULL AND answer_key_link <> '')
+                (answer_key_link IS NOT NULL AND answer_key_link != '')
                 OR
-                (answer_key_pdf IS NOT NULL AND answer_key_pdf <> '')
+                (answer_key_pdf IS NOT NULL AND answer_key_pdf != '')
         )
-
-        ORDER BY sort_date DESC
+        ORDER BY id DESC
         LIMIT 10
     ";
-
-} elseif ($table === 'results') {
-
+} elseif ($section['table'] === 'important_links') {
     $query = "
-        (
-            SELECT
-                id,
-                title,
-                created_at AS sort_date,
-                'manual' AS source_type
-            FROM results
-        )
-
-        UNION ALL
-
-        (
-            SELECT
-                id,
-                COALESCE(
-                    NULLIF(result_title, ''),
-                    CONCAT(title, ' Result Declared')
-                ) AS title,
-                result_updated_at AS sort_date,
-                'job' AS source_type
-            FROM jobs
-            WHERE
-                (result_link_1 IS NOT NULL AND result_link_1 <> '')
-                OR
-                (result_link_2 IS NOT NULL AND result_link_2 <> '')
-                OR
-                (result_link_3 IS NOT NULL AND result_link_3 <> '')
-                OR
-                (result_pdf IS NOT NULL AND result_pdf <> '')
-        )
-
-        ORDER BY sort_date DESC
-        LIMIT 10
-    ";
-
-} elseif ($table === 'important_links') {
-
-    $query = "
-        SELECT
-            title,
-            link_url
+        SELECT title, link_url
         FROM important_links
         WHERE status = 1
         ORDER BY id DESC
         LIMIT 10
     ";
-
-} else {
-
+} elseif ($section['table'] === 'jobs') {
     $query = "
-        SELECT
-            id,
-            title
-        FROM {$table}
+        SELECT id, title, slug
+        FROM jobs
+        ORDER BY id DESC
+        LIMIT 10
+    ";
+} else {
+    $query = "
+        SELECT id, title
+        FROM {$section['table']}
         ORDER BY id DESC
         LIMIT 10
     ";
@@ -206,115 +122,69 @@ if ($table === 'admit_cards') {
 $result = $conn->query($query);
 
 if ($result && $result->num_rows > 0) {
-
     while ($row = $result->fetch_assoc()) {
-
-        $url = $section['show_more'];
         $target = '';
 
-        if ($table === 'jobs') {
-
-            $url = 'job-details.php?id=' . (int)$row['id'] . '&from=jobs';
-
-        } elseif ($table === 'important_links') {
-
-            $url = $row['link_url'];
+        if ($section['table'] === 'jobs') {
+            $url = jobPublicUrl($row, 'jobs');
+        } elseif ($section['table'] === 'important_links') {
+            $url = (string) ($row['link_url'] ?? '');
             $target = 'target="_blank" rel="noopener noreferrer"';
-
-        } elseif ($table === 'results') {
-
-            if (($row['source_type'] ?? '') === 'job') {
-                $url = 'job-details.php?id=' . (int)$row['id'] . '&from=result';
-            } else {
-                $url = 'results.php';
-            }
-
-        } elseif ($table === 'admit_cards') {
-
-            if (($row['source_type'] ?? '') === 'job') {
-                $url = 'job-details.php?id=' . (int)$row['id'] . '&from=admit_card';
-            } else {
-                $url = 'admit-card.php';
-            }
-
-        } elseif ($table === 'answer_keys') {
-
-            if (($row['source_type'] ?? '') === 'job') {
-                $url = 'job-details.php?id=' . (int)$row['id'] . '&from=answer_key';
-            } else {
-                $url = 'answer-keys.php';
-            }
-
-        } elseif ($table === 'syllabus') {
-
-            if (($row['source_type'] ?? '') === 'job') {
-                $url = 'job-details.php?id=' . (int)$row['id'] . '&from=syllabus';
-            } else {
-                $url = 'syllabus.php';
-            }
-
-        } elseif ($table === 'admissions') {
-
+        } elseif ($section['table'] === 'results') {
+            $url = 'results.php';
+        } elseif ($section['table'] === 'admit_cards') {
+            $url = (($row['source_type'] ?? '') === 'job')
+                ? jobPublicUrl($row, 'admit_card')
+                : 'admit-card.php';
+        } elseif ($section['table'] === 'answer_keys') {
+            $url = (($row['source_type'] ?? '') === 'job')
+                ? jobPublicUrl($row, 'answer_key')
+                : 'answer-keys.php';
+        } elseif ($section['table'] === 'syllabus') {
+            $url = (($row['source_type'] ?? '') === 'job')
+                ? jobPublicUrl($row, 'syllabus')
+                : 'syllabus.php';
+        } elseif ($section['table'] === 'admissions') {
             $url = 'admissions.php';
-
-        } elseif ($table === 'scholarships') {
-
+        } elseif ($section['table'] === 'scholarships') {
             $url = 'scholarships.php';
-
-        } elseif ($table === 'schemes') {
-
+        } elseif ($section['table'] === 'schemes') {
             $url = 'schemes.php';
+        } else {
+            $url = $section['show_more'];
         }
 ?>
 
 <li style="margin-bottom:18px;line-height:1.5;">
-
-<a href="<?php echo htmlspecialchars($url); ?>"
-   <?php echo $target; ?>
-   class="box-link"
-   data-link-id="<?php echo md5($url . ($row['title'] ?? '')); ?>">
-
-    <?php echo htmlspecialchars($row['title'] ?? 'Untitled'); ?>
-
-</a>
-
+    <a href="<?php echo htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>"
+       <?php echo $target; ?>
+       class="box-link"
+       data-link-id="<?php echo md5($url . ($row['title'] ?? '')); ?>">
+        <?php echo htmlspecialchars($row['title'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+    </a>
 </li>
 
 <?php
     }
-
 } else {
 ?>
-
 <li>No updates available</li>
-
 <?php } ?>
 
     </ul>
 
-    <div style="
-        text-align:center;
-        border-top:1px solid #ddd;
-        padding:10px;
-        background:#fafafa;
-    ">
-        <a href="<?php echo htmlspecialchars($section['show_more']); ?>"
-           style="
-                color:#a0003d;
-                font-weight:700;
-                text-decoration:none;
-           ">
+    <div style="text-align:center;border-top:1px solid #ddd;padding:10px;background:#fafafa;">
+        <a href="<?php echo htmlspecialchars($section['show_more'], ENT_QUOTES, 'UTF-8'); ?>"
+           style="color:#a0003d;font-weight:700;text-decoration:none;">
             View More »
         </a>
     </div>
 
 </div>
-
 </div>
 
 <?php } ?>
 
 </div>
-
 </div>
 </section>

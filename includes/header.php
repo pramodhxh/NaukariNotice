@@ -43,7 +43,44 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <meta name="viewport"
           content="width=1100, initial-scale=0.35, minimum-scale=0.2, maximum-scale=5, user-scalable=yes">
 
+    <!--
+        Ensure every relative link resolves from the website root.
+        This is required for friendly URLs such as /job/example-slug.
+    -->
+    <base href="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/', ENT_QUOTES, 'UTF-8'); ?>">
+
     <?php require_once __DIR__ . '/seo.php'; ?>
+
+    <?php if (defined('GOOGLE_SITE_VERIFICATION') && trim((string) GOOGLE_SITE_VERIFICATION) !== '') { ?>
+    <meta name="google-site-verification"
+          content="<?php echo htmlspecialchars(GOOGLE_SITE_VERIFICATION, ENT_QUOTES, 'UTF-8'); ?>">
+    <?php } ?>
+
+    <?php
+    $analyticsHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $analyticsAllowed =
+        defined('GA4_MEASUREMENT_ID') &&
+        preg_match('/^G-[A-Z0-9]+$/', (string) GA4_MEASUREMENT_ID) &&
+        $analyticsHost !== 'localhost' &&
+        !str_starts_with($analyticsHost, '127.0.0.1') &&
+        !str_contains($analyticsHost, 'staging.') &&
+        !str_contains($analyticsHost, '.test') &&
+        !str_contains($analyticsHost, '.local');
+    ?>
+
+    <?php if ($analyticsAllowed) { ?>
+    <!-- Google Analytics 4 -->
+    <script async
+            src="https://www.googletagmanager.com/gtag/js?id=<?php echo rawurlencode(GA4_MEASUREMENT_ID); ?>"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', <?php echo json_encode(GA4_MEASUREMENT_ID); ?>, {
+            anonymize_ip: true
+        });
+    </script>
+    <?php } ?>
 
 
     <link rel="icon"

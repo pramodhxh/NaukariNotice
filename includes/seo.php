@@ -137,6 +137,19 @@ $seoImage = seoAbsoluteUrl(
 );
 
 $seoRobots = trim((string) ($seoRobots ?? 'index,follow'));
+
+$seoHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$seoIsNonProduction =
+    $seoHost === 'localhost' ||
+    str_starts_with($seoHost, 'localhost:') ||
+    str_starts_with($seoHost, '127.0.0.1') ||
+    str_contains($seoHost, 'staging.') ||
+    str_contains($seoHost, '.test') ||
+    str_contains($seoHost, '.local');
+
+if ($seoIsNonProduction) {
+    $seoRobots = 'noindex,nofollow,noarchive';
+}
 $seoType = trim((string) ($seoType ?? 'website'));
 $seoLocale = trim((string) ($seoLocale ?? 'en_IN'));
 

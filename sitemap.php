@@ -109,7 +109,7 @@ foreach (['updated_at', 'created_at', 'post_update'] as $column) {
     }
 }
 
-$selectColumns = ['id'];
+$selectColumns = ['id', 'slug'];
 foreach ($dateColumns as $column) {
     $selectColumns[] = $column;
 }
@@ -132,7 +132,11 @@ if ($result) {
 
         $jobPages[] = [
             'loc' => sitemapUrl(
-                'job-details.php?id=' . rawurlencode((string) $job['id'])
+                'job/' . rawurlencode(
+                    trim((string) ($job['slug'] ?? '')) !== ''
+                        ? (string) $job['slug']
+                        : 'job-' . (int) $job['id']
+                )
             ),
             'lastmod' => $lastModified,
             'changefreq' => 'weekly',
