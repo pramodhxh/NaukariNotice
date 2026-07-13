@@ -833,6 +833,12 @@ $linkOrder = array_values(
     )
 );
 
+echo '<!-- LINK-ORDER-DIAGNOSTIC available='
+    . htmlspecialchars(implode(',', $availableLinkTypes), ENT_QUOTES, 'UTF-8')
+    . ' order='
+    . htmlspecialchars(implode(',', $linkOrder), ENT_QUOTES, 'UTF-8')
+    . ' -->';
+
 foreach ($linkOrder as $linkType) {
 
     if ($linkType === 'apply') {
