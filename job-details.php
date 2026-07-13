@@ -833,11 +833,26 @@ $linkOrder = array_values(
     )
 );
 
-echo '<!-- LINK-ORDER-DIAGNOSTIC available='
-    . htmlspecialchars(implode(',', $availableLinkTypes), ENT_QUOTES, 'UTF-8')
-    . ' order='
-    . htmlspecialchars(implode(',', $linkOrder), ENT_QUOTES, 'UTF-8')
-    . ' -->';
+if (isset($_GET['debug_links']) && $_GET['debug_links'] === '1') {
+    echo '<div style="
+        background:#fff3cd;
+        border:2px solid #dc3545;
+        color:#000;
+        padding:12px;
+        margin:15px 0;
+        font-weight:bold;
+        position:relative;
+        z-index:99999;
+    ">';
+
+    echo 'LINK DEBUG — Available: '
+        . htmlspecialchars(implode(', ', $availableLinkTypes), ENT_QUOTES, 'UTF-8');
+
+    echo '<br>Order: '
+        . htmlspecialchars(implode(', ', $linkOrder), ENT_QUOTES, 'UTF-8');
+
+    echo '</div>';
+}
 
 foreach ($linkOrder as $linkType) {
 
