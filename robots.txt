@@ -1,0 +1,13 @@
+User-agent: *
+
+# Allow all public pages
+Allow: /
+
+# Block admin and sensitive folders
+Disallow: /admin/
+Disallow: /includes/
+Disallow: /uploads/temp/
+Disallow: /vendor/
+
+# Dynamic sitemap
+Sitemap: https://www.naukarinotice.in/sitemap.xml

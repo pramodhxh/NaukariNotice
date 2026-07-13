@@ -42,6 +42,254 @@ if (!$result || $result->num_rows === 0) {
 
 $job = $result->fetch_assoc();
 
+/*
+ * Dynamic SEO values for the central includes/seo.php engine.
+ * These variables are read by includes/header.php before the page is rendered.
+ */
+$seoJobTitle = trim((string) ($job['title'] ?? ''));
+$seoDepartment = trim((string) ($job['department'] ?? ''));
+$seoQualification = trim((string) ($job['qualification'] ?? ''));
+$seoLocation = trim((string) ($job['location'] ?? ''));
+$seoVacancies = trim((string) ($job['vacancies'] ?? ''));
+$seoShortInfo = trim((string) (
+    $job['short_info']
+    ?? $job['short_description']
+    ?? $job['description']
+    ?? ''
+));
+
+$seoSuffixMap = [
+    'jobs'       => 'Apply Online',
+    'syllabus'   => 'Syllabus Download',
+    'admit_card' => 'Admit Card Download',
+    'answer_key' => 'Answer Key Download',
+    'result'     => 'Result Download'
+];
+
+$seoSuffix = $seoSuffixMap[$from] ?? 'Apply Online';
+
+$seoTitle = $seoJobTitle !== ''
+    ? $seoJobTitle . ' ' . $seoSuffix . ' | Naukari Notice'
+    : 'Government Job Details | Naukari Notice';
+
+$seoDescriptionParts = [];
+
+if ($seoJobTitle !== '') {
+    $seoDescriptionParts[] = $seoSuffix . ' for ' . $seoJobTitle . '.';
+}
+
+if ($seoVacancies !== '' && $seoVacancies !== '0') {
+    $seoDescriptionParts[] = 'Check ' . $seoVacancies . ' vacancies.';
+}
+
+if ($seoQualification !== '') {
+    $seoDescriptionParts[] = 'Qualification: ' . $seoQualification . '.';
+}
+
+if ($seoLocation !== '') {
+    $seoDescriptionParts[] = 'Location: ' . $seoLocation . '.';
+}
+
+if ($seoDepartment !== '') {
+    $seoDescriptionParts[] = 'Department: ' . $seoDepartment . '.';
+}
+
+if ($seoShortInfo !== '') {
+    $seoDescriptionParts[] = $seoShortInfo;
+}
+
+$seoDescription = implode(' ', $seoDescriptionParts);
+
+if ($seoDescription === '') {
+    $seoDescription = 'View government job details, eligibility, important dates, vacancies, notification and official links on Naukari Notice.';
+}
+
+$seoCanonical = rtrim(SITE_URL, '/')
+    . '/job-details.php?id='
+    . rawurlencode((string) $id);
+
+$seoType = 'article';
+$seoRobots = 'index,follow';
+
+/**
+ * Convert common admin-entered date formats to ISO 8601 dates.
+ * Returns an empty string when the value cannot be parsed reliably.
+ */
+function jobSchemaDate($value): string
+{
+    $value = trim((string) ($value ?? ''));
+
+    if ($value === '') {
+        return '';
+    }
+
+    $value = preg_replace('/\s*\|\s*.*/', '', $value);
+    $value = trim($value);
+
+    $formats = [
+        'Y-m-d',
+        'Y-m-d H:i:s',
+        'd/m/Y',
+        'd-m-Y',
+        'd.m.Y',
+        'd F Y',
+        'j F Y',
+        'd M Y',
+        'j M Y'
+    ];
+
+    foreach ($formats as $format) {
+        $date = DateTime::createFromFormat('!' . $format, $value);
+
+        if ($date instanceof DateTime) {
+            $errors = DateTime::getLastErrors();
+
+            if ($errors === false || (
+                (int) ($errors['warning_count'] ?? 0) === 0 &&
+                (int) ($errors['error_count'] ?? 0) === 0
+            )) {
+                return $date->format('Y-m-d');
+            }
+        }
+    }
+
+    return '';
+}
+
+/**
+ * Build a complete HTML description using only information visible on this page.
+ */
+function jobSchemaDescription(array $job): string
+{
+    $parts = [];
+
+    $shortInfo = trim((string) (
+        $job['short_info']
+        ?? $job['short_description']
+        ?? ''
+    ));
+
+    if ($shortInfo !== '') {
+        $parts[] = '<p>' . htmlspecialchars(
+            preg_replace('/\s+/u', ' ', strip_tags($shortInfo)),
+            ENT_QUOTES,
+            'UTF-8'
+        ) . '</p>';
+    }
+
+    $listItems = [];
+
+    $visibleFields = [
+        'department' => 'Department',
+        'qualification' => 'Qualification',
+        'vacancies' => 'Total vacancies',
+        'location' => 'Job location',
+        'salary' => 'Salary / pay scale',
+        'age_limit' => 'Age limit',
+        'selection_process' => 'Selection process',
+        'start_date' => 'Application start date',
+        'last_date' => 'Application last date'
+    ];
+
+    foreach ($visibleFields as $field => $label) {
+        $value = trim((string) ($job[$field] ?? ''));
+
+        if ($value === '' || $value === '0' || $value === '0.00') {
+            continue;
+        }
+
+        $value = preg_replace('/\s+/u', ' ', strip_tags($value));
+
+        $listItems[] = '<li>'
+            . htmlspecialchars($label, ENT_QUOTES, 'UTF-8')
+            . ': '
+            . htmlspecialchars($value, ENT_QUOTES, 'UTF-8')
+            . '</li>';
+    }
+
+    if ($listItems !== []) {
+        $parts[] = '<ul>' . implode('', $listItems) . '</ul>';
+    }
+
+    $longDescription = trim((string) ($job['description'] ?? ''));
+
+    if ($longDescription !== '') {
+        $parts[] = '<p>' . htmlspecialchars(
+            preg_replace('/\s+/u', ' ', strip_tags($longDescription)),
+            ENT_QUOTES,
+            'UTF-8'
+        ) . '</p>';
+    }
+
+    return implode('', $parts);
+}
+
+$jobPostingSchema = [];
+
+$schemaTitle = trim((string) ($job['title'] ?? ''));
+$schemaEmployer = trim((string) ($job['department'] ?? ''));
+$schemaLocation = trim((string) ($job['location'] ?? ''));
+$schemaDatePosted = jobSchemaDate(
+    $job['created_at']
+    ?? $job['post_date']
+    ?? $job['post_update']
+    ?? ''
+);
+$schemaValidThrough = jobSchemaDate($job['last_date'] ?? '');
+$schemaDescription = jobSchemaDescription($job);
+
+$hasApplyMethod =
+    filter_var((string) ($job['apply_link'] ?? ''), FILTER_VALIDATE_URL) ||
+    filter_var((string) ($job['official_website'] ?? ''), FILTER_VALIDATE_URL);
+
+if (
+    $schemaTitle !== '' &&
+    $schemaEmployer !== '' &&
+    $schemaLocation !== '' &&
+    $schemaDatePosted !== '' &&
+    $schemaDescription !== '' &&
+    $hasApplyMethod
+) {
+    $jobPostingSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'JobPosting',
+        'title' => $schemaTitle,
+        'description' => $schemaDescription,
+        'datePosted' => $schemaDatePosted,
+        'hiringOrganization' => [
+            '@type' => 'Organization',
+            'name' => $schemaEmployer
+        ],
+        'jobLocation' => [
+            '@type' => 'Place',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'addressLocality' => $schemaLocation,
+                'addressCountry' => 'IN'
+            ]
+        ],
+        'url' => $seoCanonical
+    ];
+
+    if ($schemaValidThrough !== '') {
+        $jobPostingSchema['validThrough'] = $schemaValidThrough . 'T23:59:59+05:30';
+    }
+
+    if (trim((string) ($job['qualification'] ?? '')) !== '') {
+        $jobPostingSchema['qualifications'] = trim(
+            (string) $job['qualification']
+        );
+    }
+
+    if (trim((string) ($job['vacancies'] ?? '')) !== '') {
+        $jobPostingSchema['totalJobOpenings'] = (int) $job['vacancies'];
+    }
+
+    if (filter_var((string) ($job['apply_link'] ?? ''), FILTER_VALIDATE_URL)) {
+        $jobPostingSchema['directApply'] = false;
+    }
+}
+
 function e($value): string {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
@@ -97,6 +345,20 @@ function sectionBox($title, $content): void {
 }
 
 include 'includes/header.php';
+
+if ($jobPostingSchema !== []) {
+    echo '<script type="application/ld+json">'
+        . json_encode(
+            $jobPostingSchema,
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+            | JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
+        )
+        . '</script>';
+}
 ?>
 
 <div class="site-shell">

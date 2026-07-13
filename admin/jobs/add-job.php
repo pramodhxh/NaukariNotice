@@ -3,9 +3,42 @@ include '../../includes/auth.php';
 include '../../includes/db.php';
 
 $message = "";
+$messageType = "success";
 
 function postValue($key, $default = "") {
     return isset($_POST[$key]) ? trim($_POST[$key]) : $default;
+}
+
+function normalizeJobTitle($title) {
+    $title = preg_replace('/\s+/u', ' ', trim((string) $title));
+
+    if (function_exists('mb_strtolower')) {
+        return mb_strtolower($title, 'UTF-8');
+    }
+
+    return strtolower($title);
+}
+
+function duplicateJobTitleExists($conn, $title) {
+    $normalizedTitle = normalizeJobTitle($title);
+    $check = $conn->prepare("SELECT id, title FROM jobs");
+
+    if (!$check) {
+        throw new RuntimeException("Duplicate-title check failed: " . $conn->error);
+    }
+
+    $check->execute();
+    $result = $check->get_result();
+
+    while ($existingJob = $result->fetch_assoc()) {
+        if (normalizeJobTitle($existingJob['title'] ?? '') === $normalizedTitle) {
+            $check->close();
+            return true;
+        }
+    }
+
+    $check->close();
+    return false;
 }
 
 function uploadPdf($fieldName) {
@@ -21,6 +54,15 @@ function uploadPdf($fieldName) {
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $title = postValue('title');
+
+    if ($title === '') {
+        $message = "Job title is required.";
+        $messageType = "danger";
+    } elseif (duplicateJobTitleExists($conn, $title)) {
+        $message = "A job with this title already exists. Please edit the existing job or use a different title.";
+        $messageType = "danger";
+    } else {
+
     $department = postValue('department');
     $category = postValue('category', 0);
     $qualification = postValue('qualification');
@@ -303,6 +345,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $message = "Job Added Successfully!";
     } else {
         $message = "Error: " . $stmt->error;
+        $messageType = "danger";
+    }
+
     }
 }
 
@@ -315,8 +360,8 @@ include '../includes/sidebar.php';
 
 <h2 class="mb-4">Add New Job</h2>
 
-<?php if($message != "") { ?>
-<div class="alert alert-success">
+<?php if ($message !== "") { ?>
+<div class="alert alert-<?php echo htmlspecialchars($messageType); ?>">
     <?php echo htmlspecialchars($message); ?>
 </div>
 <?php } ?>
@@ -330,7 +375,7 @@ include '../includes/sidebar.php';
 
 <div class="col-md-6 mb-3">
 <label>Job Title</label>
-<input type="text" class="form-control" name="title" required>
+<input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars(postValue('title')); ?>" required>
 </div>
 
 <div class="col-md-6 mb-3">

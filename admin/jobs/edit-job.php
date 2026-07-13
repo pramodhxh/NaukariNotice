@@ -15,6 +15,39 @@ function makeSlug($text) {
     return trim($text, '-');
 }
 
+function generateUniqueSlug($conn, $title, $currentJobId) {
+    $baseSlug = makeSlug($title);
+
+    if ($baseSlug === '') {
+        $baseSlug = 'job';
+    }
+
+    $slug = $baseSlug;
+    $counter = 2;
+
+    $checkStmt = $conn->prepare("SELECT id FROM jobs WHERE slug = ? AND id != ? LIMIT 1");
+
+    if (!$checkStmt) {
+        die("Slug check prepare failed: " . $conn->error);
+    }
+
+    while (true) {
+        $checkStmt->bind_param("si", $slug, $currentJobId);
+        $checkStmt->execute();
+        $checkResult = $checkStmt->get_result();
+
+        if ($checkResult->num_rows === 0) {
+            break;
+        }
+
+        $slug = $baseSlug . '-' . $counter;
+        $counter++;
+    }
+
+    $checkStmt->close();
+    return $slug;
+}
+
 function postValue($key, $default = "") {
     return isset($_POST[$key]) ? trim($_POST[$key]) : $default;
 }
@@ -43,7 +76,7 @@ $job = $result->fetch_assoc();
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $title = postValue('title');
-    $slug = makeSlug($title);
+    $slug = generateUniqueSlug($conn, $title, $id);
     $department = postValue('department');
     $category = postValue('category', 0);
     $qualification = postValue('qualification');
