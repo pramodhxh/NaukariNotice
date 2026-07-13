@@ -238,17 +238,12 @@ $schemaDatePosted = jobSchemaDate(
 $schemaValidThrough = jobSchemaDate($job['last_date'] ?? '');
 $schemaDescription = jobSchemaDescription($job);
 
-$hasApplyMethod =
-    filter_var((string) ($job['apply_link'] ?? ''), FILTER_VALIDATE_URL) ||
-    filter_var((string) ($job['official_website'] ?? ''), FILTER_VALIDATE_URL);
-
 if (
     $schemaTitle !== '' &&
     $schemaEmployer !== '' &&
     $schemaLocation !== '' &&
     $schemaDatePosted !== '' &&
-    $schemaDescription !== '' &&
-    $hasApplyMethod
+    $schemaDescription !== ''
 ) {
     $jobPostingSchema = [
         '@context' => 'https://schema.org',
@@ -358,6 +353,36 @@ if ($jobPostingSchema !== []) {
             | JSON_HEX_QUOT
         )
         . '</script>';
+} else {
+    $missingSchemaFields = [];
+
+    if ($schemaTitle === '') {
+        $missingSchemaFields[] = 'title';
+    }
+
+    if ($schemaEmployer === '') {
+        $missingSchemaFields[] = 'department';
+    }
+
+    if ($schemaLocation === '') {
+        $missingSchemaFields[] = 'location';
+    }
+
+    if ($schemaDatePosted === '') {
+        $missingSchemaFields[] = 'valid post date';
+    }
+
+    if ($schemaDescription === '') {
+        $missingSchemaFields[] = 'description';
+    }
+
+    echo '<!-- JobPosting schema not generated. Missing: '
+        . htmlspecialchars(
+            implode(', ', $missingSchemaFields),
+            ENT_QUOTES,
+            'UTF-8'
+        )
+        . ' -->';
 }
 ?>
 
