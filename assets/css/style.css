@@ -1,6 +1,22 @@
 /* =========================================================
    NaukariNotice - Clean Main Stylesheet
+   Merged and de-duplicated
    ========================================================= */
+
+/* ---------- Design Tokens ---------- */
+:root {
+    --primary: #8b1538;
+    --primary-dark: #68102a;
+    --accent: #e9a923;
+    --nav-dark: #111827;
+    --page-bg: #f3f6fa;
+    --card-bg: #ffffff;
+    --text-main: #172033;
+    --text-muted: #64748b;
+    --link: #174ea6;
+    --link-hover: #b42318;
+    --border: #d8dee8;
+}
 
 /* ---------- Global Reset ---------- */
 *,
@@ -12,15 +28,20 @@
 }
 
 html {
+    min-width: 1100px;
     scroll-behavior: smooth;
 }
 
-body{
-    min-height:100vh;
-    margin:0;
-    padding:0;
-    font-family:'Poppins',sans-serif;
-    background:#e6ecf4;
+body {
+    min-width: 1100px;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    color: var(--text-main);
+    background: var(--page-bg);
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
 }
 
 img {
@@ -28,20 +49,38 @@ img {
 }
 
 a {
-    transition: color 0.2s ease, background-color 0.2s ease,
-                transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.main-navbar,
+.home-update-box-title,
+.job-section-title,
+.section-title,
+.btn,
+button {
+    font-family: 'Poppins', sans-serif;
 }
 
 /* ---------- Main Website Wrapper ---------- */
-.site-shell{
-    width:1000px;
-    max-width:1000px;
-    margin:0 auto;              /* No top margin */
-    background:#ffffff;
-    min-height:100vh;
-    overflow:hidden;
-    box-shadow:0 8px 25px rgba(0,0,0,.12);
-    border-radius:0;            /* Square corners */
+.site-shell {
+    width: 1100px;
+    max-width: 1100px;
+    min-height: 100vh;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #ffffff;
+    border-radius: 0;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
 }
 
 .site-shell .container {
@@ -79,7 +118,7 @@ a {
 /* ---------- Main Navigation ---------- */
 .main-navbar {
     padding: 8px 0 !important;
-    background: #1f2428 !important;
+    background: var(--nav-dark) !important;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.20) !important;
 }
 
@@ -123,9 +162,9 @@ a {
 
 .nav-box {
     padding: 7px 7px !important;
-    color: #ffffff !important;
-    background: #2b3035 !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #f8fafc !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 7px !important;
     font-size: 11px !important;
     font-weight: 700 !important;
@@ -135,16 +174,23 @@ a {
 }
 
 .nav-box:hover {
-    color: #000000 !important;
-    background: #ffffff !important;
+    color: #ffffff !important;
+    background: var(--primary) !important;
     transform: translateY(-2px) !important;
-    box-shadow: 0 0 8px #ffffff, 0 0 18px #00bfff !important;
+    box-shadow: 0 4px 12px rgba(139, 21, 56, 0.35) !important;
+}
+
+.active-nav {
+    color: #ffffff !important;
+    background: var(--primary) !important;
+    box-shadow: 0 3px 10px rgba(139, 21, 56, 0.35) !important;
 }
 
 .main-navbar .admin-box {
     display: inline-block;
     margin: 0;
     padding: 7px 8px !important;
+    overflow: visible;
     color: #000000 !important;
     background: #ffc107 !important;
     border: none;
@@ -155,7 +201,6 @@ a {
     line-height: 1.2;
     text-decoration: none !important;
     white-space: nowrap !important;
-    overflow: visible;
 }
 
 .main-navbar .admin-box:hover {
@@ -165,10 +210,35 @@ a {
     box-shadow: 0 0 8px #ffffff, 0 0 18px #ffc107 !important;
 }
 
-.active-nav {
-    color: #ffffff !important;
-    background: #dc2626 !important;
-    box-shadow: 0 0 8px #ff0000, 0 0 18px #ff4444 !important;
+/* ---------- Breaking News ---------- */
+.breaking-glow-box,
+.breaking-glow-box * {
+    font-family: 'Poppins', sans-serif !important;
+}
+
+.breaking-glow-box .container {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.breaking-label {
+    flex: 0 0 190px;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.breaking-glow-box marquee {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    line-height: 32px;
+}
+
+.breaking-link {
+    font-size: 16px;
+    font-weight: 600;
 }
 
 /* ---------- Hero Section ---------- */
@@ -245,19 +315,23 @@ a {
 
 /* ---------- Box Links ---------- */
 .box-link {
-    color: #0000ee !important;
+    color: var(--link) !important;
+    font-family: 'Inter', Arial, sans-serif;
     font-size: 15px !important;
-    text-decoration: underline !important;
+    font-weight: 600;
+    line-height: 1.55;
+    text-decoration: none !important;
 }
 
 .box-link:hover {
-    color: #cc0000 !important;
-    text-shadow: 0 0 5px rgba(255, 0, 0, 0.4) !important;
+    color: var(--link-hover) !important;
+    text-decoration: underline !important;
+    text-shadow: none !important;
 }
 
 .box-link.clicked-link {
-    color: #cc0000 !important;
-    font-weight: 700 !important;
+    color: var(--link-hover) !important;
+    font-weight: 600 !important;
 }
 
 /* ---------- Clock Section ---------- */
@@ -469,74 +543,7 @@ a {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
-/* ---------- Footer ---------- */
-.footer {
-    margin-top: 60px;
-    padding: 40px;
-    color: #ffffff;
-    background: #0f172a;
-}
-
-.footer-links a {
-    color: #dddddd;
-    text-decoration: none;
-}
-
-.footer-links a:hover {
-    color: #ffffff;
-}
-
-/* ---------- Small-Screen Safety ---------- */
-/*
-   The page keeps the same visual structure on smaller screens.
-   It does not stack the clock or navigation into a separate mobile design.
-*/
-/* @media (max-width: 1032px) {
-    body {
-        padding: 8px 0;
-    }
-
-    .site-shell {
-        max-width: calc(100% - 16px);
-        border-radius: 10px;
-    }
-
-    .nav-inner,
-    .nav-menu {
-        gap: 4px !important;
-    }
-
-    .nav-box,
-    .main-navbar .admin-box {
-        padding: 6px 5px !important;
-        font-size: 10px !important;
-    }
-
-    .navbar-logo {
-        width: 52px !important;
-        height: 52px !important;
-    }
-
-    .brand span {
-        font-size: 15px !important;
-    }
-}
-*/
-/* Desktop-style rendering on mobile */
-html,
-body {
-    min-width: 1100px;
-}
-
-.site-shell {
-    width: 1100px;
-    max-width: 1100px;
-    margin: 0 auto;
-}
-/* =========================================================
-   Homepage Update Boxes
-   ========================================================= */
-
+/* ---------- Homepage Update Boxes ---------- */
 .home-boxes-section {
     padding: 25px 0;
     background: #f5f5f5;
@@ -547,17 +554,24 @@ body {
     flex-direction: column;
     min-height: 520px;
     overflow: hidden;
-    background: #ffffff;
-    border: 2px solid #f2a100;
-    border-radius: 3px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
 }
 
 .home-update-box-title {
     padding: 8px 10px;
     color: #ffffff;
-    background: #a0003d;
-    font-size: 24px;
+    background: linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primary-dark)
+    );
+    font-size: 21px;
     font-weight: 700;
+    letter-spacing: 0.2px;
     text-align: center;
 }
 
@@ -579,7 +593,7 @@ body {
     flex: 0 0 auto;
     width: 16px;
     margin-right: 6px;
-    color: #000000;
+    color: var(--accent);
     font-size: 18px;
     font-weight: 700;
     line-height: 1.25;
@@ -607,12 +621,72 @@ body {
 }
 
 .home-update-view-more {
-    color: #a0003d;
-    font-weight: 700;
+    color: var(--primary);
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
     text-decoration: none;
 }
 
 .home-update-view-more:hover {
-    color: #cc0000;
+    color: var(--primary-dark);
     text-decoration: underline;
+}
+
+/* ---------- Job Details ---------- */
+.job-section-title {
+    color: #ffffff;
+    background: linear-gradient(
+        135deg,
+        var(--primary),
+        var(--primary-dark)
+    );
+    border-radius: 6px 6px 0 0;
+    letter-spacing: 0.15px;
+}
+
+.job-section-body {
+    color: var(--text-main);
+    background: var(--card-bg);
+    border-color: var(--border) !important;
+}
+
+/* ---------- Tables ---------- */
+.table {
+    color: var(--text-main);
+    font-family: 'Inter', Arial, sans-serif;
+}
+
+.table th {
+    color: #ffffff;
+    background: var(--primary);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+}
+
+.table td {
+    border-color: var(--border);
+}
+
+/* ---------- Muted Text ---------- */
+small,
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+    margin-top: 60px;
+    padding: 40px;
+    color: #e2e8f0;
+    background: var(--nav-dark);
+}
+
+.footer-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+}
+
+.footer-links a:hover {
+    color: #ffffff;
 }
