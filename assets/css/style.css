@@ -533,3 +533,86 @@ body {
     max-width: 1100px;
     margin: 0 auto;
 }
+/* =========================================================
+   Homepage Update Boxes
+   ========================================================= */
+
+.home-boxes-section {
+    padding: 25px 0;
+    background: #f5f5f5;
+}
+
+.home-update-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 520px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 2px solid #f2a100;
+    border-radius: 3px;
+}
+
+.home-update-box-title {
+    padding: 8px 10px;
+    color: #ffffff;
+    background: #a0003d;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.home-update-list {
+    flex: 1;
+    margin: 0;
+    padding: 15px 15px 10px;
+    list-style: none;
+}
+
+.home-update-item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 18px;
+    line-height: 1.5;
+}
+
+.home-update-bullet {
+    flex: 0 0 auto;
+    width: 16px;
+    margin-right: 6px;
+    color: #000000;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: left;
+}
+
+.home-update-link {
+    display: inline;
+    flex: 1;
+    min-width: 0;
+}
+
+.home-update-empty {
+    margin-bottom: 18px;
+    color: #555555;
+    line-height: 1.5;
+    list-style: none;
+}
+
+.home-update-box-footer {
+    padding: 10px;
+    background: #fafafa;
+    border-top: 1px solid #dddddd;
+    text-align: center;
+}
+
+.home-update-view-more {
+    color: #a0003d;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.home-update-view-more:hover {
+    color: #cc0000;
+    text-decoration: underline;
+}
