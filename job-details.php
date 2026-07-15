@@ -174,6 +174,22 @@ $seoCanonical = $canonicalJobUrl;
 $seoType = 'article';
 $seoRobots = $isPreviewMode ? 'noindex,nofollow,noarchive' : 'index,follow';
 
+/* NaukriNotice job breadcrumbs v3.1 */
+$seoBreadcrumbs = [
+    [
+        'name' => 'Home',
+        'url' => rtrim((string) SITE_URL, '/') . '/'
+    ],
+    [
+        'name' => 'Latest Jobs',
+        'url' => rtrim((string) SITE_URL, '/') . '/jobs.php'
+    ],
+    [
+        'name' => $seoJobTitle !== '' ? $seoJobTitle : 'Job Details',
+        'url' => $canonicalJobUrl
+    ]
+];
+
 /**
  * Convert common admin-entered date formats to ISO 8601 dates.
  * Returns an empty string when the value cannot be parsed reliably.

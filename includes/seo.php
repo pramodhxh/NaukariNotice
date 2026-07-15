@@ -190,3 +190,76 @@ if ($seoImage === '') {
 <meta name="twitter:title" content="<?php echo seoEscape($seoTitle); ?>">
 <meta name="twitter:description" content="<?php echo seoEscape($seoDescription); ?>">
 <meta name="twitter:image" content="<?php echo seoEscape($seoImage); ?>">
+
+<?php
+/* NaukriNotice SEO structured data v3.1 */
+$seoSchemaGraph = [];
+
+$seoSchemaGraph[] = [
+    '@type' => 'Organization',
+    '@id' => rtrim((string) SITE_URL, '/') . '/#organization',
+    'name' => $seoSiteName,
+    'url' => rtrim((string) SITE_URL, '/') . '/',
+    'logo' => [
+        '@type' => 'ImageObject',
+        'url' => $seoImage
+    ]
+];
+
+$seoSchemaGraph[] = [
+    '@type' => 'WebSite',
+    '@id' => rtrim((string) SITE_URL, '/') . '/#website',
+    'url' => rtrim((string) SITE_URL, '/') . '/',
+    'name' => $seoSiteName,
+    'publisher' => [
+        '@id' => rtrim((string) SITE_URL, '/') . '/#organization'
+    ],
+    'inLanguage' => 'en-IN'
+];
+
+if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs) > 1) {
+    $breadcrumbItems = [];
+    $position = 1;
+
+    foreach ($seoBreadcrumbs as $breadcrumb) {
+        $name = trim((string) ($breadcrumb['name'] ?? ''));
+        $url = seoAbsoluteUrl((string) ($breadcrumb['url'] ?? ''));
+
+        if ($name === '' || $url === '') {
+            continue;
+        }
+
+        $breadcrumbItems[] = [
+            '@type' => 'ListItem',
+            'position' => $position++,
+            'name' => $name,
+            'item' => $url
+        ];
+    }
+
+    if (count($breadcrumbItems) > 1) {
+        $seoSchemaGraph[] = [
+            '@type' => 'BreadcrumbList',
+            '@id' => $seoCanonical . '#breadcrumb',
+            'itemListElement' => $breadcrumbItems
+        ];
+    }
+}
+
+if ($seoSchemaGraph !== []) {
+    echo '<script type="application/ld+json">'
+        . json_encode(
+            [
+                '@context' => 'https://schema.org',
+                '@graph' => $seoSchemaGraph
+            ],
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+            | JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
+        )
+        . '</script>';
+}
+?>

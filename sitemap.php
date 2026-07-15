@@ -1,164 +1,138 @@
 <?php
-/**
- * NaukariNotice Dynamic XML Sitemap
- * Compatible with local, staging and production databases.
- */
-
 declare(strict_types=1);
 
-require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 header('Content-Type: application/xml; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: public, max-age=1800, stale-while-revalidate=3600');
 
-function sitemapEscape(string $value): string
+function sitemapXmlEscape(string $value): string
 {
     return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 }
 
-function sitemapUrl(string $path = ''): string
-{
-    $baseUrl = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : '';
-
-    if ($path === '' || $path === '/') {
-        return $baseUrl . '/';
-    }
-
-    return $baseUrl . '/' . ltrim($path, '/');
-}
-
-function sitemapDate($value): string
+function sitemapIsoDate($value): string
 {
     $value = trim((string) ($value ?? ''));
-
-    if ($value === '') {
-        return '';
-    }
-
-    $value = preg_replace('/\s*\|\s*.*/', '', $value);
-    $value = trim((string) $value);
-
-    $formats = [
-        'Y-m-d H:i:s',
-        'Y-m-d',
-        'd/m/Y',
-        'd-m-Y',
-        'd.m.Y',
-        'd F Y',
-        'j F Y',
-        'd M Y',
-        'j M Y'
-    ];
-
-    foreach ($formats as $format) {
-        $date = DateTime::createFromFormat('!' . $format, $value);
-
-        if ($date instanceof DateTime) {
-            $errors = DateTime::getLastErrors();
-
-            if (
-                $errors === false ||
-                (
-                    (int) ($errors['warning_count'] ?? 0) === 0 &&
-                    (int) ($errors['error_count'] ?? 0) === 0
-                )
-            ) {
-                return $date->format('Y-m-d');
-            }
-        }
-    }
+    if ($value === '') return '';
 
     $timestamp = strtotime($value);
-
     return $timestamp !== false ? date('Y-m-d', $timestamp) : '';
 }
 
-function getJobsTableColumns(mysqli $conn): array
+function sitemapTableExists(mysqli $conn, string $table): bool
 {
-    $columns = [];
-    $result = $conn->query('SHOW COLUMNS FROM jobs');
-
-    if ($result) {
-        while ($row = $result->fetch_assoc()) {
-            $columns[] = $row['Field'];
-        }
-    }
-
-    return $columns;
+    $safe = $conn->real_escape_string($table);
+    $result = $conn->query("SHOW TABLES LIKE '{$safe}'");
+    return $result instanceof mysqli_result && $result->num_rows > 0;
 }
+
+function sitemapColumnExists(mysqli $conn, string $table, string $column): bool
+{
+    $table = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
+    $column = $conn->real_escape_string($column);
+    $result = $conn->query("SHOW COLUMNS FROM `{$table}` LIKE '{$column}'");
+    return $result instanceof mysqli_result && $result->num_rows > 0;
+}
+
+$baseUrl = defined('SITE_URL')
+    ? rtrim((string) SITE_URL, '/')
+    : 'https://www.naukarinotice.in';
+
+$urls = [];
+$seen = [];
+
+$addUrl = static function (string $loc, string $lastmod = '') use (&$urls, &$seen): void {
+    $loc = trim($loc);
+
+    if ($loc === '' || isset($seen[$loc])) return;
+
+    $seen[$loc] = true;
+    $urls[] = ['loc' => $loc, 'lastmod' => $lastmod];
+};
 
 $staticPages = [
-    ['loc' => sitemapUrl('/'), 'changefreq' => 'daily', 'priority' => '1.0'],
-    ['loc' => sitemapUrl('jobs.php'), 'changefreq' => 'daily', 'priority' => '0.9'],
-    ['loc' => sitemapUrl('results.php'), 'changefreq' => 'daily', 'priority' => '0.8'],
-    ['loc' => sitemapUrl('admit-card.php'), 'changefreq' => 'daily', 'priority' => '0.8'],
-    ['loc' => sitemapUrl('answer-key.php'), 'changefreq' => 'daily', 'priority' => '0.8'],
-    ['loc' => sitemapUrl('syllabus.php'), 'changefreq' => 'weekly', 'priority' => '0.8'],
-    ['loc' => sitemapUrl('admissions.php'), 'changefreq' => 'weekly', 'priority' => '0.7'],
-    ['loc' => sitemapUrl('scholarships.php'), 'changefreq' => 'weekly', 'priority' => '0.7'],
-    ['loc' => sitemapUrl('schemes.php'), 'changefreq' => 'weekly', 'priority' => '0.7']
+    '/',
+    '/jobs.php',
+    '/results.php',
+    '/admit-card.php',
+    '/answer-key.php',
+    '/syllabus.php',
+    '/admissions.php',
+    '/scholarships.php',
+    '/schemes.php',
+    '/contact.php',
+    '/about.php',
+    '/privacy-policy.php',
+    '/disclaimer.php',
 ];
 
-$jobPages = [];
-$columns = getJobsTableColumns($conn);
+foreach ($staticPages as $path) {
+    $absolutePath = __DIR__ . ($path === '/' ? '/index.php' : $path);
 
-$dateColumns = [];
-foreach (['updated_at', 'created_at', 'post_update'] as $column) {
-    if (in_array($column, $columns, true)) {
-        $dateColumns[] = $column;
+    if ($path === '/' || is_file($absolutePath)) {
+        $lastmod = is_file($absolutePath)
+            ? date('Y-m-d', filemtime($absolutePath))
+            : '';
+
+        $addUrl($baseUrl . $path, $lastmod);
     }
 }
 
-$selectColumns = ['id', 'slug'];
-foreach ($dateColumns as $column) {
-    $selectColumns[] = $column;
-}
+if (sitemapTableExists($conn, 'jobs')) {
+    $select = ['id', 'title', 'slug'];
 
-$sql = 'SELECT ' . implode(', ', $selectColumns) . ' FROM jobs ORDER BY id DESC';
-$result = $conn->query($sql);
-
-if ($result) {
-    while ($job = $result->fetch_assoc()) {
-        $lastModified = '';
-
-        foreach ($dateColumns as $column) {
-            $candidate = sitemapDate($job[$column] ?? '');
-
-            if ($candidate !== '') {
-                $lastModified = $candidate;
-                break;
-            }
+    foreach (['updated_at', 'created_at', 'published_at', 'post_update'] as $dateColumn) {
+        if (sitemapColumnExists($conn, 'jobs', $dateColumn)) {
+            $select[] = $dateColumn;
         }
+    }
 
-        $jobPages[] = [
-            'loc' => sitemapUrl(
-                'job/' . rawurlencode(
-                    trim((string) ($job['slug'] ?? '')) !== ''
-                        ? (string) $job['slug']
-                        : 'job-' . (int) $job['id']
-                )
-            ),
-            'lastmod' => $lastModified,
-            'changefreq' => 'weekly',
-            'priority' => '0.8'
-        ];
+    $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+
+    if (sitemapColumnExists($conn, 'jobs', 'publication_status')) {
+        $conditions[] = "publication_status = 'published'";
+    } elseif (sitemapColumnExists($conn, 'jobs', 'status')) {
+        $conditions[] = "status = 'published'";
+    }
+
+    if (sitemapColumnExists($conn, 'jobs', 'deleted_at')) {
+        $conditions[] = 'deleted_at IS NULL';
+    }
+
+    $sql = 'SELECT ' . implode(', ', array_unique($select))
+        . ' FROM jobs WHERE ' . implode(' AND ', $conditions)
+        . ' ORDER BY id DESC';
+
+    $result = $conn->query($sql);
+
+    if ($result instanceof mysqli_result) {
+        while ($job = $result->fetch_assoc()) {
+            $dateValue = $job['updated_at']
+                ?? $job['published_at']
+                ?? $job['created_at']
+                ?? $job['post_update']
+                ?? '';
+
+            $addUrl(jobPublicUrl($job, 'jobs'), sitemapIsoDate($dateValue));
+        }
     }
 }
 
-echo '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
-echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . PHP_EOL;
+echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
-foreach (array_merge($staticPages, $jobPages) as $page) {
-    echo "    <url>" . PHP_EOL;
-    echo '        <loc>' . sitemapEscape($page['loc']) . '</loc>' . PHP_EOL;
+foreach ($urls as $url) {
+    echo "  <url>\n";
+    echo '    <loc>' . sitemapXmlEscape($url['loc']) . "</loc>\n";
 
-    if (!empty($page['lastmod'])) {
-        echo '        <lastmod>' . sitemapEscape($page['lastmod']) . '</lastmod>' . PHP_EOL;
+    if ($url['lastmod'] !== '') {
+        echo '    <lastmod>' . sitemapXmlEscape($url['lastmod']) . "</lastmod>\n";
     }
 
-    echo '        <changefreq>' . sitemapEscape($page['changefreq']) . '</changefreq>' . PHP_EOL;
-    echo '        <priority>' . sitemapEscape($page['priority']) . '</priority>' . PHP_EOL;
-    echo "    </url>" . PHP_EOL;
+    echo "  </url>\n";
 }
 
 echo '</urlset>';
