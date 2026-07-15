@@ -1,65 +1,201 @@
-<div class="sidebar">
+<?php
+$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
 
-    <h3 class="text-center text-white py-4">
-        NaukriNotice
-    </h3>
+function adminSidebarActive(string $needle, string $currentPath): string
+{
+    return str_contains($currentPath, $needle) ? ' active' : '';
+}
 
-    <a href="<?= SITE_URL ?>/admin/dashboard.php">
-        <i class="bi bi-speedometer2"></i> Dashboard
-    </a>
+function adminSidebarOpen(array $needles, string $currentPath): bool
+{
+    foreach ($needles as $needle) {
+        if (str_contains($currentPath, $needle)) {
+            return true;
+        }
+    }
 
-    <a href="<?= SITE_URL ?>/admin/jobs/add-job.php">
-        <i class="bi bi-plus-circle"></i> Add Job
-    </a>
+    return false;
+}
 
-    <a href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php">
-        <i class="bi bi-table"></i> Manage Jobs
-    </a>
+$jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
+$modulesOpen = adminSidebarOpen([
+    '/admin/results/',
+    '/admin/admit-cards/',
+    '/admin/answer-keys/',
+    '/admin/syllabus/'
+], $currentPath);
+$contentOpen = adminSidebarOpen([
+    '/admin/categories/',
+    '/admin/breaking-news/',
+    '/admin/admissions/',
+    '/admin/scholarships/',
+    '/admin/schemes/',
+    '/admin/important-links/'
+], $currentPath);
+$homepageOpen = adminSidebarOpen([
+    '/admin/homepage-order.php',
+    '/admin/homepage-order-drag.php'
+], $currentPath);
+$managementOpen = adminSidebarOpen([
+    '/admin/media/',
+    '/admin/activity-logs.php',
+    '/admin/revisions/'
+], $currentPath);
+?>
 
-    <a href="<?= SITE_URL ?>/admin/categories/manage-categories.php">
-        <i class="bi bi-tags"></i> Categories
-    </a>
+<aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-brand">
+        <i class="bi bi-shield-check me-2"></i>
+        <div>
+            NaukriNotice CMS
+            <span class="admin-brand-subtitle">Administration</span>
+        </div>
+    </div>
 
-    <a href="<?= SITE_URL ?>/admin/results/manage-results.php">
-        <i class="bi bi-file-earmark-text"></i> Results
-    </a>
+    <nav>
+        <div class="side-section-label">Overview</div>
 
-    <a href="<?= SITE_URL ?>/admin/admit-cards/manage-admit-cards.php">
-        <i class="bi bi-ticket-perforated"></i> Admit Cards
-    </a>
+        <a
+            class="side-link<?= adminSidebarActive('/admin/dashboard.php', $currentPath) ?>"
+            href="<?= SITE_URL ?>/admin/dashboard.php"
+        >
+            <i class="bi bi-grid-1x2"></i>
+            Dashboard
+        </a>
 
-    <a href="<?= SITE_URL ?>/admin/answer-keys/manage-answer-keys.php">
-        <i class="bi bi-check2-square"></i> Answer Keys
-    </a>
+        <div class="side-section-label">Publishing</div>
 
-    <a href="<?= SITE_URL ?>/admin/breaking-news/manage-news.php">
-        <i class="bi bi-megaphone"></i> Breaking News
-    </a>
+        <button
+            class="side-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#jobsMenu"
+            aria-expanded="<?= $jobsOpen ? 'true' : 'false' ?>"
+        >
+            <i class="bi bi-briefcase"></i>
+            Jobs
+            <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
 
-    <a href="<?= SITE_URL ?>/admin/admissions/manage-admissions.php">
-        <i class="bi bi-mortarboard"></i> Admissions
-    </a>
+        <div class="collapse side-sub<?= $jobsOpen ? ' show' : '' ?>" id="jobsMenu">
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php">Add New Job</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php">All Jobs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=draft">Draft Jobs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=published">Published Jobs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?trash=1">Trash</a>
+        </div>
 
-    <a href="<?= SITE_URL ?>/admin/syllabus/manage-syllabus.php">
-        <i class="bi bi-book"></i> Syllabus Management
-    </a>
+        <button
+            class="side-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#modulesMenu"
+            aria-expanded="<?= $modulesOpen ? 'true' : 'false' ?>"
+        >
+            <i class="bi bi-collection"></i>
+            Job Modules
+            <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
 
-    <a href="<?= SITE_URL ?>/admin/scholarships/manage-scholarships.php">
-        <i class="bi bi-cash-coin"></i> Scholarships
-    </a>
+        <div class="collapse side-sub<?= $modulesOpen ? ' show' : '' ?>" id="modulesMenu">
+            <a class="side-link" href="<?= SITE_URL ?>/admin/results/manage-results.php">Results</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/admit-cards/manage-admit-cards.php">Admit Cards</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/answer-keys/manage-answer-keys.php">Answer Keys</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/syllabus/manage-syllabus.php">Syllabus</a>
+        </div>
 
-    <a href="<?= SITE_URL ?>/admin/schemes/manage-schemes.php">
-        <i class="bi bi-bank"></i> Government Schemes
-    </a>
+        <button
+            class="side-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#contentMenu"
+            aria-expanded="<?= $contentOpen ? 'true' : 'false' ?>"
+        >
+            <i class="bi bi-folder2-open"></i>
+            Other Content
+            <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
 
-    <a href="<?= SITE_URL ?>/admin/important-links/manage-links.php">
-        <i class="bi bi-link-45deg"></i> Important Links
-    </a>
+        <div class="collapse side-sub<?= $contentOpen ? ' show' : '' ?>" id="contentMenu">
+            <a class="side-link" href="<?= SITE_URL ?>/admin/categories/manage-categories.php">Categories</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/breaking-news/manage-news.php">Breaking News</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/admissions/manage-admissions.php">Admissions</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/scholarships/manage-scholarships.php">Scholarships</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/schemes/manage-schemes.php">Government Schemes</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/important-links/manage-links.php">Important Links</a>
+        </div>
 
-    <a href="<?= SITE_URL ?>/admin/logout.php">
-        <i class="bi bi-box-arrow-right"></i> Logout
-    </a>
+        <div class="side-section-label">Homepage</div>
 
-</div>
+        <button
+            class="side-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#homepageMenu"
+            aria-expanded="<?= $homepageOpen ? 'true' : 'false' ?>"
+        >
+            <i class="bi bi-house-gear"></i>
+            Homepage Manager
+            <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
 
-<div class="content">
+        <div class="collapse side-sub<?= $homepageOpen ? ' show' : '' ?>" id="homepageMenu">
+            <a class="side-link" href="<?= SITE_URL ?>/admin/homepage-order-drag.php">Priority Manager</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/homepage-order.php">Numeric Order</a>
+        </div>
+
+        <div class="side-section-label">Management</div>
+
+        <button
+            class="side-toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#managementMenu"
+            aria-expanded="<?= $managementOpen ? 'true' : 'false' ?>"
+        >
+            <i class="bi bi-tools"></i>
+            Administration
+            <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
+
+        <div class="collapse side-sub<?= $managementOpen ? ' show' : '' ?>" id="managementMenu">
+            <a class="side-link" href="<?= SITE_URL ?>/admin/media/manage-media.php">Image / PDF Manager</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/activity-logs.php">Activity Logs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/revisions/job-revisions.php">Job Revisions</a>
+        </div>
+
+        <div class="side-section-label">Account</div>
+
+        <a class="side-link text-warning" href="<?= SITE_URL ?>/admin/logout.php">
+            <i class="bi bi-box-arrow-right"></i>
+            Logout
+        </a>
+    </nav>
+</aside>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<main class="admin-main">
+    <header class="admin-topbar">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+            <button
+                class="btn btn-outline-secondary mobile-sidebar-btn"
+                type="button"
+                id="sidebarToggle"
+                aria-label="Open sidebar"
+            >
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="admin-page-title">
+                <?= htmlspecialchars($pageTitle ?? 'Admin Panel', ENT_QUOTES, 'UTF-8') ?>
+            </div>
+        </div>
+
+        <div class="admin-user">
+            <i class="bi bi-person-circle"></i>
+            <span><?= htmlspecialchars($adminDisplayName ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></span>
+        </div>
+    </header>
+
+    <div class="admin-content">
