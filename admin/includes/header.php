@@ -1,123 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NaukriNotice Admin</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-	<link rel="stylesheet" href="../../assets/css/style.css">
-
-    <style>
-        body{
-            background:#f4f6f9;
-        }
-
-        .sidebar{
-            width:250px;
-            min-height:100vh;
-            background:#0d6efd;
-        }
-
-        .sidebar a{
-            color:#fff;
-            display:block;
-            padding:12px 20px;
-            text-decoration:none;
-        }
-
-        .sidebar a:hover{
-            background:rgba(255,255,255,.15);
-        }
-
-        .content{
-            flex:1;
-            padding:25px;
-        }
-
-        .stat-card{
-            border:none;
-            border-radius:12px;
-        }
-		.form-section{
-    border:1px solid #ddd !important;
-    border-radius:8px !important;
-    overflow:hidden !important;
-    margin-bottom:25px !important;
-    background:#ffffff !important;
-    box-shadow:0 2px 8px rgba(0,0,0,0.06) !important;
-}
-
-.form-section-title{
-    padding:12px 18px !important;
-    font-size:20px !important;
-    font-weight:700 !important;
-    display:block !important;
-}
-
-.form-section-body{
-    padding:20px !important;
-}
-
-.form-section-title.basic{
-    background:#0d6efd !important;
-    color:#ffffff !important;
-}
-
-.form-section-title.date{
-    background:#198754 !important;
-    color:#ffffff !important;
-}
-
-.form-section-title.vacancy{
-    background:#6c757d !important;
-    color:#ffffff !important;
-}
-
-.form-section-title.admit{
-    background:#ffc107 !important;
-    color:#000000 !important;
-}
-
-.form-section-title.syllabus{
-    background:#0dcaf0 !important;
-    color:#000000 !important;
-}
-
-.form-section-title.links{
-    background:#dc3545 !important;
-    color:#ffffff !important;
-}
-
-.form-section-title.content-box{
-    background:#6f42c1 !important;
-    color:#ffffff !important;
-}
-
-.form-section-title.custom{
-    background:#343a40 !important;
-    color:#ffffff !important;
-}
-
-.form-action-box{
-    background:#ffffff !important;
-    border:1px solid #ddd !important;
-    border-radius:8px !important;
-    padding:20px !important;
-    margin-bottom:30px !important;
-}
-.form-section-title.answerkey{
-    background:#fd7e14 !important;
-    color:#ffffff !important;
-}
-.form-section-title.resultmodule{
-    background:#20c997 !important;
-    color:#ffffff !important;
-}
-    </style>
-
-</head>
-<body>
-
-<div class="d-flex">
+<?php
+if (!defined('SITE_URL')) require_once dirname(__DIR__,2).'/includes/config.php';
+require_once dirname(__DIR__,2).'/includes/admin-functions.php';
+$pageTitle=$pageTitle??'Admin Panel';
+?>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= htmlspecialchars($pageTitle) ?> - NaukriNotice</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root{--sidebar:270px;--brand:#7a1238;--brand2:#a0003d;--bg:#f4f6f9}
+body{background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.admin-sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:#171923;color:#fff;overflow-y:auto;z-index:1040}.admin-brand{padding:22px 18px;border-bottom:1px solid #2d3140;font-weight:800;font-size:21px}.admin-main{margin-left:var(--sidebar);min-height:100vh}.admin-topbar{height:68px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:1020}.admin-content{padding:24px}.side-link,.side-toggle{display:flex;align-items:center;gap:11px;color:#d7d9e0;text-decoration:none;padding:11px 18px;border:0;background:none;width:100%;text-align:left}.side-link:hover,.side-toggle:hover,.side-link.active{background:#272b39;color:#fff}.side-sub{background:#11131b}.side-sub .side-link{padding-left:48px;font-size:14px}.stat-card{border:0;border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,.06)}.stat-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#f0e6eb;color:var(--brand);font-size:22px}.card{border:0;border-radius:14px;box-shadow:0 3px 14px rgba(0,0,0,.05)}.table thead th{white-space:nowrap}.form-section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;margin-bottom:18px;overflow:hidden}.form-section-title{font-weight:700;padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e5e7eb}.form-section-body{padding:16px}.form-action-box{position:sticky;bottom:0;background:#fff;border-top:1px solid #ddd;padding:14px;z-index:10}.position-badge{min-width:32px}.mobile-sidebar-btn{display:none}@media(max-width:991px){.admin-sidebar{transform:translateX(-100%);transition:.2s}.admin-sidebar.show{transform:none}.admin-main{margin-left:0}.mobile-sidebar-btn{display:inline-flex}.admin-content{padding:14px}}
+</style></head><body>

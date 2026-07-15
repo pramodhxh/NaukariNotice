@@ -63,122 +63,226 @@ function homeBoxEscape($value): string
  */
 function homeBoxQuery(string $table): string
 {
+    $published = "j.publication_status='published' AND j.deleted_at IS NULL";
+
     switch ($table) {
-        case 'admit_cards':
+        case 'jobs':
             return "
-                (
-                    SELECT
-                        id,
-                        title,
-                        NULL AS slug,
-                        'manual' AS source_type
-                    FROM admit_cards
-                )
-
-                UNION ALL
-
-                (
-                    SELECT
-                        id,
-                        COALESCE(NULLIF(admit_card_title, ''), title) AS title,
-                        slug,
-                        'job' AS source_type
-                    FROM jobs
-                    WHERE admit_card_link IS NOT NULL
-                      AND admit_card_link != ''
-                )
-
-                ORDER BY id DESC
+                SELECT
+                    j.id,
+                    j.title,
+                    j.slug,
+                    'job' AS source_type,
+                    ho.position AS position_value,
+                    j.updated_at AS sort_date
+                FROM jobs j
+                LEFT JOIN homepage_order ho
+                    ON ho.module_key = 'jobs'
+                   AND ho.source_type = 'job'
+                   AND ho.source_id = j.id
+                WHERE {$published}
+                ORDER BY
+                    CASE WHEN ho.position BETWEEN 1 AND 10 THEN 0 ELSE 1 END,
+                    ho.position ASC,
+                    j.updated_at DESC,
+                    j.id DESC
                 LIMIT 10
             ";
 
-        case 'syllabus':
+        case 'admit_cards':
             return "
-                (
+                SELECT *
+                FROM (
                     SELECT
-                        id,
-                        title,
+                        a.id,
+                        a.title,
                         NULL AS slug,
-                        'manual' AS source_type
-                    FROM syllabus
-                )
+                        'manual' AS source_type,
+                        ho.position AS position_value,
+                        a.created_at AS sort_date
+                    FROM admit_cards a
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'admit_cards'
+                       AND ho.source_type = 'manual'
+                       AND ho.source_id = a.id
 
-                UNION ALL
+                    UNION ALL
 
-                (
                     SELECT
-                        id,
-                        COALESCE(NULLIF(syllabus_title, ''), title) AS title,
-                        slug,
-                        'job' AS source_type
-                    FROM jobs
-                    WHERE
-                        (syllabus_link IS NOT NULL AND syllabus_link != '')
-                        OR
-                        (syllabus_pdf IS NOT NULL AND syllabus_pdf != '')
-                )
+                        j.id,
+                        COALESCE(NULLIF(j.admit_card_title, ''), j.title) AS title,
+                        j.slug,
+                        'job' AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(j.admit_card_updated_at, j.updated_at) AS sort_date
+                    FROM jobs j
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'admit_cards'
+                       AND ho.source_type = 'job'
+                       AND ho.source_id = j.id
+                    WHERE {$published}
+                      AND COALESCE(j.admit_card_link, '') <> ''
+                ) ordered_items
+                ORDER BY
+                    CASE WHEN position_value BETWEEN 1 AND 10 THEN 0 ELSE 1 END,
+                    position_value ASC,
+                    sort_date DESC,
+                    id DESC
+                LIMIT 10
+            ";
 
-                ORDER BY id DESC
+        case 'results':
+            return "
+                SELECT *
+                FROM (
+                    SELECT
+                        r.id,
+                        r.title,
+                        NULL AS slug,
+                        'manual' AS source_type,
+                        ho.position AS position_value,
+                        r.created_at AS sort_date
+                    FROM results r
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'results'
+                       AND ho.source_type = 'manual'
+                       AND ho.source_id = r.id
+
+                    UNION ALL
+
+                    SELECT
+                        j.id,
+                        COALESCE(
+                            NULLIF(j.result_title, ''),
+                            CONCAT(j.title, ' Result Declared')
+                        ) AS title,
+                        j.slug,
+                        'job' AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(j.result_updated_at, j.updated_at) AS sort_date
+                    FROM jobs j
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'results'
+                       AND ho.source_type = 'job'
+                       AND ho.source_id = j.id
+                    WHERE {$published}
+                      AND (
+                            COALESCE(j.result_link_1, '') <> ''
+                         OR COALESCE(j.result_link_2, '') <> ''
+                         OR COALESCE(j.result_link_3, '') <> ''
+                         OR COALESCE(j.result_pdf, '') <> ''
+                      )
+                ) ordered_items
+                ORDER BY
+                    CASE WHEN position_value BETWEEN 1 AND 10 THEN 0 ELSE 1 END,
+                    position_value ASC,
+                    sort_date DESC,
+                    id DESC
                 LIMIT 10
             ";
 
         case 'answer_keys':
             return "
-                (
+                SELECT *
+                FROM (
                     SELECT
-                        id,
-                        title,
+                        a.id,
+                        a.title,
                         NULL AS slug,
-                        'manual' AS source_type
-                    FROM answer_keys
-                )
+                        'manual' AS source_type,
+                        ho.position AS position_value,
+                        a.created_at AS sort_date
+                    FROM answer_keys a
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'answer_keys'
+                       AND ho.source_type = 'manual'
+                       AND ho.source_id = a.id
 
-                UNION ALL
+                    UNION ALL
 
-                (
                     SELECT
-                        id,
-                        COALESCE(NULLIF(answer_key_title, ''), title) AS title,
-                        slug,
-                        'job' AS source_type
-                    FROM jobs
-                    WHERE
-                        (answer_key_link IS NOT NULL AND answer_key_link != '')
-                        OR
-                        (answer_key_pdf IS NOT NULL AND answer_key_pdf != '')
-                )
+                        j.id,
+                        COALESCE(NULLIF(j.answer_key_title, ''), j.title) AS title,
+                        j.slug,
+                        'job' AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(j.answer_key_updated_at, j.updated_at) AS sort_date
+                    FROM jobs j
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'answer_keys'
+                       AND ho.source_type = 'job'
+                       AND ho.source_id = j.id
+                    WHERE {$published}
+                      AND (
+                            COALESCE(j.answer_key_link, '') <> ''
+                         OR COALESCE(j.answer_key_pdf, '') <> ''
+                      )
+                ) ordered_items
+                ORDER BY
+                    CASE WHEN position_value BETWEEN 1 AND 10 THEN 0 ELSE 1 END,
+                    position_value ASC,
+                    sort_date DESC,
+                    id DESC
+                LIMIT 10
+            ";
 
-                ORDER BY id DESC
+        case 'syllabus':
+            return "
+                SELECT *
+                FROM (
+                    SELECT
+                        s.id,
+                        s.title,
+                        NULL AS slug,
+                        'manual' AS source_type,
+                        ho.position AS position_value,
+                        s.created_at AS sort_date
+                    FROM syllabus s
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'syllabus'
+                       AND ho.source_type = 'manual'
+                       AND ho.source_id = s.id
+
+                    UNION ALL
+
+                    SELECT
+                        j.id,
+                        COALESCE(NULLIF(j.syllabus_title, ''), j.title) AS title,
+                        j.slug,
+                        'job' AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(j.syllabus_updated_at, j.updated_at) AS sort_date
+                    FROM jobs j
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'syllabus'
+                       AND ho.source_type = 'job'
+                       AND ho.source_id = j.id
+                    WHERE {$published}
+                      AND (
+                            COALESCE(j.syllabus_link, '') <> ''
+                         OR COALESCE(j.syllabus_pdf, '') <> ''
+                      )
+                ) ordered_items
+                ORDER BY
+                    CASE WHEN position_value BETWEEN 1 AND 10 THEN 0 ELSE 1 END,
+                    position_value ASC,
+                    sort_date DESC,
+                    id DESC
                 LIMIT 10
             ";
 
         case 'important_links':
             return "
-                SELECT
-                    title,
-                    link_url
+                SELECT title, link_url
                 FROM important_links
                 WHERE status = 1
                 ORDER BY id DESC
                 LIMIT 10
             ";
 
-        case 'jobs':
-            return "
-                SELECT
-                    id,
-                    title,
-                    slug
-                FROM jobs
-                ORDER BY id DESC
-                LIMIT 10
-            ";
-
         default:
             return "
-                SELECT
-                    id,
-                    title
+                SELECT id, title
                 FROM {$table}
                 ORDER BY id DESC
                 LIMIT 10
@@ -205,7 +309,7 @@ function homeBoxItemUrl(array $section, array $row): array
             break;
 
         case 'results':
-            $url = 'results.php';
+            $url = (($row['source_type'] ?? '') === 'job') ? jobPublicUrl($row, 'result') : 'results.php';
             break;
 
         case 'admit_cards':

@@ -2,6 +2,26 @@
 include 'includes/db.php';
 require_once 'includes/url-helper.php';
 
+/*
+ * Admin preview mode reuses this exact public rendering template.
+ * A draft can only be previewed by an authenticated administrator.
+ */
+$isPreviewMode = isset($_GET['preview']) && $_GET['preview'] === '1';
+
+if ($isPreviewMode) {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+
+    $isAdminAuthenticated = !empty($_SESSION['admin_id'])
+        || !empty($_SESSION['admin_logged_in']);
+
+    if (!$isAdminAuthenticated) {
+        http_response_code(403);
+        exit('Administrator login required for preview.');
+    }
+}
+
 $slug = trim((string) ($_GET['slug'] ?? ''));
 $id = isset($_GET['id']) && is_numeric($_GET['id'])
     ? (int) $_GET['id']
@@ -66,13 +86,22 @@ if (!$result || $result->num_rows === 0) {
 $job = $result->fetch_assoc();
 $id = (int) $job['id'];
 
+/* Drafts and trashed records must never be available as normal public pages. */
+$publicationStatus = (string) ($job['publication_status'] ?? 'published');
+$isDeleted = !empty($job['deleted_at']);
+
+if (!$isPreviewMode && ($publicationStatus !== 'published' || $isDeleted)) {
+    http_response_code(404);
+    exit('Job not found');
+}
+
 $canonicalJobUrl = jobPublicUrl($job, 'jobs');
 
 /*
  * Permanently redirect legacy ID-based URLs to the final slug URL.
  * Query parameter "from" is preserved only for module button ordering.
  */
-if ($slug === '' && $id > 0 && !headers_sent()) {
+if (!$isPreviewMode && $slug === '' && $id > 0 && !headers_sent()) {
     $redirectUrl = jobPublicUrl($job, $from);
     header('Location: ' . $redirectUrl, true, 301);
     exit;
@@ -105,7 +134,7 @@ $seoSuffixMap = [
 $seoSuffix = $seoSuffixMap[$from] ?? 'Apply Online';
 
 $seoTitle = $seoJobTitle !== ''
-    ? $seoJobTitle . ' ' . $seoSuffix . ' | Naukari Notice'
+    ? ($isPreviewMode ? 'Preview: ' : '') . $seoJobTitle . ' ' . $seoSuffix . ' | Naukari Notice'
     : 'Government Job Details | Naukari Notice';
 
 $seoDescriptionParts = [];
@@ -143,7 +172,7 @@ if ($seoDescription === '') {
 $seoCanonical = $canonicalJobUrl;
 
 $seoType = 'article';
-$seoRobots = 'index,follow';
+$seoRobots = $isPreviewMode ? 'noindex,nofollow,noarchive' : 'index,follow';
 
 /**
  * Convert common admin-entered date formats to ISO 8601 dates.
@@ -422,6 +451,26 @@ if ($jobPostingSchema !== []) {
 
 <div class="site-shell">
 
+<?php if ($isPreviewMode): ?>
+<div style="position:sticky;top:0;z-index:99999;background:#191c24;color:#fff;padding:10px 14px;box-shadow:0 3px 12px rgba(0,0,0,.28);">
+    <div style="max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div>
+            <strong>👁 Preview Mode</strong>
+            <span style="display:inline-block;margin-left:8px;background:#ffc107;color:#111;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;">
+                <?php echo e(ucfirst($publicationStatus)); ?>
+            </span>
+            <div style="font-size:12px;opacity:.78;">This page is visible only to a logged-in administrator and is not indexed.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="<?php echo 'admin/jobs/edit-job.php?id=' . $id; ?>" style="background:#fff;color:#111;text-decoration:none;padding:7px 12px;border-radius:5px;font-weight:700;">Continue Editing</a>
+            <?php if ($publicationStatus === 'published'): ?>
+                <a href="<?php echo e($canonicalJobUrl); ?>" target="_blank" style="background:#198754;color:#fff;text-decoration:none;padding:7px 12px;border-radius:5px;font-weight:700;">Open Public Page</a>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php
 include 'includes/navbar.php';
 include 'includes/breaking-news.php';
@@ -543,6 +592,14 @@ if (hasValue($job['short_info'])) {
 </ul>
 <?php } ?>
 
+
+<style>
+.vacancy-cell-list{margin:0;padding-left:1.35rem;text-align:left;white-space:normal;}
+.vacancy-cell-list li{margin:.18rem 0;line-height:1.45;}
+.vacancy-public-table td>a>.vacancy-cell-list,
+.vacancy-public-table th>a>.vacancy-cell-list{color:inherit;}
+</style>
+
 <?php
 $vacancyV2 = json_decode((string) ($job['vacancy_details'] ?? ''), true);
 $isVacancyV2 = is_array($vacancyV2) && (int) ($vacancyV2['version'] ?? 0) === 2;
@@ -593,18 +650,37 @@ foreach ($vacancyV2['rows'] as $designerRow) {
             ? $cell['background'] : (($tag === 'th') ? '#fff3cd' : '#ffffff');
         $textColor = preg_match('/^#[0-9a-f]{6}$/i', (string) ($cell['color'] ?? ''))
             ? $cell['color'] : '#212529';
-        $style = 'text-align:' . $align . ';vertical-align:middle;white-space:pre-line;';
+        $style = 'text-align:' . $align . ';vertical-align:middle;white-space:normal;';
         $style .= 'background:' . $background . ';color:' . $textColor . ';';
         if (!empty($cell['bold'])) $style .= 'font-weight:700;';
+        if (!empty($cell['italic'])) $style .= 'font-style:italic;';
+        if (!empty($cell['underline'])) $style .= 'text-decoration:underline;';
+
+        $contentType = in_array(($cell['contentType'] ?? 'text'), ['text', 'bullet', 'numbered'], true)
+            ? $cell['contentType']
+            : 'text';
+        $rawText = (string) ($cell['text'] ?? '');
+
+        if ($contentType === 'bullet' || $contentType === 'numbered') {
+            $listTag = ($contentType === 'numbered') ? 'ol' : 'ul';
+            $lines = preg_split('/\r\n|\r|\n/', $rawText);
+            $items = [];
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line !== '') $items[] = '<li>' . e($line) . '</li>';
+            }
+            $contentHtml = '<' . $listTag . ' class="vacancy-cell-list">' . implode('', $items) . '</' . $listTag . '>';
+        } else {
+            $contentHtml = nl2br(e($rawText));
+        }
 
         echo '<' . $tag . ' rowspan="' . $rowspan . '" colspan="' . $colspan . '" style="' . e($style) . '">';
-        $text = e($cell['text'] ?? '');
         $link = trim((string) ($cell['link'] ?? ''));
         if ($link !== '' && filter_var($link, FILTER_VALIDATE_URL)) {
             $target = (($cell['target'] ?? '_blank') === '_self') ? '_self' : '_blank';
-            echo '<a href="' . e($link) . '" target="' . e($target) . '" rel="noopener noreferrer">' . $text . '</a>';
+            echo '<a href="' . e($link) . '" target="' . e($target) . '" rel="noopener noreferrer">' . $contentHtml . '</a>';
         } else {
-            echo $text;
+            echo $contentHtml;
         }
         echo '</' . $tag . '>';
     }
@@ -716,10 +792,34 @@ sectionBox('Job Description', $job['description']);
 <tbody>
 
 <?php
+/*
+ * Important Links renderer
+ * Uses trimmed database values directly so valid saved links always appear.
+ */
+
+$applyLink = trim((string) ($job['apply_link'] ?? ''));
+$notificationLink = trim((string) ($job['notification_link'] ?? ''));
+$notificationPdf = trim((string) ($job['notification_pdf'] ?? ''));
+$officialWebsite = trim((string) ($job['official_website'] ?? ''));
+
+$syllabusLink = trim((string) ($job['syllabus_link'] ?? ''));
+$syllabusPdf = trim((string) ($job['syllabus_pdf'] ?? ''));
+
+$admitCardLink = trim((string) ($job['admit_card_link'] ?? ''));
+
+$answerKeyLink = trim((string) ($job['answer_key_link'] ?? ''));
+$answerKeyPdf = trim((string) ($job['answer_key_pdf'] ?? ''));
+
+$resultLink1 = trim((string) ($job['result_link_1'] ?? ''));
+$resultLink2 = trim((string) ($job['result_link_2'] ?? ''));
+$resultLink3 = trim((string) ($job['result_link_3'] ?? ''));
+$resultPdf = trim((string) ($job['result_pdf'] ?? ''));
+
 $customLinkRows = [];
 
 $customLinksStmt = $conn->prepare(
-    'SELECT * FROM job_important_links
+    'SELECT link_title, link_text, link_url
+     FROM job_important_links
      WHERE job_id = ?
      ORDER BY sort_order ASC, id ASC'
 );
@@ -730,69 +830,61 @@ if ($customLinksStmt) {
     $customLinksResult = $customLinksStmt->get_result();
 
     while ($customLink = $customLinksResult->fetch_assoc()) {
-        if (
-            hasValue($customLink['link_title'] ?? '') &&
-            hasValue($customLink['link_url'] ?? '')
-        ) {
-            $customLinkRows[] = $customLink;
+        $customTitle = trim((string) ($customLink['link_title'] ?? ''));
+        $customText = trim((string) ($customLink['link_text'] ?? ''));
+        $customUrl = trim((string) ($customLink['link_url'] ?? ''));
+
+        if ($customTitle !== '' && $customUrl !== '') {
+            $customLinkRows[] = [
+                'title' => $customTitle,
+                'text' => $customText !== '' ? $customText : 'Click Here',
+                'url' => $customUrl
+            ];
         }
     }
-}
 
-$hasResult =
-    hasValue($job['result_link_1'] ?? '') ||
-    hasValue($job['result_link_2'] ?? '') ||
-    hasValue($job['result_link_3'] ?? '') ||
-    hasValue($job['result_pdf'] ?? '');
+    $customLinksStmt->close();
+}
 
 $availableLinkTypes = [];
 
-if (hasValue($job['apply_link'] ?? '')) {
+if ($applyLink !== '') {
     $availableLinkTypes[] = 'apply';
 }
 
-if (
-    hasValue($job['notification_link'] ?? '') ||
-    hasValue($job['notification_pdf'] ?? '')
-) {
+if ($notificationLink !== '' || $notificationPdf !== '') {
     $availableLinkTypes[] = 'notification';
 }
 
-if (hasValue($job['official_website'] ?? '')) {
+if ($officialWebsite !== '') {
     $availableLinkTypes[] = 'official';
 }
 
-if (count($customLinkRows) > 0) {
+if (!empty($customLinkRows)) {
     $availableLinkTypes[] = 'custom';
 }
 
-if (
-    hasValue($job['syllabus_link'] ?? '') ||
-    hasValue($job['syllabus_pdf'] ?? '')
-) {
+if ($syllabusLink !== '' || $syllabusPdf !== '') {
     $availableLinkTypes[] = 'syllabus';
 }
 
-if (hasValue($job['admit_card_link'] ?? '')) {
+if ($admitCardLink !== '') {
     $availableLinkTypes[] = 'admit_card';
 }
 
-if (
-    hasValue($job['answer_key_link'] ?? '') ||
-    hasValue($job['answer_key_pdf'] ?? '')
-) {
+if ($answerKeyLink !== '' || $answerKeyPdf !== '') {
     $availableLinkTypes[] = 'answer_key';
 }
 
-if ($hasResult) {
+if (
+    $resultLink1 !== '' ||
+    $resultLink2 !== '' ||
+    $resultLink3 !== '' ||
+    $resultPdf !== ''
+) {
     $availableLinkTypes[] = 'result';
 }
 
-/*
- * Default order when opened from Latest Jobs:
- * Apply Online → Notification → Official Website → Custom Links
- * → Syllabus → Admit Card → Answer Key → Result
- */
 $baseOrder = [
     'apply',
     'notification',
@@ -805,22 +897,19 @@ $baseOrder = [
 ];
 
 $priorityMap = [
-    'jobs'       => null,
-    'syllabus'   => 'syllabus',
+    'jobs' => null,
+    'syllabus' => 'syllabus',
     'admit_card' => 'admit_card',
     'answer_key' => 'answer_key',
-    'result'     => 'result'
+    'result' => 'result'
 ];
 
 $priorityType = $priorityMap[$from] ?? null;
-
 $linkOrder = $baseOrder;
 
 if ($priorityType !== null) {
     $linkOrder = array_values(
-        array_unique(
-            array_merge([$priorityType], $baseOrder)
-        )
+        array_unique(array_merge([$priorityType], $baseOrder))
     );
 }
 
@@ -833,52 +922,23 @@ $linkOrder = array_values(
     )
 );
 
-if (isset($_GET['debug_links']) && $_GET['debug_links'] === '1') {
-    echo '<div style="
-        background:#fff3cd;
-        border:2px solid #dc3545;
-        color:#000;
-        padding:12px;
-        margin:15px 0;
-        font-weight:bold;
-        position:relative;
-        z-index:99999;
-    ">';
-
-    echo 'LINK DEBUG — Available: '
-        . htmlspecialchars(implode(', ', $availableLinkTypes), ENT_QUOTES, 'UTF-8');
-
-    echo '<br>Order: '
-        . htmlspecialchars(implode(', ', $linkOrder), ENT_QUOTES, 'UTF-8');
-
-    echo '</div>';
-}
-
 foreach ($linkOrder as $linkType) {
 
     if ($linkType === 'apply') {
+        $buttonText = trim((string) ($job['apply_button_text'] ?? ''));
+        if ($buttonText === '') {
+            $buttonText = 'Apply Online';
+        }
 ?>
 <tr>
     <td class="link-label">Apply Online</td>
     <td class="link-action">
-        <?php if (filter_var($job['apply_link'], FILTER_VALIDATE_URL)) { ?>
-            <a href="<?php echo e($job['apply_link']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-success btn-sm">
-                <?php
-                echo e(
-                    hasValue($job['apply_button_text'] ?? '')
-                        ? $job['apply_button_text']
-                        : 'Apply Online'
-                );
-                ?>
-            </a>
-        <?php } else { ?>
-            <span class="btn btn-secondary btn-sm disabled">
-                <?php echo e($job['apply_link']); ?>
-            </span>
-        <?php } ?>
+        <a href="<?php echo e($applyLink); ?>"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-success btn-sm">
+            <?php echo e($buttonText); ?>
+        </a>
     </td>
 </tr>
 <?php
@@ -886,25 +946,19 @@ foreach ($linkOrder as $linkType) {
     }
 
     if ($linkType === 'notification') {
+        $notificationUrl = $notificationLink !== ''
+            ? $notificationLink
+            : rtrim(SITE_URL, '/') . '/uploads/pdf/' . rawurlencode($notificationPdf);
 ?>
 <tr>
     <td class="link-label">Notification</td>
     <td class="link-action">
-        <?php if (hasValue($job['notification_link'] ?? '')) { ?>
-            <a href="<?php echo e($job['notification_link']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-danger btn-sm">
-                Download Notification
-            </a>
-        <?php } else { ?>
-            <a href="uploads/pdf/<?php echo e($job['notification_pdf']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-danger btn-sm">
-                Download Notification
-            </a>
-        <?php } ?>
+        <a href="<?php echo e($notificationUrl); ?>"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-danger btn-sm">
+            Download Notification
+        </a>
     </td>
 </tr>
 <?php
@@ -916,7 +970,7 @@ foreach ($linkOrder as $linkType) {
 <tr>
     <td class="link-label">Official Website</td>
     <td class="link-action">
-        <a href="<?php echo e($job['official_website']); ?>"
+        <a href="<?php echo e($officialWebsite); ?>"
            target="_blank"
            rel="noopener noreferrer"
            class="btn btn-primary btn-sm">
@@ -932,19 +986,13 @@ foreach ($linkOrder as $linkType) {
         foreach ($customLinkRows as $customLink) {
 ?>
 <tr>
-    <td class="link-label"><?php echo e($customLink['link_title']); ?></td>
+    <td class="link-label"><?php echo e($customLink['title']); ?></td>
     <td class="link-action">
-        <a href="<?php echo e($customLink['link_url']); ?>"
+        <a href="<?php echo e($customLink['url']); ?>"
            target="_blank"
            rel="noopener noreferrer"
            class="btn btn-primary btn-sm">
-            <?php
-            echo e(
-                hasValue($customLink['link_text'] ?? '')
-                    ? $customLink['link_text']
-                    : 'Click Here'
-            );
-            ?>
+            <?php echo e($customLink['text']); ?>
         </a>
     </td>
 </tr>
@@ -954,37 +1002,24 @@ foreach ($linkOrder as $linkType) {
     }
 
     if ($linkType === 'syllabus') {
+        $syllabusUrl = $syllabusLink !== ''
+            ? $syllabusLink
+            : rtrim(SITE_URL, '/') . '/uploads/pdf/' . rawurlencode($syllabusPdf);
+
+        $buttonText = trim((string) ($job['syllabus_button_text'] ?? ''));
+        if ($buttonText === '') {
+            $buttonText = 'Download Syllabus';
+        }
 ?>
 <tr>
     <td class="link-label">Syllabus</td>
     <td class="link-action">
-        <?php if (hasValue($job['syllabus_link'] ?? '')) { ?>
-            <a href="<?php echo e($job['syllabus_link']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-info btn-sm">
-                <?php
-                echo e(
-                    hasValue($job['syllabus_button_text'] ?? '')
-                        ? $job['syllabus_button_text']
-                        : 'Download Syllabus'
-                );
-                ?>
-            </a>
-        <?php } else { ?>
-            <a href="uploads/pdf/<?php echo e($job['syllabus_pdf']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-info btn-sm">
-                <?php
-                echo e(
-                    hasValue($job['syllabus_button_text'] ?? '')
-                        ? $job['syllabus_button_text']
-                        : 'Download Syllabus'
-                );
-                ?>
-            </a>
-        <?php } ?>
+        <a href="<?php echo e($syllabusUrl); ?>"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-info btn-sm">
+            <?php echo e($buttonText); ?>
+        </a>
     </td>
 </tr>
 <?php
@@ -992,21 +1027,19 @@ foreach ($linkOrder as $linkType) {
     }
 
     if ($linkType === 'admit_card') {
+        $buttonText = trim((string) ($job['admit_card_button_text'] ?? ''));
+        if ($buttonText === '') {
+            $buttonText = 'Download Admit Card';
+        }
 ?>
 <tr>
     <td class="link-label">Admit Card</td>
     <td class="link-action">
-        <a href="<?php echo e($job['admit_card_link']); ?>"
+        <a href="<?php echo e($admitCardLink); ?>"
            target="_blank"
            rel="noopener noreferrer"
            class="btn btn-warning btn-sm">
-            <?php
-            echo e(
-                hasValue($job['admit_card_button_text'] ?? '')
-                    ? $job['admit_card_button_text']
-                    : 'Download Admit Card'
-            );
-            ?>
+            <?php echo e($buttonText); ?>
         </a>
     </td>
 </tr>
@@ -1015,37 +1048,24 @@ foreach ($linkOrder as $linkType) {
     }
 
     if ($linkType === 'answer_key') {
+        $answerKeyUrl = $answerKeyLink !== ''
+            ? $answerKeyLink
+            : rtrim(SITE_URL, '/') . '/uploads/pdf/' . rawurlencode($answerKeyPdf);
+
+        $buttonText = trim((string) ($job['answer_key_button_text'] ?? ''));
+        if ($buttonText === '') {
+            $buttonText = 'Download Answer Key';
+        }
 ?>
 <tr>
     <td class="link-label">Answer Key</td>
     <td class="link-action">
-        <?php if (hasValue($job['answer_key_link'] ?? '')) { ?>
-            <a href="<?php echo e($job['answer_key_link']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-dark btn-sm">
-                <?php
-                echo e(
-                    hasValue($job['answer_key_button_text'] ?? '')
-                        ? $job['answer_key_button_text']
-                        : 'Download Answer Key'
-                );
-                ?>
-            </a>
-        <?php } else { ?>
-            <a href="uploads/pdf/<?php echo e($job['answer_key_pdf']); ?>"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="btn btn-dark btn-sm">
-                <?php
-                echo e(
-                    hasValue($job['answer_key_button_text'] ?? '')
-                        ? $job['answer_key_button_text']
-                        : 'Download Answer Key'
-                );
-                ?>
-            </a>
-        <?php } ?>
+        <a href="<?php echo e($answerKeyUrl); ?>"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn btn-dark btn-sm">
+            <?php echo e($buttonText); ?>
+        </a>
     </td>
 </tr>
 <?php
@@ -1053,52 +1073,40 @@ foreach ($linkOrder as $linkType) {
     }
 
     if ($linkType === 'result') {
+        $resultLabel = trim((string) ($job['result_button_text'] ?? ''));
+        if ($resultLabel === '') {
+            $resultLabel = 'Download Result';
+        }
 ?>
 <tr>
-    <td class="link-label">
-        <?php
-        echo e(
-            hasValue($job['result_button_text'] ?? '')
-                ? $job['result_button_text']
-                : 'Download Result'
-        );
-        ?>
-    </td>
+    <td class="link-label"><?php echo e($resultLabel); ?></td>
     <td class="link-action">
-        <?php if (hasValue($job['result_link_1'] ?? '')) { ?>
-            <a href="<?php echo e($job['result_link_1']); ?>"
+        <?php if ($resultLink1 !== '') { ?>
+            <a href="<?php echo e($resultLink1); ?>"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn-success btn-sm">
-                Server 1
-            </a>
+               class="btn btn-success btn-sm">Server 1</a>
         <?php } ?>
 
-        <?php if (hasValue($job['result_link_2'] ?? '')) { ?>
-            <a href="<?php echo e($job['result_link_2']); ?>"
+        <?php if ($resultLink2 !== '') { ?>
+            <a href="<?php echo e($resultLink2); ?>"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn-success btn-sm">
-                Server 2
-            </a>
+               class="btn btn-success btn-sm">Server 2</a>
         <?php } ?>
 
-        <?php if (hasValue($job['result_link_3'] ?? '')) { ?>
-            <a href="<?php echo e($job['result_link_3']); ?>"
+        <?php if ($resultLink3 !== '') { ?>
+            <a href="<?php echo e($resultLink3); ?>"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn-success btn-sm">
-                Server 3
-            </a>
+               class="btn btn-success btn-sm">Server 3</a>
         <?php } ?>
 
-        <?php if (hasValue($job['result_pdf'] ?? '')) { ?>
-            <a href="uploads/pdf/<?php echo e($job['result_pdf']); ?>"
+        <?php if ($resultPdf !== '') { ?>
+            <a href="<?php echo e(rtrim(SITE_URL, '/') . '/uploads/pdf/' . rawurlencode($resultPdf)); ?>"
                target="_blank"
                rel="noopener noreferrer"
-               class="btn btn-danger btn-sm">
-                Result PDF
-            </a>
+               class="btn btn-danger btn-sm">Result PDF</a>
         <?php } ?>
     </td>
 </tr>
@@ -1125,7 +1133,7 @@ foreach ($linkOrder as $linkType) {
 
 <ul style="padding:15px 20px 10px 30px;margin:0;">
 <?php
-$latest = $conn->query('SELECT id, title, slug FROM jobs ORDER BY id DESC LIMIT 8');
+$latest = $conn->query("SELECT id, title, slug FROM jobs WHERE publication_status = 'published' AND deleted_at IS NULL ORDER BY id DESC LIMIT 8");
 if ($latest && $latest->num_rows > 0) {
     while ($latestJob = $latest->fetch_assoc()) {
 ?>

@@ -1,0 +1,61 @@
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+
+function adminId(): ?int {
+    foreach (['admin_id','user_id','id'] as $key) {
+        if (isset($_SESSION[$key]) && (int)$_SESSION[$key] > 0) return (int)$_SESSION[$key];
+    }
+    return null;
+}
+
+function adminName(): string {
+    foreach (['admin_name','full_name','username'] as $key) {
+        if (!empty($_SESSION[$key])) return (string)$_SESSION[$key];
+    }
+    return 'Administrator';
+}
+
+function csrfToken(): string {
+    if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf_token'];
+}
+
+function verifyCsrf(): void {
+    $token = (string)($_POST['csrf_token'] ?? '');
+    if ($token === '' || !hash_equals((string)($_SESSION['csrf_token'] ?? ''), $token)) {
+        http_response_code(419); exit('Invalid or expired request token. Please reload the page.');
+    }
+}
+
+function logAdminActivity(mysqli $conn, string $action, string $module='system', ?int $recordId=null, string $description=''): void {
+    $adminId = adminId();
+    $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''),0,45);
+    $agent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''),0,500);
+    $stmt=$conn->prepare('INSERT INTO admin_activity_logs (admin_id,action,module,record_id,description,ip_address,user_agent) VALUES (?,?,?,?,?,?,?)');
+    if ($stmt) { $stmt->bind_param('ississs',$adminId,$action,$module,$recordId,$description,$ip,$agent); $stmt->execute(); $stmt->close(); }
+}
+
+function cleanPosition($value): ?int {
+    if ($value === '' || $value === null) return null;
+    $n=(int)$value; return ($n>=1 && $n<=10) ? $n : null;
+}
+
+function positionSelect(string $name, $selected=null): string {
+    $selected=cleanPosition($selected);
+    $html='<select name="'.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'" class="form-select"><option value="">Automatic</option>';
+    for($i=1;$i<=10;$i++) $html.='<option value="'.$i.'"'.($selected===$i?' selected':'').'>Position '.$i.'</option>';
+    return $html.'</select>';
+}
+
+function clearDuplicateJobPosition(mysqli $conn, string $column, ?int $position, int $excludeId=0): void {
+    $allowed=['latest_job_position','admit_card_position','result_position','answer_key_position','syllabus_position'];
+    if (!$position || !in_array($column,$allowed,true)) return;
+    $sql="UPDATE jobs SET {$column}=NULL WHERE {$column}=? AND id<>?";
+    $stmt=$conn->prepare($sql); if($stmt){$stmt->bind_param('ii',$position,$excludeId);$stmt->execute();$stmt->close();}
+}
+
+function redirectWithMessage(string $url, string $message, string $type='success'): void {
+    $sep=str_contains($url,'?')?'&':'?';
+    header('Location: '.$url.$sep.http_build_query(['message'=>$message,'type'=>$type])); exit;
+}
+?>

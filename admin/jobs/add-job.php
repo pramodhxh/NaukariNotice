@@ -4,6 +4,14 @@ include '../../includes/db.php';
 
 $message = "";
 $messageType = "success";
+$submitAction = $_POST['submit_action'] ?? 'publish';
+
+function tableColumnExists($conn, $table, $column) {
+    $table = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $table);
+    $column = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $column);
+    $result = $conn->query("SHOW COLUMNS FROM `{$table}` LIKE '" . $conn->real_escape_string($column) . "'");
+    return $result && $result->num_rows > 0;
+}
 
 function postValue($key, $default = "") {
     return isset($_POST[$key]) ? trim($_POST[$key]) : $default;
@@ -98,6 +106,9 @@ function uploadPdf($fieldName) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+
+    $submitAction = $_POST['submit_action'] ?? 'publish';
+    $publicationStatus = ($submitAction === 'publish') ? 'published' : 'draft';
 
     $title = postValue('title');
 
@@ -284,6 +295,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $description
     ];
 
+    if (tableColumnExists($conn, 'jobs', 'publication_status')) {
+        $columns[] = 'publication_status';
+        $params[] = $publicationStatus;
+    } elseif (tableColumnExists($conn, 'jobs', 'status')) {
+        $columns[] = 'status';
+        $params[] = $publicationStatus;
+    }
+
+    if (tableColumnExists($conn, 'jobs', 'published_at')) {
+        $columns[] = 'published_at';
+        $params[] = ($publicationStatus === 'published') ? date('Y-m-d H:i:s') : null;
+    }
+
     $columnList = implode(', ', $columns);
     $placeholders = implode(', ', array_fill(0, count($columns), '?'));
 
@@ -400,7 +424,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
 
-        $message = "Job Added Successfully! Friendly URL slug: " . $slug;
+        if ($submitAction === 'preview') {
+            header('Location: preview-job.php?id=' . $job_id);
+            exit;
+        }
+
+        $message = ($publicationStatus === 'published')
+            ? "Job published successfully! Friendly URL slug: " . $slug
+            : "Job saved as draft successfully! Friendly URL slug: " . $slug;
     } else {
         $message = "Error: " . $stmt->error;
         $messageType = "danger";
@@ -412,11 +443,93 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
-<link rel="stylesheet" href="../../assets/css/vacancy-builder.css">
+<link rel="stylesheet" href="../../assets/css/vacancy-builder.css?v=3.0">
+<style>
+/* Collapsible Add/Edit Job sections */
+.form-sections-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin: -4px 0 16px;
+}
+.form-section {
+    overflow: hidden;
+}
+.form-section-title {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    padding-right: 54px !important;
+    transition: filter .2s ease, opacity .2s ease;
+}
+.form-section-title:hover {
+    filter: brightness(.96);
+}
+.form-section-title:focus-visible {
+    outline: 3px solid rgba(13, 110, 253, .28);
+    outline-offset: -3px;
+}
+.form-section-toggle-icon {
+    position: absolute;
+    right: 17px;
+    top: 50%;
+    width: 27px;
+    height: 27px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,.23);
+    color: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    transition: transform .2s ease, background .2s ease;
+}
+.form-section.is-collapsed .form-section-toggle-icon {
+    transform: translateY(-50%) rotate(-90deg);
+}
+.form-section-title:hover .form-section-toggle-icon {
+    background: rgba(255,255,255,.36);
+}
+.form-section-body {
+    display: block;
+}
+.form-section.is-collapsed .form-section-body {
+    display: none;
+}
+.form-section.is-collapsed {
+    margin-bottom: 10px;
+}
+@media (max-width: 575.98px) {
+    .form-sections-toolbar {
+        justify-content: stretch;
+    }
+    .form-sections-toolbar .btn {
+        flex: 1 1 calc(50% - 4px);
+    }
+    .form-section-title {
+        padding-right: 48px !important;
+    }
+}
+</style>
+
 
 <div class="container-fluid">
 
 <h2 class="mb-4">Add New Job</h2>
+
+<div class="form-sections-toolbar" aria-label="Form section controls">
+    <button type="button" class="btn btn-outline-primary btn-sm" id="expandAllSections">
+        Expand all
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="collapseAllSections">
+        Collapse all
+    </button>
+</div>
+
 
 <?php if ($message !== "") { ?>
 <div class="alert alert-<?php echo htmlspecialchars($messageType); ?>">
@@ -424,7 +537,7 @@ include '../includes/sidebar.php';
 </div>
 <?php } ?>
 
-<form method="POST" enctype="multipart/form-data">
+<form method="POST" enctype="multipart/form-data" id="jobEditorForm">
 
 <div class="form-section">
 <div class="form-section-title basic">Basic Job Information</div>
@@ -525,12 +638,11 @@ while($cat = $result->fetch_assoc()){
 </div>
 
 <div class="form-section">
-<div class="form-section-title vacancy">NaukariNotice Vacancy Builder v2.0</div>
+<div class="form-section-title vacancy">NaukariNotice Vacancy Builder v3.0</div>
 <div class="form-section-body">
 
 <div class="alert alert-info vacancy-builder-help">
-    Build any vacancy table visually. Add header rows for sub-columns, select cells and merge them,
-    add links inside cells, and preview the exact public table before publishing.
+    Build any vacancy table visually. Select cells to apply plain text, bullet lists or numbered lists, bold, italic, underline, links, colors and alignment. Enter one list item per line, then preview the exact public table before publishing.
 </div>
 
 <input type="hidden" name="vacancy_details" id="vacancy_details" value="">
@@ -821,15 +933,19 @@ while($cat = $result->fetch_assoc()){
 </div>
 </div>
 
-<div class="form-action-box">
-<button class="btn btn-success btn-lg">Publish Job</button>
+<div class="form-action-box d-flex flex-wrap gap-2 align-items-center">
+<button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary btn-lg">💾 Save Draft</button>
+<button type="submit" name="submit_action" value="preview" class="btn btn-primary btn-lg" id="savePreviewButton">👁 Save &amp; Preview</button>
+<button type="submit" name="submit_action" value="publish" class="btn btn-success btn-lg">🚀 Publish Job</button>
+<a href="manage-jobs.php" class="btn btn-outline-dark btn-lg">Cancel</a>
+<small class="text-muted w-100 mt-1">Preview saves the job as a draft and opens the real job-details layout in a new tab.</small>
 </div>
 
 </form>
 
 </div>
 
-<script src="../../assets/js/vacancy-builder.js"></script>
+<script src="../../assets/js/vacancy-builder.js?v=3.0"></script>
 <script>
 document.getElementById("addCustomLink").addEventListener("click", function () {
     const tableBody = document.querySelector("#customLinksTable tbody");
@@ -849,6 +965,101 @@ document.addEventListener("click", function (event) {
         else alert("At least one custom link row is required.");
     }
 });
+</script>
+
+
+<script>
+(function () {
+    const sections = Array.from(document.querySelectorAll('.form-section'));
+    if (!sections.length) return;
+
+    function setSectionState(section, expanded) {
+        const title = section.querySelector(':scope > .form-section-title');
+        const body = section.querySelector(':scope > .form-section-body');
+        if (!title || !body) return;
+
+        section.classList.toggle('is-collapsed', !expanded);
+        title.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        body.setAttribute('aria-hidden', expanded ? 'false' : 'true');
+    }
+
+    sections.forEach(function (section, index) {
+        const title = section.querySelector(':scope > .form-section-title');
+        const body = section.querySelector(':scope > .form-section-body');
+        if (!title || !body) return;
+
+        const bodyId = 'job-form-section-' + (index + 1);
+        body.id = bodyId;
+        title.setAttribute('role', 'button');
+        title.setAttribute('tabindex', '0');
+        title.setAttribute('aria-controls', bodyId);
+
+        if (!title.querySelector('.form-section-toggle-icon')) {
+            const icon = document.createElement('span');
+            icon.className = 'form-section-toggle-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = '⌄';
+            title.appendChild(icon);
+        }
+
+        // Keep Basic Job Information open; start the remaining modules collapsed.
+        setSectionState(section, index === 0);
+
+        function toggle() {
+            setSectionState(section, section.classList.contains('is-collapsed'));
+        }
+
+        title.addEventListener('click', toggle);
+        title.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggle();
+            }
+        });
+    });
+
+    const expandAll = document.getElementById('expandAllSections');
+    const collapseAll = document.getElementById('collapseAllSections');
+
+    if (expandAll) {
+        expandAll.addEventListener('click', function () {
+            sections.forEach(function (section) { setSectionState(section, true); });
+        });
+    }
+
+    if (collapseAll) {
+        collapseAll.addEventListener('click', function () {
+            sections.forEach(function (section) { setSectionState(section, false); });
+        });
+    }
+
+    // Open the section containing the first invalid field after browser validation.
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('invalid', function (event) {
+            const section = event.target.closest('.form-section');
+            if (section) setSectionState(section, true);
+        }, true);
+    }
+})();
+</script>
+
+
+<script>
+(function () {
+    const form = document.getElementById('jobEditorForm');
+    const previewButton = document.getElementById('savePreviewButton');
+    if (!form || !previewButton) return;
+
+    previewButton.addEventListener('click', function () {
+        form.setAttribute('target', '_blank');
+        window.setTimeout(function () { form.removeAttribute('target'); }, 1000);
+    });
+
+    form.querySelectorAll('button[type="submit"]:not(#savePreviewButton)').forEach(function (button) {
+        button.addEventListener('click', function () { form.removeAttribute('target'); });
+    });
+})();
 </script>
 
 <?php include '../includes/footer.php'; ?>

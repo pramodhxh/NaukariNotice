@@ -1,153 +1,17 @@
-
 <?php
-include '../../includes/auth.php';
-include '../../includes/db.php';
-
-include '../includes/header.php';
-include '../includes/sidebar.php';
-
-$search = "";
-
-if(isset($_GET['search'])){
-    $search = trim($_GET['search']);
-}
-
-$sql = "
-SELECT jobs.*, categories.name AS category_name
-FROM jobs
-LEFT JOIN categories
-ON jobs.category_id = categories.id
-WHERE jobs.title LIKE ?
-ORDER BY jobs.id DESC
-";
-
-$stmt = $conn->prepare($sql);
-
-$like = "%".$search."%";
-
-$stmt->bind_param("s",$like);
-
-$stmt->execute();
-
-$result = $stmt->get_result();
-?>
-
-<h2 class="mb-4">Manage Jobs</h2>
-
-<form method="GET" class="mb-3">
-
-<div class="input-group">
-
-<input
-type="text"
-name="search"
-class="form-control"
-placeholder="Search Job..."
-value="<?php echo htmlspecialchars($search); ?>">
-
-<button class="btn btn-primary">
-
-Search
-
-</button>
-
-</div>
-
-</form>
-
-<div class="table-responsive">
-
-<table class="table table-bordered table-hover align-middle">
-
-<thead class="table-dark">
-
-<tr>
-
-<th>ID</th>
-
-<th>Title</th>
-
-<th>Department</th>
-
-<th>Category</th>
-
-<th>Vacancies</th>
-
-<th>Last Date</th>
-
-<th>Status</th>
-
-<th width="180">Action</th>
-
-</tr>
-
-</thead>
-
-<tbody>
-
-<?php
-
-while($row = $result->fetch_assoc()){
-
-?>
-
-<tr>
-
-<td><?php echo $row['id']; ?></td>
-
-<td><?php echo htmlspecialchars($row['title']); ?></td>
-
-<td><?php echo htmlspecialchars($row['department']); ?></td>
-
-<td><?php echo htmlspecialchars($row['category_name']); ?></td>
-
-<td><?php echo $row['vacancies']; ?></td>
-
-<td><?php echo $row['last_date']; ?></td>
-
-<td>
-
-<span class="badge bg-success">
-
-<?php echo htmlspecialchars($row['status']); ?>
-
-</span>
-
-</td>
-
-<td>
-
-<a
-href="edit-job.php?id=<?php echo $row['id']; ?>"
-class="btn btn-warning btn-sm">
-
-Edit
-
-</a>
-
-<a
-href="delete-job.php?id=<?php echo $row['id']; ?>"
-class="btn btn-danger btn-sm"
-onclick="return confirm('Delete this job?')">
-
-Delete
-
-</a>
-
-</td>
-
-</tr>
-
-<?php
-
-}
-
-?>
-
-</tbody>
-
-</table>
-
-</div>
-
+include '../../includes/auth.php'; include '../../includes/db.php'; require_once '../../includes/admin-functions.php';
+$search=trim((string)($_GET['search']??'')); $pub=(string)($_GET['publication_status']??''); $trash=(int)($_GET['trash']??0);
+$where=['jobs.title LIKE ?']; $params=['%'.$search.'%']; $types='s';
+if($trash){$where[]='jobs.deleted_at IS NOT NULL';}else{$where[]='jobs.deleted_at IS NULL';}
+if(in_array($pub,['draft','published'],true)){$where[]='jobs.publication_status=?';$params[]=$pub;$types.='s';}
+$sql='SELECT jobs.*,categories.name category_name FROM jobs LEFT JOIN categories ON jobs.category_id=categories.id WHERE '.implode(' AND ',$where).' ORDER BY jobs.updated_at DESC,jobs.id DESC';
+$stmt=$conn->prepare($sql);$stmt->bind_param($types,...$params);$stmt->execute();$result=$stmt->get_result();
+$pageTitle=$trash?'Trash':'Manage Jobs'; include '../includes/header.php'; include '../includes/sidebar.php'; ?>
+<?php if(!empty($_GET['message'])):?><div class="alert alert-<?= htmlspecialchars($_GET['type']??'success') ?>"><?= htmlspecialchars($_GET['message']) ?></div><?php endif; ?>
+<div class="d-flex justify-content-between align-items-center mb-3"><div><h2 class="mb-0"><?= htmlspecialchars($pageTitle) ?></h2><small class="text-muted">Search, filter and bulk-update jobs</small></div><a href="add-job.php" class="btn btn-success"><i class="bi bi-plus"></i> Add Job</a></div>
+<form class="card card-body mb-3" method="get"><div class="row g-2"><div class="col-md-6"><input class="form-control" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Search title"></div><div class="col-md-3"><select class="form-select" name="publication_status"><option value="">All statuses</option><option value="published" <?= $pub==='published'?'selected':'' ?>>Published</option><option value="draft" <?= $pub==='draft'?'selected':'' ?>>Draft</option></select></div><div class="col-md-3"><button class="btn btn-primary w-100">Filter</button></div></div></form>
+<form method="post" action="bulk-action.php" id="bulkForm"><input type="hidden" name="csrf_token" value="<?= csrfToken() ?>"><input type="hidden" name="view" value="<?= $trash?'trash':'active' ?>">
+<div class="card"><div class="card-body border-bottom"><div class="row g-2"><div class="col-md-4"><select class="form-select" name="action" required><option value="">Bulk action</option><?php if(!$trash):?><option value="publish">Publish</option><option value="draft">Move to Draft</option><option value="trash">Move to Trash</option><option value="clear_positions">Clear Homepage Positions</option><option value="touch">Update Modified Date</option><?php else:?><option value="restore">Restore</option><option value="delete">Delete Permanently</option><?php endif;?></select></div><div class="col-md-2"><button class="btn btn-dark">Apply</button></div></div></div>
+<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th><input type="checkbox" id="checkAll"></th><th>ID</th><th>Title</th><th>Department</th><th>Status</th><th>Positions</th><th>Updated</th><th>Action</th></tr></thead><tbody><?php while($r=$result->fetch_assoc()):?><tr><td><input class="job-check" type="checkbox" name="job_ids[]" value="<?= $r['id'] ?>"></td><td><?= $r['id'] ?></td><td><div class="fw-semibold"><?= htmlspecialchars($r['title']) ?></div><small class="text-muted"><?= htmlspecialchars($r['category_name']??'') ?></small></td><td><?= htmlspecialchars($r['department']??'') ?></td><td><span class="badge <?= $r['publication_status']==='published'?'bg-success':'bg-secondary' ?>"><?= ucfirst($r['publication_status']) ?></span></td><td class="small">J:<?= $r['latest_job_position']?:'A' ?> A:<?= $r['admit_card_position']?:'A' ?> R:<?= $r['result_position']?:'A' ?> K:<?= $r['answer_key_position']?:'A' ?> S:<?= $r['syllabus_position']?:'A' ?></td><td><?= htmlspecialchars($r['updated_at']) ?></td><td><a class="btn btn-sm btn-warning" href="edit-job.php?id=<?= $r['id'] ?>">Edit</a><?php if(!$trash):?><a class="btn btn-sm btn-outline-danger" data-confirm="Move this job to Trash?" href="delete-job.php?id=<?= $r['id'] ?>">Trash</a><?php endif;?></td></tr><?php endwhile;?></tbody></table></div></div></form>
+<script>document.getElementById('checkAll').addEventListener('change',e=>document.querySelectorAll('.job-check').forEach(x=>x.checked=e.target.checked));document.getElementById('bulkForm').addEventListener('submit',e=>{if(!document.querySelector('.job-check:checked')){e.preventDefault();alert('Select at least one job.');return}if(e.submitter&&document.querySelector('[name=action]').value==='delete'&&!confirm('Permanently delete selected jobs?'))e.preventDefault()});</script>
 <?php include '../includes/footer.php'; ?>

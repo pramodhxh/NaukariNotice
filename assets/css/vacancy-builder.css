@@ -182,3 +182,32 @@
 @media (max-width: 900px) {
     .vacancy-builder-formatbar [data-vb-control="link"] { min-width: 180px; }
 }
+
+/* Vacancy Builder v3.0 rich cell content */
+.vacancy-builder-table .is-italic .vacancy-cell-editor { font-style: italic; }
+.vacancy-builder-table .is-underline .vacancy-cell-editor { text-decoration: underline; }
+.vacancy-cell-editor:empty::before {
+    content: attr(data-placeholder);
+    color: #8a94a3;
+    font-style: normal;
+    text-decoration: none;
+    pointer-events: none;
+}
+.vacancy-builder-table [data-content-type="bullet"] .vacancy-cell-editor,
+.vacancy-builder-table [data-content-type="numbered"] .vacancy-cell-editor {
+    white-space: pre-line;
+}
+.vacancy-cell-list {
+    margin: 0;
+    padding-left: 1.35rem;
+    text-align: left;
+    white-space: normal;
+}
+.vacancy-cell-list li {
+    margin: .18rem 0;
+    line-height: 1.45;
+}
+.vacancy-public-table td > a > .vacancy-cell-list,
+.vacancy-public-table th > a > .vacancy-cell-list {
+    color: inherit;
+}

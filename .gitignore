@@ -41,3 +41,32 @@ desktop.ini
 /vendor/
 /node_modules/backup-before-vacancy-builder/
 backup-before-vacancy-builder/
+# User-uploaded and generated files
+admin/uploads/*
+uploads/*
+!admin/uploads/.gitkeep
+!uploads/.gitkeep
+
+# Database and archive backups
+*.sql
+*.zip
+*.tar
+*.gz
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*~
+
+# Local environment and editor files
+.env
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Generated backups
+backups/
+admin/backups/files/
+admin/backups/database/

@@ -11,6 +11,9 @@
             type: type || 'data',
             align: type === 'header' ? 'center' : 'left',
             bold: type === 'header',
+            italic: false,
+            underline: false,
+            contentType: 'text',
             link: '',
             target: '_blank',
             background: type === 'header' ? '#fff3cd' : '#ffffff',
@@ -75,6 +78,11 @@
                 cell.type = source.type === 'header' ? 'header' : 'data';
                 cell.align = ['left', 'center', 'right'].includes(source.align) ? source.align : cell.align;
                 cell.bold = Boolean(source.bold);
+                cell.italic = Boolean(source.italic);
+                cell.underline = Boolean(source.underline);
+                cell.contentType = ['text', 'bullet', 'numbered'].includes(source.contentType)
+                    ? source.contentType
+                    : 'text';
                 cell.link = String(source.link || '').slice(0, 2000);
                 cell.target = source.target === '_self' ? '_self' : '_blank';
                 cell.background = validHex(source.background, cell.background);
@@ -144,12 +152,26 @@
             const formatbar = this.root.querySelector('.vacancy-builder-formatbar');
             if (!formatbar || formatbar.querySelector('[data-vb-control="background"]')) return;
 
+            const contentTypeLabel = document.createElement('label');
+            contentTypeLabel.innerHTML = 'Content <select class="form-select form-select-sm" data-vb-control="content-type"><option value="text">Plain text</option><option value="bullet">Bullet list</option><option value="numbered">Numbered list</option></select>';
+
+            const italicLabel = document.createElement('label');
+            italicLabel.className = 'form-check vacancy-builder-check';
+            italicLabel.innerHTML = '<input class="form-check-input" type="checkbox" data-vb-control="italic"><span class="form-check-label"><em>Italic</em></span>';
+
+            const underlineLabel = document.createElement('label');
+            underlineLabel.className = 'form-check vacancy-builder-check';
+            underlineLabel.innerHTML = '<input class="form-check-input" type="checkbox" data-vb-control="underline"><span class="form-check-label"><u>Underline</u></span>';
+
             const backgroundLabel = document.createElement('label');
             backgroundLabel.innerHTML = 'Cell Color <input type="color" value="#ffffff" data-vb-control="background">';
             const textLabel = document.createElement('label');
             textLabel.innerHTML = 'Text Color <input type="color" value="#212529" data-vb-control="color">';
-            formatbar.insertBefore(backgroundLabel, formatbar.lastElementChild);
-            formatbar.insertBefore(textLabel, formatbar.lastElementChild);
+
+            const applyButton = formatbar.querySelector('[data-vb-action="apply-format"]');
+            [contentTypeLabel, italicLabel, underlineLabel, backgroundLabel, textLabel].forEach(function (control) {
+                formatbar.insertBefore(control, applyButton);
+            });
         }
 
         createContextMenu() {
@@ -495,6 +517,14 @@
             const type = this.root.querySelector('[data-vb-control="type"]').value;
             const align = this.root.querySelector('[data-vb-control="align"]').value;
             const bold = this.root.querySelector('[data-vb-control="bold"]').checked;
+            const italicControl = this.root.querySelector('[data-vb-control="italic"]');
+            const underlineControl = this.root.querySelector('[data-vb-control="underline"]');
+            const contentTypeControl = this.root.querySelector('[data-vb-control="content-type"]');
+            const italic = italicControl ? italicControl.checked : false;
+            const underline = underlineControl ? underlineControl.checked : false;
+            const contentType = contentTypeControl && ['text', 'bullet', 'numbered'].includes(contentTypeControl.value)
+                ? contentTypeControl.value
+                : 'text';
             const link = this.root.querySelector('[data-vb-control="link"]').value.trim();
             const target = this.root.querySelector('[data-vb-control="target"]').value;
             const background = this.root.querySelector('[data-vb-control="background"]').value;
@@ -506,6 +536,9 @@
                 cell.type = type === 'header' ? 'header' : 'data';
                 cell.align = ['left', 'center', 'right'].includes(align) ? align : 'left';
                 cell.bold = bold;
+                cell.italic = italic;
+                cell.underline = underline;
+                cell.contentType = contentType;
                 cell.link = link;
                 cell.target = target === '_self' ? '_self' : '_blank';
                 cell.background = validHex(background, cell.background);
@@ -597,6 +630,9 @@
                     element.style.backgroundColor = cell.background;
                     element.style.color = cell.color;
                     if (cell.bold) element.classList.add('is-bold');
+                    if (cell.italic) element.classList.add('is-italic');
+                    if (cell.underline) element.classList.add('is-underline');
+                    element.dataset.contentType = cell.contentType || 'text';
                     if (cell.link) element.classList.add('has-link');
 
                     const editor = document.createElement('div');
@@ -607,6 +643,9 @@
                     editor.dataset.row = rowIndex;
                     editor.dataset.column = columnIndex;
                     editor.innerText = cell.text;
+                    editor.dataset.placeholder = (cell.contentType === 'bullet' || cell.contentType === 'numbered')
+                        ? 'Enter one list item per line'
+                        : 'Enter cell text';
                     element.appendChild(editor);
                     tr.appendChild(element);
                 });
@@ -626,6 +665,28 @@
             this.sync();
         }
 
+        cellContentHtml(cell) {
+            const lines = String(cell.text || '').split(/\r?\n/).map(function (line) {
+                return line.trim();
+            }).filter(Boolean);
+
+            let content;
+            if (cell.contentType === 'bullet' || cell.contentType === 'numbered') {
+                const tag = cell.contentType === 'numbered' ? 'ol' : 'ul';
+                content = '<' + tag + ' class="vacancy-cell-list">' + lines.map(function (line) {
+                    return '<li>' + escapeHtml(line) + '</li>';
+                }).join('') + '</' + tag + '>';
+            } else {
+                content = escapeHtml(cell.text).replaceAll('\n', '<br>');
+            }
+
+            if (cell.link) {
+                content = '<a href="' + escapeHtml(cell.link) + '" target="' + escapeHtml(cell.target) + '" rel="noopener noreferrer">' + content + '</a>';
+            }
+
+            return content;
+        }
+
         previewHtml() {
             let html = '<div class="table-responsive"><table class="table table-bordered vacancy-public-table mb-0"><colgroup>';
             this.state.columnWidths.forEach((width) => { html += '<col style="width:' + width + 'px">'; });
@@ -642,11 +703,12 @@
                 row.cells.forEach((cell) => {
                     if (cell.hidden) return;
                     const tag = cell.type === 'header' || row.kind === 'header' ? 'th' : 'td';
-                    let content = escapeHtml(cell.text).replaceAll('\n', '<br>');
-                    if (cell.link) content = '<a href="' + escapeHtml(cell.link) + '" target="' + escapeHtml(cell.target) + '">' + content + '</a>';
+                    let content = this.cellContentHtml(cell);
                     const style = 'text-align:' + cell.align + ';vertical-align:middle;' +
                         'background:' + cell.background + ';color:' + cell.color + ';' +
-                        (cell.bold ? 'font-weight:700;' : '');
+                        (cell.bold ? 'font-weight:700;' : '') +
+                        (cell.italic ? 'font-style:italic;' : '') +
+                        (cell.underline ? 'text-decoration:underline;' : '');
                     html += '<' + tag + ' rowspan="' + cell.rowspan + '" colspan="' + cell.colspan + '" style="' + style + '">' + content + '</' + tag + '>';
                 });
                 html += '</tr>';
