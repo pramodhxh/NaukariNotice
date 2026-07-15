@@ -391,6 +391,29 @@ function formatBulletText($text): void {
     echo '</ul>';
 }
 
+
+function renderCustomSections($json): void {
+    $sections = json_decode((string) $json, true);
+    if (!is_array($sections)) return;
+    foreach ($sections as $section) {
+        $heading = trim((string) ($section['heading'] ?? 'Additional Information'));
+        $content = trim((string) ($section['content'] ?? ''));
+        if ($content === '') continue;
+        $type = in_array(($section['type'] ?? 'bullet'), ['bullet','numbered','text'], true) ? $section['type'] : 'bullet';
+        $color = preg_match('/^#[0-9a-f]{6}$/i', (string) ($section['color'] ?? '')) ? $section['color'] : '#212529';
+        $decoration = !empty($section['underline']) ? 'text-decoration:underline;' : '';
+        echo '<div class="job-section-title">' . e($heading) . '</div><div class="job-section-body" style="color:' . e($color) . ';' . $decoration . '">';
+        if ($type === 'text') echo '<div style="white-space:pre-line;line-height:1.8">' . e($content) . '</div>';
+        else {
+            $tag = $type === 'numbered' ? 'ol' : 'ul';
+            echo '<' . $tag . ' style="margin:0;padding-left:25px;line-height:2;font-size:16px;">';
+            foreach (preg_split('/\\r\\n|\\r|\\n/', $content) as $line) if (trim($line) !== '') echo '<li>' . e(trim($line)) . '</li>';
+            echo '</' . $tag . '>';
+        }
+        echo '</div>';
+    }
+}
+
 function sectionBox($title, $content): void {
     if (!hasValue($content)) {
         return;
@@ -573,7 +596,7 @@ if (hasValue($job['short_info'])) {
 }
 ?>
 
-<div class="job-section-title">Vacancy Details</div>
+<div class="job-section-title"><?php echo e(trim((string)($job['vacancy_heading'] ?? '')) ?: 'Vacancy Details'); ?></div>
 <div class="job-section-body">
 
 <?php if (hasDisplayValue($job['vacancies']) || hasValue($job['location']) || hasValue($job['salary'])) { ?>
@@ -753,21 +776,24 @@ if (in_array($field, $legacyNumericFields, true) && !hasDisplayValue($value)) {
 
 </div>
 
-<div class="job-section-title">Important Dates</div>
-<div class="job-section-body">
-<ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
-    <?php if (hasValue($job['start_date'])) { ?><li>Application Begin : <strong><?php echo e($job['start_date']); ?></strong></li><?php } ?>
-    <?php if (hasValue($job['last_date'])) { ?><li>Last Date for Apply Online : <strong><?php echo e($job['last_date']); ?></strong></li><?php } ?>
-    <?php if (hasValue($job['exam_date'])) { ?><li>Exam Date : <strong><?php echo e($job['exam_date']); ?></strong></li><?php } ?>
-    <?php if (hasValue($job['admit_card_date'])) { ?><li>Admit Card Available : <strong><?php echo e($job['admit_card_date']); ?></strong></li><?php } ?>
-    <?php if (hasValue($job['result_date'])) { ?><li>Result Available : <strong><?php echo e($job['result_date']); ?></strong></li><?php } ?>
-    <?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
-</ul>
-</div>
+<?php
+$importantDatesContent = trim((string)($job['important_dates_content'] ?? ''));
+if ($importantDatesContent !== '') {
+    sectionBox(trim((string)($job['important_dates_heading'] ?? '')) ?: 'Important Dates', $importantDatesContent);
+} else {
+?>
+<div class="job-section-title">Important Dates</div><div class="job-section-body"><ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
+<?php if (hasValue($job['start_date'])) { ?><li>Application Begin : <strong><?php echo e($job['start_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['last_date'])) { ?><li>Last Date for Apply Online : <strong><?php echo e($job['last_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['exam_date'])) { ?><li>Exam Date : <strong><?php echo e($job['exam_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['admit_card_date'])) { ?><li>Admit Card Available : <strong><?php echo e($job['admit_card_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['result_date'])) { ?><li>Result Available : <strong><?php echo e($job['result_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
+</ul></div>
+<?php } ?>
+<?php sectionBox(trim((string)($job['application_fee_heading'] ?? '')) ?: 'Application Fee', $job['application_fee']); ?>
 
-<?php sectionBox('Application Fee', $job['application_fee']); ?>
-
-<div class="job-section-title">Age Limit &amp; Eligibility</div>
+<div class="job-section-title"><?php echo e(trim((string)($job['age_eligibility_heading'] ?? '')) ?: 'Age Limit & Eligibility'); ?></div>
 <div class="job-section-body">
     <?php formatBulletText($job['age_limit']); ?>
 
@@ -780,7 +806,8 @@ if (in_array($field, $legacyNumericFields, true) && !hasDisplayValue($value)) {
 
 <?php
 sectionBox('Selection Process', $job['selection_process']);
-sectionBox('How To Apply', $job['how_to_apply']);
+sectionBox(trim((string)($job['how_to_apply_heading'] ?? '')) ?: 'How to Fill Form', $job['how_to_apply']);
+renderCustomSections($job['custom_sections'] ?? '');
 sectionBox('Important Instructions', $job['important_instructions']);
 sectionBox('Job Description', $job['description']);
 ?>

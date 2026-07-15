@@ -61,6 +61,37 @@ function postValue($key, $default = "") {
     return isset($_POST[$key]) ? trim($_POST[$key]) : $default;
 }
 
+
+function buildCustomSectionsJson(): string {
+    $headings = $_POST['custom_section_heading'] ?? [];
+    $contents = $_POST['custom_section_content'] ?? [];
+    $types = $_POST['custom_section_type'] ?? [];
+    $colors = $_POST['custom_section_color'] ?? [];
+    $underlines = $_POST['custom_section_underline'] ?? [];
+    $sections = [];
+
+    foreach ($headings as $index => $heading) {
+        $heading = trim((string) $heading);
+        $content = trim((string) ($contents[$index] ?? ''));
+        if ($heading === '' && $content === '') continue;
+
+        $type = (string) ($types[$index] ?? 'bullet');
+        if (!in_array($type, ['bullet', 'numbered', 'text'], true)) $type = 'bullet';
+        $color = (string) ($colors[$index] ?? '#212529');
+        if (!preg_match('/^#[0-9a-f]{6}$/i', $color)) $color = '#212529';
+
+        $sections[] = [
+            'heading' => $heading !== '' ? $heading : 'Additional Information',
+            'content' => $content,
+            'type' => $type,
+            'color' => $color,
+            'underline' => !empty($underlines[$index])
+        ];
+    }
+
+    return json_encode($sections, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
 function uploadPdfOrKeep($fieldName, $oldFile) {
     if (isset($_FILES[$fieldName]) && $_FILES[$fieldName]['error'] == 0) {
         $fileName = time() . "_" . basename($_FILES[$fieldName]['name']);
@@ -90,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $title = postValue('title');
     $slug = generateUniqueSlug($conn, $title, $id);
     $department = postValue('department');
-    $category = postValue('category', 0);
+    $category = null;
     $qualification = postValue('qualification');
     $vacancies = postValue('vacancies');
     $vacancies = ($vacancies === '') ? null : $vacancies;
@@ -158,11 +189,24 @@ if ($manualPostUpdate === '' || $manualPostUpdate === ($job['post_update'] ?? ''
     $description = postValue('description');
     $vacancy_details = postValue('vacancy_details');
 
+    $important_dates_heading = postValue('important_dates_heading', 'Important Dates');
+    if ($important_dates_heading === '') $important_dates_heading = 'Important Dates';
+    $important_dates_content = postValue('important_dates_content');
+    $application_fee_heading = postValue('application_fee_heading', 'Application Fee');
+    if ($application_fee_heading === '') $application_fee_heading = 'Application Fee';
+    $age_eligibility_heading = postValue('age_eligibility_heading', 'Age Limit & Eligibility');
+    if ($age_eligibility_heading === '') $age_eligibility_heading = 'Age Limit & Eligibility';
+    $how_to_apply_heading = postValue('how_to_apply_heading', 'How to Fill Form');
+    if ($how_to_apply_heading === '') $how_to_apply_heading = 'How to Fill Form';
+    $vacancy_heading = postValue('vacancy_heading', 'Vacancy Details');
+    if ($vacancy_heading === '') $vacancy_heading = 'Vacancy Details';
+    $custom_sections = buildCustomSectionsJson();
+
     $updateData = [
         'title' => $title,
         'slug' => $slug,
         'department' => $department,
-        'category_id' => $category,
+        'category_id' => null,
         'qualification' => $qualification,
         'vacancies' => $vacancies,
         'location' => $location,
@@ -209,6 +253,20 @@ if ($manualPostUpdate === '' || $manualPostUpdate === ($job['post_update'] ?? ''
         'short_description' => $short_description,
         'description' => $description
     ];
+
+
+    $optionalContentData = [
+        'important_dates_heading' => $important_dates_heading,
+        'important_dates_content' => $important_dates_content,
+        'application_fee_heading' => $application_fee_heading,
+        'age_eligibility_heading' => $age_eligibility_heading,
+        'how_to_apply_heading' => $how_to_apply_heading,
+        'vacancy_heading' => $vacancy_heading,
+        'custom_sections' => $custom_sections
+    ];
+    foreach ($optionalContentData as $column => $value) {
+        if (tableColumnExists($conn, 'jobs', $column)) $updateData[$column] = $value;
+    }
 
     if (tableColumnExists($conn, 'jobs', 'publication_status')) {
         $updateData['publication_status'] = $publicationStatus;
@@ -494,12 +552,187 @@ include '../includes/sidebar.php';
         padding-right: 48px !important;
     }
 }
+
+.content-entry-card{border:1px solid #d9dee5;border-radius:8px;padding:16px;margin:0 0 16px;background:#fbfcfe}.custom-section-row{border:1px solid #ced4da;border-radius:8px;padding:14px;margin-top:12px;background:#fff}.custom-section-tools{display:grid;grid-template-columns:minmax(180px,1fr) 150px 110px auto;gap:10px;align-items:end}@media(max-width:767px){.custom-section-tools{grid-template-columns:1fr}}
+</style>
+
+
+
+<style id="naukrinotice-job-editor-beauty-v1">
+/* NaukriNotice Job Editor visual upgrade — presentation only */
+.job-editor-page-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    color: #172033;
+    font-size: clamp(1.55rem, 2vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+.job-editor-page-heading .page-heading-icon {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    color: #fff;
+    background: linear-gradient(135deg, #7c2d12, #a0003d);
+    box-shadow: 0 8px 20px rgba(160,0,61,.22);
+    font-size: 1.35rem;
+}
+.job-editor-page-subtitle {
+    margin: 5px 0 0 62px;
+    color: #687386;
+    font-size: .94rem;
+}
+.form-sections-toolbar {
+    margin-top: 14px !important;
+    margin-bottom: 20px !important;
+}
+.form-sections-toolbar .btn {
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 700;
+}
+.form-section {
+    --section-accent: #2563eb;
+    --section-accent-dark: #1d4ed8;
+    --section-soft: #eff6ff;
+    margin-bottom: 20px;
+    border: 1px solid #dde4ee;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 7px 24px rgba(22,34,52,.075);
+    overflow: hidden;
+    transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
+}
+.form-section:hover {
+    border-color: color-mix(in srgb, var(--section-accent) 35%, #dde4ee);
+    box-shadow: 0 11px 30px rgba(22,34,52,.11);
+}
+.form-section-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 76px;
+    padding: 14px 66px 14px 18px !important;
+    margin: 0 !important;
+    color: #fff !important;
+    background: linear-gradient(115deg, var(--section-accent-dark), var(--section-accent)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: inset 0 -1px rgba(255,255,255,.12);
+}
+.form-section-title:hover { filter: brightness(1.045) !important; }
+.form-section-title:focus-visible {
+    outline: 4px solid color-mix(in srgb, var(--section-accent) 28%, transparent) !important;
+    outline-offset: -4px !important;
+}
+.form-section-heading-icon {
+    width: 43px;
+    height: 43px;
+    flex: 0 0 43px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.24);
+    box-shadow: inset 0 1px rgba(255,255,255,.16);
+    font-size: 1.2rem;
+}
+.form-section-heading-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.form-section-heading-copy strong {
+    color: #fff;
+    font-size: 1.04rem;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: .015em;
+}
+.form-section-heading-copy small {
+    color: rgba(255,255,255,.82);
+    font-size: .78rem;
+    line-height: 1.35;
+    font-weight: 500;
+}
+.form-section-toggle-icon {
+    right: 18px !important;
+    width: 34px !important;
+    height: 34px !important;
+    color: #fff !important;
+    background: rgba(255,255,255,.17) !important;
+    border: 1px solid rgba(255,255,255,.24);
+    font-size: 20px !important;
+}
+.form-section-title:hover .form-section-toggle-icon {
+    background: rgba(255,255,255,.27) !important;
+}
+.form-section-body {
+    padding: 22px;
+    background: linear-gradient(180deg, var(--section-soft) 0, #fff 56px);
+}
+.form-section.is-collapsed {
+    margin-bottom: 14px !important;
+}
+.form-section.is-collapsed .form-section-title {
+    min-height: 66px;
+}
+.form-section.basic { --section-accent:#2563eb; --section-accent-dark:#173ea5; --section-soft:#eff6ff; }
+.form-section.vacancy { --section-accent:#7c3aed; --section-accent-dark:#5521b5; --section-soft:#f5f3ff; }
+.form-section.links { --section-accent:#0f766e; --section-accent-dark:#115e59; --section-soft:#ecfdf5; }
+.form-section.custom { --section-accent:#c2410c; --section-accent-dark:#9a3412; --section-soft:#fff7ed; }
+.form-section.syllabus { --section-accent:#0284c7; --section-accent-dark:#075985; --section-soft:#f0f9ff; }
+.form-section.admit { --section-accent:#ca8a04; --section-accent-dark:#a16207; --section-soft:#fefce8; }
+.form-section.answerkey { --section-accent:#7e22ce; --section-accent-dark:#581c87; --section-soft:#faf5ff; }
+.form-section.resultmodule { --section-accent:#15803d; --section-accent-dark:#166534; --section-soft:#f0fdf4; }
+.content-entry-card {
+    border: 1px solid #dce3ec !important;
+    border-left: 4px solid var(--section-accent) !important;
+    border-radius: 12px !important;
+    padding: 17px !important;
+    margin-bottom: 16px !important;
+    background: #fff !important;
+    box-shadow: 0 4px 13px rgba(22,34,52,.055);
+}
+.form-section-body label {
+    color: #263247;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.form-section-body .form-control,
+.form-section-body .form-select {
+    border-color: #cfd7e3;
+    border-radius: 9px;
+}
+.form-section-body .form-control:focus,
+.form-section-body .form-select:focus {
+    border-color: var(--section-accent);
+    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--section-accent) 16%, transparent);
+}
+@media (max-width: 575.98px) {
+    .job-editor-page-subtitle { margin-left: 0; }
+    .form-section-title { min-height: 72px; padding: 12px 58px 12px 13px !important; gap: 10px; }
+    .form-section-heading-icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: 11px; }
+    .form-section-heading-copy small { display: none; }
+    .form-section-body { padding: 15px; }
+}
 </style>
 
 
 <div class="container-fluid">
 
-<h2 class="mb-4">Edit Job</h2>
+<div class="mb-2"><h2 class="job-editor-page-heading"><span class="page-heading-icon"><i class="bi bi-pencil-square"></i></span>Edit Job</h2><p class="job-editor-page-subtitle">Update job information or any related module without changing the existing workflow.</p></div>
 
 <div class="form-sections-toolbar" aria-label="Form section controls">
     <button type="button" class="btn btn-outline-primary btn-sm" id="expandAllSections">
@@ -519,108 +752,58 @@ include '../includes/sidebar.php';
 
 <form method="POST" enctype="multipart/form-data" id="jobEditorForm">
 
-<div class="form-section">
-<div class="form-section-title basic">Basic Job Information</div>
+
+<div class="form-section basic">
+<div class="form-section-title basic"><span class="form-section-heading-icon"><i class="bi bi-briefcase-fill"></i></span><span class="form-section-heading-copy"><strong>Job Details</strong><small>Department, post name and complete recruitment information</small></span></div>
 <div class="form-section-body">
 <div class="row">
-
-<div class="col-md-6 mb-3">
-<label>Job Title</label>
-<input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars($job['title'] ?? ''); ?>" required>
+<div class="col-md-6 mb-3"><label>Department</label><input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars($job['department'] ?? ''); ?>"></div>
+<div class="col-md-6 mb-3"><label>Name Of the Post <span class="text-danger">*</span></label><input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars($job['title'] ?? ''); ?>" required></div>
+<input type="hidden" name="qualification" value=""><input type="hidden" name="vacancies" value=""><input type="hidden" name="location" value=""><input type="hidden" name="salary" value="">
+<div class="col-12 mb-3"><label>Short Information</label><textarea class="form-control" rows="4" name="short_info" placeholder="Paste or type a short introduction"><?php echo htmlspecialchars($job['short_info'] ?? ''); ?></textarea></div>
 </div>
 
-<div class="col-md-6 mb-3">
-<label>Department</label>
-<input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars($job['department'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Category</label>
-<select class="form-control" name="category">
-<?php
-$categories = $conn->query("SELECT * FROM categories ORDER BY name");
-while ($cat = $categories->fetch_assoc()) {
-    $selected = ($cat['id'] == ($job['category_id'] ?? '')) ? "selected" : "";
-    echo "<option value='{$cat['id']}' $selected>" . htmlspecialchars($cat['name']) . "</option>";
+<div class="content-entry-card">
+<label>Custom Heading</label><input type="text" class="form-control mb-2" name="important_dates_heading" value="<?php echo htmlspecialchars($job['important_dates_heading'] ?? 'Important Dates'); ?>" placeholder="Important Dates">
+<label>Important Dates — paste all lines together</label><textarea class="form-control" rows="7" name="important_dates_content" placeholder="Application Begin : 15/07/2026&#10;Last Date : 18/08/2026&#10;Exam Date : As per Schedule"><?php
+$datesText = trim((string)($job['important_dates_content'] ?? ''));
+if ($datesText === '') {
+    $legacyDateLines = [];
+    if (!empty($job['start_date'])) $legacyDateLines[] = 'Application Begin : ' . $job['start_date'];
+    if (!empty($job['last_date'])) $legacyDateLines[] = 'Last Date for Apply Online : ' . $job['last_date'];
+    if (!empty($job['exam_date'])) $legacyDateLines[] = 'Exam Date : ' . $job['exam_date'];
+    if (!empty($job['admit_card_date'])) $legacyDateLines[] = 'Admit Card Available : ' . $job['admit_card_date'];
+    if (!empty($job['result_date'])) $legacyDateLines[] = 'Result Available : ' . $job['result_date'];
+    if (!empty($job['interview_date'])) $legacyDateLines[] = 'Interview Date : ' . $job['interview_date'];
+    $datesText = implode("\n", $legacyDateLines);
 }
-?>
-</select>
+echo htmlspecialchars($datesText);
+?></textarea><small class="text-muted">Each new line becomes one bullet automatically.</small>
+</div>
+<div class="content-entry-card">
+<label>Custom Heading</label><input type="text" class="form-control mb-2" name="application_fee_heading" value="<?php echo htmlspecialchars($job['application_fee_heading'] ?? 'Application Fee'); ?>" placeholder="Application Fee">
+<label>Application Fee — paste all lines together</label><textarea class="form-control" rows="6" name="application_fee" placeholder="General / OBC : ₹100&#10;SC / ST : ₹0"><?php echo htmlspecialchars($job['application_fee'] ?? ''); ?></textarea>
+</div>
+<div class="content-entry-card">
+<label>Custom Heading</label><input type="text" class="form-control mb-2" name="age_eligibility_heading" value="<?php echo htmlspecialchars($job['age_eligibility_heading'] ?? 'Age Limit & Eligibility'); ?>">
+<label>Eligibility &amp; Age Limit — paste all lines together</label><textarea class="form-control" rows="7" name="age_limit" placeholder="Minimum Age : 18 Years&#10;Maximum Age : 35 Years&#10;Bachelor Degree in Any Stream"><?php echo htmlspecialchars($job['age_limit'] ?? ''); ?></textarea>
+</div>
+<div class="content-entry-card">
+<label>Custom Heading</label><input type="text" class="form-control mb-2" name="how_to_apply_heading" value="<?php echo htmlspecialchars($job['how_to_apply_heading'] ?? 'How to Fill Form'); ?>">
+<label>How to Fill Form — one step per line</label><textarea class="form-control" rows="7" name="how_to_apply" placeholder="Read the notification carefully&#10;Complete registration&#10;Upload required documents&#10;Submit and print the form"><?php echo htmlspecialchars($job['how_to_apply'] ?? ''); ?></textarea>
 </div>
 
-<div class="col-md-6 mb-3">
-<label>Qualification</label>
-<input type="text" class="form-control" name="qualification" value="<?php echo htmlspecialchars($job['qualification'] ?? ''); ?>">
+<div class="content-entry-card">
+<div class="d-flex justify-content-between align-items-center gap-2 mb-2"><div><strong>Custom Text Sections</strong><div class="small text-muted">Add Selection Process, Documents Required, Physical Test or any other section.</div></div><button type="button" class="btn btn-primary btn-sm" id="addCustomSection">+ Add Text Section</button></div>
+<div id="customSectionsContainer"></div>
 </div>
+<input type="hidden" name="selection_process" value=""><input type="hidden" name="important_instructions" value=""><input type="hidden" name="short_description" value=""><input type="hidden" name="description" value=""><input type="hidden" name="start_date" value="<?php echo htmlspecialchars($job['start_date'] ?? ''); ?>"><input type="hidden" name="last_date" value="<?php echo htmlspecialchars($job['last_date'] ?? ''); ?>"><input type="hidden" name="exam_date" value="<?php echo htmlspecialchars($job['exam_date'] ?? ''); ?>"><input type="hidden" name="admit_card_date" value="<?php echo htmlspecialchars($job['admit_card_date'] ?? ''); ?>"><input type="hidden" name="result_date" value="<?php echo htmlspecialchars($job['result_date'] ?? ''); ?>"><input type="hidden" name="interview_date" value="<?php echo htmlspecialchars($job['interview_date'] ?? ''); ?>"><input type="hidden" name="post_update" value="<?php echo htmlspecialchars($job['post_update'] ?? ''); ?>">
+</div></div>
 
-<div class="col-md-4 mb-3">
-<label>Vacancies</label>
-<input type="number" class="form-control" name="vacancies" value="<?php echo (!isset($job['vacancies']) || $job['vacancies'] === null || (string)$job['vacancies'] === '0') ? '' : htmlspecialchars((string)$job['vacancies']); ?>" placeholder="Leave blank if not available">
-</div>
-
-<div class="col-md-4 mb-3">
-<label>Location</label>
-<input type="text" class="form-control" name="location" value="<?php echo htmlspecialchars($job['location'] ?? ''); ?>">
-</div>
-
-<div class="col-md-4 mb-3">
-<label>Salary</label>
-<input type="text" class="form-control" name="salary" value="<?php echo htmlspecialchars($job['salary'] ?? ''); ?>">
-</div>
-
-</div>
-</div>
-</div>
-
-<div class="form-section">
-<div class="form-section-title content">Job Content</div>
+<div class="form-section vacancy">
+<div class="form-section-title vacancy"><span class="form-section-heading-icon"><i class="bi bi-table"></i></span><span class="form-section-heading-copy"><strong>Vacancy Builder</strong><small>Create and format the vacancy table visually</small></span></div>
 <div class="form-section-body">
-
-<div class="mb-3">
-<label>Short Information</label>
-<textarea class="form-control" rows="4" name="short_info"><?php echo htmlspecialchars($job['short_info'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Age Limit</label>
-<textarea class="form-control" rows="5" name="age_limit"><?php echo htmlspecialchars($job['age_limit'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Application Fee</label>
-<textarea class="form-control" rows="4" name="application_fee"><?php echo htmlspecialchars($job['application_fee'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Selection Process</label>
-<textarea class="form-control" rows="4" name="selection_process"><?php echo htmlspecialchars($job['selection_process'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>How To Apply</label>
-<textarea class="form-control" rows="6" name="how_to_apply"><?php echo htmlspecialchars($job['how_to_apply'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Important Instructions</label>
-<textarea class="form-control" rows="5" name="important_instructions"><?php echo htmlspecialchars($job['important_instructions'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Short Description</label>
-<textarea class="form-control" rows="3" name="short_description"><?php echo htmlspecialchars($job['short_description'] ?? ''); ?></textarea>
-</div>
-
-<div class="mb-3">
-<label>Description</label>
-<textarea class="form-control" rows="8" name="description"><?php echo htmlspecialchars($job['description'] ?? ''); ?></textarea>
-</div>
-
-</div>
-</div>
-
-<div class="form-section">
-<div class="form-section-title vacancy">NaukariNotice Vacancy Builder v3.0</div>
-<div class="form-section-body">
+<div class="mb-3"><label>Custom Heading</label><input type="text" class="form-control" name="vacancy_heading" value="<?php echo htmlspecialchars($job['vacancy_heading'] ?? 'Vacancy Details'); ?>" placeholder="Vacancy Details"></div>
 
 <div class="alert alert-info vacancy-builder-help">
     Build any vacancy table visually. Select cells to apply plain text, bullet lists or numbered lists, bold, italic, underline, links, colors and alignment. Enter one list item per line, then preview the exact public table before publishing.
@@ -690,8 +873,8 @@ while ($cat = $categories->fetch_assoc()) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title links">Important Links / Notification</div>
+<div class="form-section links">
+<div class="form-section-title links"><span class="form-section-heading-icon"><i class="bi bi-link-45deg"></i></span><span class="form-section-heading-copy"><strong>Important Links &amp; Notification</strong><small>Apply link, notification and official website</small></span></div>
 <div class="form-section-body">
 <div class="row">
 
@@ -722,8 +905,8 @@ while ($cat = $categories->fetch_assoc()) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title custom">Custom Important Links</div>
+<div class="form-section custom">
+<div class="form-section-title custom"><span class="form-section-heading-icon"><i class="bi bi-plus-circle-fill"></i></span><span class="form-section-heading-copy"><strong>Custom Important Links</strong><small>Add any extra link with your own title and button text</small></span></div>
 <div class="form-section-body">
 
 <div class="table-responsive">
@@ -770,52 +953,8 @@ if ($customLinks && $customLinks->num_rows > 0) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title date">Important Dates</div>
-<div class="form-section-body">
-<div class="row">
-
-<div class="col-md-6 mb-3">
-<label>Post Date / Update</label>
-<input type="text" class="form-control" name="post_update" value="<?php echo htmlspecialchars($job['post_update'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Start Date</label>
-<input type="text" class="form-control" name="start_date" value="<?php echo htmlspecialchars($job['start_date'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Last Date</label>
-<input type="text" class="form-control" name="last_date" value="<?php echo htmlspecialchars($job['last_date'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Exam Date</label>
-<input type="text" class="form-control" name="exam_date" value="<?php echo htmlspecialchars($job['exam_date'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Admit Card Date</label>
-<input type="text" class="form-control" name="admit_card_date" value="<?php echo htmlspecialchars($job['admit_card_date'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Result Date</label>
-<input type="text" class="form-control" name="result_date" value="<?php echo htmlspecialchars($job['result_date'] ?? ''); ?>">
-</div>
-
-<div class="col-md-6 mb-3">
-<label>Interview Date</label>
-<input type="text" class="form-control" name="interview_date" value="<?php echo htmlspecialchars($job['interview_date'] ?? ''); ?>">
-</div>
-
-</div>
-</div>
-</div>
-
-<div class="form-section">
-<div class="form-section-title syllabus">📘 Syllabus Module</div>
+<div class="form-section syllabus">
+<div class="form-section-title syllabus"><span class="form-section-heading-icon"><i class="bi bi-journal-bookmark-fill"></i></span><span class="form-section-heading-copy"><strong>Syllabus Module</strong><small>Publish syllabus link or upload its PDF</small></span></div>
 <div class="form-section-body">
 <div class="row">
 
@@ -846,8 +985,8 @@ if ($customLinks && $customLinks->num_rows > 0) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title admit">🎫 Admit Card Module</div>
+<div class="form-section admit">
+<div class="form-section-title admit"><span class="form-section-heading-icon"><i class="bi bi-ticket-perforated-fill"></i></span><span class="form-section-heading-copy"><strong>Admit Card Module</strong><small>Add the admit-card title, link and button text</small></span></div>
 <div class="form-section-body">
 <div class="row">
 
@@ -870,8 +1009,8 @@ if ($customLinks && $customLinks->num_rows > 0) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title answerkey">📝 Answer Key Module</div>
+<div class="form-section answerkey">
+<div class="form-section-title answerkey"><span class="form-section-heading-icon"><i class="bi bi-card-checklist"></i></span><span class="form-section-heading-copy"><strong>Answer Key Module</strong><small>Publish the official answer key link or PDF</small></span></div>
 <div class="form-section-body">
 <div class="row">
 
@@ -902,8 +1041,8 @@ if ($customLinks && $customLinks->num_rows > 0) {
 </div>
 </div>
 
-<div class="form-section">
-<div class="form-section-title resultmodule">📊 Result Module</div>
+<div class="form-section resultmodule">
+<div class="form-section-title resultmodule"><span class="form-section-heading-icon"><i class="bi bi-bar-chart-fill"></i></span><span class="form-section-heading-copy"><strong>Result Module</strong><small>Add result servers, PDF and display text</small></span></div>
 <div class="form-section-body">
 <div class="row">
 
@@ -955,6 +1094,29 @@ if ($customLinks && $customLinks->num_rows > 0) {
 </form>
 
 </div>
+
+
+<script>
+(function(){
+ const container=document.getElementById('customSectionsContainer');
+ const addButton=document.getElementById('addCustomSection');
+ if(!container||!addButton)return;
+ let initial=[];
+ <?php if (isset($job)): ?>
+ try{initial=JSON.parse(<?php echo json_encode((string)($job['custom_sections'] ?? '[]')); ?>)||[];}catch(e){initial=[];}
+ <?php endif; ?>
+ function addSection(data={}){
+  const row=document.createElement('div'); row.className='custom-section-row';
+  const underline=data.underline?'checked':'';
+  row.innerHTML=`<div class="custom-section-tools"><div><label>Heading</label><input class="form-control" name="custom_section_heading[]" value="${escapeHtml(data.heading||'')}" placeholder="Selection Process"></div><div><label>Display</label><select class="form-select" name="custom_section_type[]"><option value="bullet">Bullets</option><option value="numbered">Numbered</option><option value="text">Plain text</option></select></div><div><label>Text color</label><input type="color" class="form-control form-control-color" name="custom_section_color[]" value="${/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#212529'}"></div><div><label>Underline</label><select class="form-select" name="custom_section_underline[]"><option value="0">No</option><option value="1">Yes</option></select></div></div><label class="mt-2">Content</label><textarea class="form-control" rows="5" name="custom_section_content[]" placeholder="Paste multiple lines here. One line becomes one bullet.">${escapeHtml(data.content||'')}</textarea><button type="button" class="btn btn-outline-danger btn-sm mt-2 remove-custom-section">Delete Section</button>`;
+  const selects=row.querySelectorAll('select'); selects[0].value=['bullet','numbered','text'].includes(data.type)?data.type:'bullet'; selects[1].value=data.underline?'1':'0'; container.appendChild(row);
+ }
+ function escapeHtml(v){return String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+ addButton.addEventListener('click',()=>addSection());
+ container.addEventListener('click',e=>{if(e.target.classList.contains('remove-custom-section'))e.target.closest('.custom-section-row').remove();});
+ initial.forEach(addSection);
+})();
+</script>
 
 <script src="../../assets/js/vacancy-builder.js?v=3.0"></script>
 <script>
