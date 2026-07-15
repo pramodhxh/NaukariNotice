@@ -1,49 +1,56 @@
 <?php
-$current_page = basename($_SERVER['PHP_SELF']);
+$current_page = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
+
+$navigationItems = [
+    ['href' => 'index.php', 'label' => 'Home', 'icon' => 'bi-house-door-fill'],
+    ['href' => 'jobs.php', 'label' => 'Latest Jobs', 'icon' => 'bi-briefcase-fill'],
+    ['href' => 'results.php', 'label' => 'Results', 'icon' => 'bi-trophy-fill'],
+    ['href' => 'admit-card.php', 'label' => 'Admit Card', 'icon' => 'bi-person-vcard-fill'],
+    ['href' => 'answer-keys.php', 'label' => 'Answer Key', 'icon' => 'bi-key-fill'],
+    ['href' => 'syllabus.php', 'label' => 'Syllabus', 'icon' => 'bi-journal-bookmark-fill'],
+    ['href' => 'admissions.php', 'label' => 'Admissions', 'icon' => 'bi-mortarboard-fill'],
+    ['href' => 'scholarships.php', 'label' => 'Scholarships', 'icon' => 'bi-award-fill'],
+    ['href' => 'schemes.php', 'label' => 'Schemes', 'icon' => 'bi-building-fill'],
+];
 ?>
 
 <div class="top-banner">
-    <img src="assets/images/top-banner.png" alt="NaukariNotice Banner">
+    <img
+        src="assets/images/top-banner.png"
+        alt="NaukariNotice - Government Jobs, Results and Admit Cards"
+    >
 </div>
 
-<nav class="main-navbar">
+<nav class="main-navbar" aria-label="Main navigation">
     <div class="container">
         <div class="nav-inner">
 
-            <a href="index.php" class="brand">
-                <img src="assets/images/logo.png" class="navbar-logo" alt="NaukriNotice Logo">
-                <span>NaukriNotice</span>
+            <a href="index.php" class="brand" aria-label="NaukariNotice home">
+                <img src="assets/images/logo.png" class="navbar-logo" alt="NaukariNotice Logo">
+                <span>
+                    NaukriNotice
+                    <small>Government Job Portal</small>
+                </span>
             </a>
 
             <div class="nav-menu">
-                <a href="index.php" class="nav-box">Home</a>
-                <a href="jobs.php" class="nav-box">Latest Jobs</a>
-                <a href="results.php" class="nav-box">Results</a>
-                <a href="admit-card.php" class="nav-box">Admit Card</a>
-                <a href="answer-keys.php" class="nav-box">Answer Key</a>
-                <a href="syllabus.php" class="nav-box">Syllabus</a>
-                <a href="admissions.php" class="nav-box">Admissions</a>
-                <a href="scholarships.php" class="nav-box">Scholarships</a>
-                <a href="schemes.php" class="nav-box">Schemes</a>
+                <?php foreach ($navigationItems as $item): ?>
+                    <?php
+                    $itemPage = basename($item['href']);
+                    $isActive = $current_page === $itemPage
+                        || ($current_page === '' && $itemPage === 'index.php');
+                    ?>
+                    <a
+                        href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>"
+                        class="nav-box<?= $isActive ? ' active-nav' : '' ?>"
+                        <?= $isActive ? 'aria-current="page"' : '' ?>
+                    >
+                        <i class="bi <?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?>"></i>
+                        <span><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                    </a>
+                <?php endforeach; ?>
             </div>
 
         </div>
     </div>
 </nav>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const currentPath = window.location.pathname.split("/").pop();
-
-    document.querySelectorAll(".nav-box").forEach(function (link) {
-        const linkPath = link.getAttribute("href").split("/").pop();
-
-        if (
-            linkPath === currentPath ||
-            (currentPath === "" && linkPath === "index.php")
-        ) {
-            link.classList.add("active-nav");
-        }
-    });
-});
-</script>

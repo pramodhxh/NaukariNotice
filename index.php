@@ -1,4 +1,13 @@
-<?php include 'includes/header.php'; ?>
+<?php
+$seoTitle = 'Latest Government Jobs, Results, Admit Cards & Exam Updates | NaukariNotice';
+$seoDescription = 'Find the latest government job notifications, online forms, results, admit cards, answer keys, syllabus, admissions, scholarships and government schemes.';
+$seoCanonical = defined('SITE_URL')
+    ? rtrim((string) SITE_URL, '/') . '/'
+    : '/';
+$seoType = 'website';
+
+include 'includes/header.php';
+?>
 
 <div class="site-shell">
 

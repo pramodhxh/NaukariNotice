@@ -690,3 +690,358 @@ small,
 .footer-links a:hover {
     color: #ffffff;
 }
+
+/* ---------- NaukriNotice Homepage Refresh v3.2 ---------- */
+
+.main-navbar {
+    position: relative;
+    z-index: 20;
+    padding: 7px 0 !important;
+    background: linear-gradient(135deg, #101827 0%, #172235 58%, #111827 100%) !important;
+    border-bottom: 3px solid var(--accent);
+}
+
+.brand { min-width: 194px; }
+
+.brand span {
+    display: flex !important;
+    flex-direction: column;
+    gap: 1px;
+    margin-left: 9px !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    line-height: 1.1;
+}
+
+.brand span small {
+    color: #cbd5e1;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .55px;
+    text-transform: uppercase;
+}
+
+.nav-menu { gap: 4px !important; }
+
+.nav-box {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 6px 6px !important;
+    border-color: rgba(255, 255, 255, .16) !important;
+    background: rgba(255, 255, 255, .035) !important;
+}
+
+.nav-box i { color: #f4c45d; font-size: 11px; }
+.nav-box:hover i, .nav-box.active-nav i { color: #ffffff; }
+
+.nn-home-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 32px 0 29px;
+    color: #ffffff;
+    background: linear-gradient(120deg, rgba(104, 16, 42, .98), rgba(139, 21, 56, .95) 46%, rgba(26, 42, 72, .98));
+    border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+.nn-home-hero::before {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    content: "";
+    opacity: .24;
+    background-image:
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+    background-size: 38px 38px;
+    mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.nn-hero-glow {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.nn-hero-glow-one {
+    top: -150px;
+    right: -60px;
+    width: 390px;
+    height: 390px;
+    background: rgba(233, 169, 35, .18);
+}
+
+.nn-hero-glow-two {
+    bottom: -185px;
+    left: -70px;
+    width: 360px;
+    height: 360px;
+    background: rgba(56, 189, 248, .13);
+}
+
+.nn-hero-content {
+    position: relative;
+    max-width: 880px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.nn-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 8px;
+    padding: 5px 12px;
+    color: #ffe9ad;
+    background: rgba(255, 255, 255, .10);
+    border: 1px solid rgba(255, 255, 255, .17);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+}
+
+.nn-home-hero h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 35px;
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -.5px;
+    text-shadow: 0 3px 14px rgba(0, 0, 0, .18);
+}
+
+.nn-home-hero p {
+    max-width: 720px;
+    margin: 7px auto 15px;
+    color: #f1f5f9;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.nn-hero-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 5px;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 12px;
+    box-shadow: 0 13px 30px rgba(15, 23, 42, .26);
+}
+
+.nn-search-icon {
+    flex: 0 0 auto;
+    margin-left: 10px;
+    color: var(--primary);
+    font-size: 17px;
+}
+
+.nn-hero-search .form-control {
+    height: 42px;
+    padding-left: 10px;
+    color: var(--text-main);
+    background: transparent;
+    border: 0;
+    box-shadow: none !important;
+    font-size: 14px;
+}
+
+.nn-hero-search .form-control::placeholder { color: #7b8798; }
+
+.nn-search-button {
+    height: 40px;
+    padding: 0 20px !important;
+    color: #172033 !important;
+    background: linear-gradient(135deg, #f8c950, var(--accent)) !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    white-space: nowrap;
+}
+
+.nn-search-button:hover {
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #172235, #111827) !important;
+    transform: translateY(-1px);
+}
+
+.nn-hero-shortcuts {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 13px;
+    flex-wrap: wrap;
+}
+
+.nn-hero-shortcuts a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    color: #ffffff;
+    background: rgba(255, 255, 255, .09);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.nn-hero-shortcuts a i { color: #ffd978; }
+
+.nn-hero-shortcuts a:hover {
+    color: #172033;
+    background: #ffffff;
+    border-color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.nn-hero-shortcuts a:hover i { color: var(--primary); }
+
+.nn-hero-trust {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 11px;
+    color: #dbeafe;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.nn-hero-trust i { margin-right: 3px; color: #86efac; }
+
+.home-boxes-section {
+    padding: 32px 0 !important;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef3f8 100%) !important;
+}
+
+.home-update-box {
+    position: relative;
+    min-height: 500px;
+    border: 1px solid #dce3ec;
+    border-top: 0;
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, .075);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+
+.home-update-box::before {
+    position: absolute;
+    top: 0;
+    left: 18px;
+    right: 18px;
+    height: 3px;
+    content: "";
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    border-radius: 999px;
+}
+
+.home-update-box:hover {
+    border-color: #cad4e1;
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .12);
+}
+
+.home-update-box-title {
+    position: relative;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary) 62%, #a31c46);
+    font-size: 19px;
+    letter-spacing: .15px;
+}
+
+.home-update-list { padding: 16px 17px 9px; }
+
+.home-update-item {
+    position: relative;
+    margin-bottom: 5px;
+    padding: 9px 8px 9px 22px;
+    border-bottom: 1px dashed #e1e6ee;
+    border-radius: 6px;
+    line-height: 1.43;
+}
+
+.home-update-item:last-child { border-bottom: 0; }
+.home-update-item:hover { background: #f8fafc; }
+
+.home-update-bullet {
+    position: absolute;
+    top: 8px;
+    left: 6px;
+    width: auto;
+    margin: 0;
+    color: var(--accent);
+    font-size: 16px;
+}
+
+.home-update-link, .home-update-link.box-link {
+    font-size: 13.5px !important;
+    font-weight: 650;
+}
+
+.home-update-box-footer {
+    padding: 11px;
+    background: linear-gradient(180deg, #ffffff, #f8fafc);
+}
+
+.home-update-view-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 115px;
+    padding: 6px 12px;
+    color: #ffffff;
+    background: var(--primary);
+    border-radius: 999px;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.home-update-view-more::after { margin-left: 6px; content: "→"; }
+
+.home-update-view-more:hover {
+    color: #172033;
+    background: var(--accent);
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
+.section-space { padding: 45px 0; }
+
+.section-title {
+    position: relative;
+    margin-bottom: 26px;
+    color: var(--text-main);
+    font-size: 25px;
+}
+
+.section-title::after {
+    display: block;
+    width: 68px;
+    height: 4px;
+    margin: 7px auto 0;
+    content: "";
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 999px;
+}
+
+.job-card, .top-card {
+    border: 1px solid #e0e6ee;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .06);
+}
+
+.newsletter {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary), #243b65);
+}

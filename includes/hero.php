@@ -1,52 +1,56 @@
-<section style="
-    background:linear-gradient(135deg,#2563eb,#1d4ed8);
-    color:white;
-    padding:10px 0;
-    position:relative;
-    overflow:hidden;
-">
+<section class="nn-home-hero">
+    <div class="nn-hero-glow nn-hero-glow-one"></div>
+    <div class="nn-hero-glow nn-hero-glow-two"></div>
 
-<div class="container text-center">
+    <div class="container">
+        <div class="nn-hero-content">
+            <div class="nn-hero-kicker">
+                <i class="bi bi-broadcast-pin"></i>
+                Trusted Government Job Updates
+            </div>
 
-<h1 style="
-    font-size:26px;
-    font-weight:700;
-    margin:0 0 4px 0;
-    line-height:1.2;
-">
-Latest Government Jobs 2026
-</h1>
+            <h1>Latest Government Jobs 2026</h1>
 
-<p style="
-    font-size:14px;
-    margin:0 0 8px 0;
-">
-Get the latest Government Jobs, Results, Admit Cards,
-Answer Keys and Exam Updates.
-</p>
+            <p>
+                Government jobs, results, admit cards, answer keys, syllabus and
+                exam updates - all in one place.
+            </p>
 
-<div style="max-width:560px; margin:0 auto;">
+            <form
+                action="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/search.php', ENT_QUOTES, 'UTF-8') ?>"
+                method="GET"
+                class="nn-hero-search"
+                role="search"
+            >
+                <i class="bi bi-search nn-search-icon" aria-hidden="true"></i>
 
-<form action="<?= SITE_URL ?>/search.php" method="GET">
+                <input
+                    type="search"
+                    name="q"
+                    class="form-control"
+                    placeholder="Search job, department, exam or qualification..."
+                    aria-label="Search government jobs"
+                    required
+                >
 
-<div class="input-group">
+                <button class="btn nn-search-button" type="submit">
+                    Search Jobs
+                </button>
+            </form>
 
-<input
-type="text"
-name="q"
-class="form-control"
-placeholder="Search Jobs...">
+            <div class="nn-hero-shortcuts" aria-label="Popular sections">
+                <a href="jobs.php"><i class="bi bi-briefcase-fill"></i>Latest Jobs</a>
+                <a href="results.php"><i class="bi bi-trophy-fill"></i>Results</a>
+                <a href="admit-card.php"><i class="bi bi-person-vcard-fill"></i>Admit Cards</a>
+                <a href="answer-keys.php"><i class="bi bi-key-fill"></i>Answer Keys</a>
+                <a href="syllabus.php"><i class="bi bi-journal-bookmark-fill"></i>Syllabus</a>
+            </div>
 
-<button class="btn btn-warning" type="submit">
-<i class="bi bi-search"></i> Search
-</button>
-
-</div>
-
-</form>
-
-</div>
-
-</div>
-
+            <div class="nn-hero-trust">
+                <span><i class="bi bi-check-circle-fill"></i> Official links</span>
+                <span><i class="bi bi-check-circle-fill"></i> Fast updates</span>
+                <span><i class="bi bi-check-circle-fill"></i> Mobile accessible</span>
+            </div>
+        </div>
+    </div>
 </section>
