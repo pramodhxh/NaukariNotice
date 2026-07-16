@@ -1096,7 +1096,7 @@ include '../includes/sidebar.php';
 })();
 </script>
 
-<script src="../../assets/js/vacancy-builder.js?v=3.0"></script>
+<script src="../../assets/js/vacancy-builder.js?v=3.1"></script>
 <script>
 document.getElementById("addCustomLink").addEventListener("click", function () {
     const tableBody = document.querySelector("#customLinksTable tbody");

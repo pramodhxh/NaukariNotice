@@ -132,6 +132,7 @@
             this.clipboardRow = null;
             this.state = this.readInitialState();
             this.ensureEnhancedControls();
+            this.setupTableImporter();
             this.createContextMenu();
             this.bindEvents();
             this.render();
@@ -172,6 +173,458 @@
             [contentTypeLabel, italicLabel, underlineLabel, backgroundLabel, textLabel].forEach(function (control) {
                 formatbar.insertBefore(control, applyButton);
             });
+        }
+
+
+        /* NN_TABLE_IMPORTER_V1 */
+
+        setupTableImporter() {
+            const toolbar = this.root.querySelector('.vacancy-builder-toolbar');
+
+            if (!toolbar || toolbar.querySelector('[data-vb-action="paste-table"]')) {
+                return;
+            }
+
+            const pasteButton = document.createElement('button');
+            pasteButton.type = 'button';
+            pasteButton.className = 'btn btn-info btn-sm';
+            pasteButton.dataset.vbAction = 'paste-table';
+            pasteButton.textContent = '📋 Paste Table';
+
+            const copyButton = document.createElement('button');
+            copyButton.type = 'button';
+            copyButton.className = 'btn btn-outline-info btn-sm';
+            copyButton.dataset.vbAction = 'copy-table';
+            copyButton.textContent = '📤 Copy Table';
+
+            const previewButton = toolbar.querySelector('[data-vb-action="preview"]');
+
+            if (previewButton) {
+                toolbar.insertBefore(pasteButton, previewButton);
+                toolbar.insertBefore(copyButton, previewButton);
+            } else {
+                toolbar.appendChild(pasteButton);
+                toolbar.appendChild(copyButton);
+            }
+
+            this.createTableImporterModal();
+        }
+
+        createTableImporterModal() {
+            if (this.importModal) return;
+
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.tabIndex = -1;
+
+            modal.innerHTML = `
+                <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title">📋 Paste Vacancy Table</h5>
+                                <div class="small text-muted">
+                                    Supports ChatGPT Markdown, Excel, Google Sheets
+                                    and tab-separated tables.
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                        </div>
+
+                        <div class="modal-body">
+
+                            <div class="alert alert-info py-2">
+                                Copy the complete table and paste it below.
+                                Markdown separator rows such as
+                                <strong>|---|---|</strong> are removed automatically.
+                            </div>
+
+                            <textarea class="form-control font-monospace"
+                                      rows="15"
+                                      data-vb-import-text
+                                      placeholder="Post Name | SC | OBC | Total
+Manager | 5 | 2 | 7
+Junior Manager | 25 | 20 | 45"></textarea>
+
+                            <div class="row g-3 mt-2">
+
+                                <div class="col-md-4">
+                                    <label class="form-label">Import mode</label>
+
+                                    <select class="form-select"
+                                            data-vb-import-mode>
+                                        <option value="replace">
+                                            Replace current table
+                                        </option>
+
+                                        <option value="append">
+                                            Append to current table
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               checked
+                                               data-vb-import-header>
+
+                                        <label class="form-check-label">
+                                            First row is header
+                                        </label>
+
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <div class="small text-muted mb-2"
+                                         data-vb-import-summary>
+                                        Paste a table to detect its size.
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="alert alert-danger mt-3 d-none"
+                                 data-vb-import-error></div>
+
+                        </div>
+
+                        <div class="modal-footer">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    data-vb-import-submit>
+                                Import Table
+                            </button>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            this.importModal = modal;
+
+            modal.querySelector('[data-vb-import-text]')
+                .addEventListener('input', () => this.updateImportSummary());
+
+            modal.querySelector('[data-vb-import-submit]')
+                .addEventListener('click', () => this.importTable());
+        }
+
+        parseImportedTable(rawText) {
+            const lines = String(rawText || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+
+            if (!lines.length) return [];
+
+            const useTabs = lines.some(line => line.includes('\t'));
+            const usePipes = !useTabs && lines.some(line => line.includes('|'));
+
+            let rows = lines.map(line => {
+                if (useTabs) {
+                    return line.split('\t').map(cell => cell.trim());
+                }
+
+                if (usePipes) {
+                    line = line.replace(/^\|/, '').replace(/\|$/, '');
+
+                    return line.split('|').map(cell => cell.trim());
+                }
+
+                return line.split(/\s{2,}/).map(cell => cell.trim());
+            });
+
+            rows = rows.filter(row => {
+                return !row.every(cell => {
+                    const cleaned = cell
+                        .replace(/\s/g, '')
+                        .replace(/^:/, '')
+                        .replace(/:$/, '');
+
+                    return /^-{3,}$/.test(cleaned);
+                });
+            });
+
+            rows = rows.filter(row => row.some(cell => cell !== ''));
+
+            if (!rows.length) return [];
+
+            const columnCount = Math.max(...rows.map(row => row.length));
+
+            if (columnCount > MAX_COLUMNS) {
+                throw new Error(
+                    'Maximum ' + MAX_COLUMNS + ' columns are allowed.'
+                );
+            }
+
+            if (rows.length > MAX_ROWS) {
+                throw new Error(
+                    'Maximum ' + MAX_ROWS + ' rows are allowed.'
+                );
+            }
+
+            return rows.map(row => {
+                const cells = row.slice(0, columnCount);
+
+                while (cells.length < columnCount) {
+                    cells.push('');
+                }
+
+                return cells;
+            });
+        }
+
+        openTableImporter() {
+            const textarea =
+                this.importModal.querySelector('[data-vb-import-text]');
+
+            const error =
+                this.importModal.querySelector('[data-vb-import-error]');
+
+            textarea.value = '';
+            error.textContent = '';
+            error.classList.add('d-none');
+
+            this.updateImportSummary();
+
+            if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+                alert('Bootstrap modal is unavailable.');
+                return;
+            }
+
+            bootstrap.Modal
+                .getOrCreateInstance(this.importModal)
+                .show();
+
+            this.importModal.addEventListener(
+                'shown.bs.modal',
+                () => textarea.focus(),
+                { once: true }
+            );
+        }
+
+        updateImportSummary() {
+            const textarea =
+                this.importModal.querySelector('[data-vb-import-text]');
+
+            const summary =
+                this.importModal.querySelector('[data-vb-import-summary]');
+
+            const error =
+                this.importModal.querySelector('[data-vb-import-error]');
+
+            try {
+                const rows = this.parseImportedTable(textarea.value);
+
+                error.textContent = '';
+                error.classList.add('d-none');
+
+                summary.textContent = rows.length
+                    ? 'Detected: ' + rows.length + ' rows × ' +
+                      rows[0].length + ' columns'
+                    : 'Paste a table to detect its size.';
+
+            } catch (exception) {
+                summary.textContent = 'Invalid table.';
+                error.textContent = exception.message;
+                error.classList.remove('d-none');
+            }
+        }
+
+        createImportedRow(values, kind, totalColumns) {
+            const cells = [];
+
+            for (let index = 0; index < totalColumns; index += 1) {
+                const cell = makeCell(kind === 'header' ? 'header' : 'data');
+                cell.text = String(values[index] || '').slice(0, 5000);
+
+                if (kind === 'header') {
+                    cell.type = 'header';
+                    cell.bold = true;
+                    cell.align = 'center';
+                    cell.background = '#fff3cd';
+                }
+
+                cells.push(cell);
+            }
+
+            return {
+                kind: kind,
+                cells: cells
+            };
+        }
+
+        importTable() {
+            const textarea =
+                this.importModal.querySelector('[data-vb-import-text]');
+
+            const mode =
+                this.importModal.querySelector('[data-vb-import-mode]').value;
+
+            const firstRowHeader =
+                this.importModal.querySelector('[data-vb-import-header]').checked;
+
+            const error =
+                this.importModal.querySelector('[data-vb-import-error]');
+
+            let rows;
+
+            try {
+                rows = this.parseImportedTable(textarea.value);
+            } catch (exception) {
+                error.textContent = exception.message;
+                error.classList.remove('d-none');
+                return;
+            }
+
+            if (!rows.length) {
+                error.textContent = 'Please paste a valid table.';
+                error.classList.remove('d-none');
+                return;
+            }
+
+            const importedColumns = rows[0].length;
+
+            if (mode === 'replace') {
+                this.state = {
+                    version: 2,
+                    columns: importedColumns,
+                    columnWidths: Array(importedColumns).fill(145),
+                    rows: rows.map((values, index) => {
+                        const kind =
+                            firstRowHeader && index === 0
+                                ? 'header'
+                                : 'data';
+
+                        return this.createImportedRow(
+                            values,
+                            kind,
+                            importedColumns
+                        );
+                    })
+                };
+            } else {
+                const finalColumns = Math.max(
+                    this.state.columns,
+                    importedColumns
+                );
+
+                while (this.state.columns < finalColumns) {
+                    this.state.rows.forEach(row => {
+                        row.cells.push(
+                            makeCell(
+                                row.kind === 'header'
+                                    ? 'header'
+                                    : 'data'
+                            )
+                        );
+                    });
+
+                    this.state.columnWidths.push(145);
+                    this.state.columns += 1;
+                }
+
+                rows.forEach((values, index) => {
+                    while (values.length < this.state.columns) {
+                        values.push('');
+                    }
+
+                    const kind =
+                        firstRowHeader && index === 0
+                            ? 'header'
+                            : 'data';
+
+                    this.state.rows.push(
+                        this.createImportedRow(
+                            values,
+                            kind,
+                            this.state.columns
+                        )
+                    );
+                });
+            }
+
+            this.selection.clear();
+            this.anchor = null;
+            this.renderAndSync();
+
+            this.status.textContent =
+                'Table imported successfully: ' +
+                rows.length + ' rows × ' +
+                importedColumns + ' columns.';
+
+            bootstrap.Modal
+                .getOrCreateInstance(this.importModal)
+                .hide();
+        }
+
+        copyTable() {
+            const output = this.state.rows.map(row => {
+                return row.cells
+                    .slice(0, this.state.columns)
+                    .map(cell => {
+                        if (cell.hidden) return '';
+
+                        return String(cell.text || '')
+                            .replace(/\t/g, ' ')
+                            .replace(/\r?\n/g, ' / ');
+                    })
+                    .join('\t');
+            }).join('\n');
+
+            if (!output.trim()) {
+                alert('The vacancy table is empty.');
+                return;
+            }
+
+            const fallback = () => {
+                const box = document.createElement('textarea');
+                box.value = output;
+                box.style.position = 'fixed';
+                box.style.opacity = '0';
+
+                document.body.appendChild(box);
+                box.select();
+
+                const copied = document.execCommand('copy');
+                box.remove();
+
+                if (copied) {
+                    this.status.textContent =
+                        'Vacancy table copied successfully.';
+                }
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(output)
+                    .then(() => {
+                        this.status.textContent =
+                            'Vacancy table copied successfully.';
+                    })
+                    .catch(fallback);
+            } else {
+                fallback();
+            }
         }
 
         createContextMenu() {
@@ -302,6 +755,8 @@
                 'split': () => this.splitSelected(),
                 'clear-selection': () => this.clearSelection(),
                 'apply-format': () => this.applyFormat(),
+                'paste-table': () => this.openTableImporter(),
+                'copy-table': () => this.copyTable(),
                 'preview': () => this.preview()
             };
             if (handlers[action]) handlers[action]();

@@ -1026,10 +1026,86 @@ if ($showVacancyDetails) {
 
 
 <style>
-.vacancy-cell-list{margin:0;padding-left:1.35rem;text-align:left;white-space:normal;}
-.vacancy-cell-list li{margin:.18rem 0;line-height:1.45;}
+/* NN_VACANCY_CELL_WRAP_FIX_V1 */
+/* NN_VACANCY_NATURAL_WORD_WRAP_V1 */
+.vacancy-public-table{
+    width:100%;
+    table-layout:fixed;
+}
+
+.vacancy-public-table td,
+.vacancy-public-table th{
+    white-space:normal !important;
+    overflow-wrap:normal;
+    word-break:normal;
+    hyphens:none;
+    vertical-align:top;
+    min-width:110px;
+}
+
+.vacancy-public-table td a,
+.vacancy-public-table th a{
+    display:block;
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:normal;
+    word-break:normal;
+    hyphens:none;
+}
+
+.vacancy-cell-list{
+    margin:0;
+    padding-left:1.2rem;
+    text-align:left;
+    white-space:normal;
+    overflow-wrap:normal;
+    word-break:normal;
+    hyphens:none;
+}
+
+.vacancy-cell-list li{
+    margin:.25rem 0;
+    line-height:1.5;
+    white-space:normal;
+    overflow-wrap:normal;
+    word-break:normal;
+    hyphens:none;
+}
+
 .vacancy-public-table td>a>.vacancy-cell-list,
-.vacancy-public-table th>a>.vacancy-cell-list{color:inherit;}
+.vacancy-public-table th>a>.vacancy-cell-list{
+    color:inherit;
+}
+
+
+/* NN_VACANCY_COLUMN_WIDTH_FIX_V1 */
+.vacancy-table-wrap{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+}
+
+.vacancy-public-table{
+    width:max-content;
+    min-width:100%;
+    table-layout:auto !important;
+}
+
+.vacancy-public-table th,
+.vacancy-public-table td{
+    min-width:90px;
+    max-width:260px;
+}
+
+.vacancy-public-table th:last-child,
+.vacancy-public-table td:last-child{
+    min-width:260px;
+    max-width:420px;
+}
+
+.vacancy-cell-list{
+    min-width:0;
+}
+
 </style>
 
 <?php
@@ -1104,7 +1180,19 @@ foreach ($vacancyV2['rows'] as $designerRow) {
             }
             $contentHtml = '<' . $listTag . ' class="vacancy-cell-list">' . implode('', $items) . '</' . $listTag . '>';
         } else {
-            $contentHtml = nl2br(e($rawText));
+            $escapedText = e($rawText);
+
+/*
+ * Allow wrapping only after safe separators.
+ * Normal words remain intact.
+ */
+$escapedText = preg_replace(
+    '#([/,;()])#',
+    '$1<wbr>',
+    $escapedText
+);
+
+$contentHtml = nl2br($escapedText);
         }
 
         echo '<' . $tag . ' rowspan="' . $rowspan . '" colspan="' . $colspan . '" style="' . e($style) . '">';
