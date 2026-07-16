@@ -939,6 +939,72 @@ if ($importantDatesContent !== '') {
 <?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
 </ul></div>
 <?php } ?>
+<?php
+/*
+ * Show Vacancy Details only when useful vacancy information exists.
+ * An empty Vacancy Builder can still store JSON, so the JSON rows
+ * must be checked rather than checking only whether the field is non-empty.
+ */
+$vacancyVisibilityJson = json_decode(
+    (string)($job['vacancy_details'] ?? ''),
+    true
+);
+
+$hasVacancyBuilderRows = false;
+
+if (
+    is_array($vacancyVisibilityJson) &&
+    (int)($vacancyVisibilityJson['version'] ?? 0) === 2 &&
+    !empty($vacancyVisibilityJson['rows']) &&
+    is_array($vacancyVisibilityJson['rows'])
+) {
+    foreach ($vacancyVisibilityJson['rows'] as $visibilityRow) {
+        $cells = $visibilityRow['cells'] ?? [];
+
+        if (!is_array($cells)) {
+            continue;
+        }
+
+        foreach ($cells as $visibilityCell) {
+            if (!empty($visibilityCell['hidden'])) {
+                continue;
+            }
+
+            if (trim((string)($visibilityCell['text'] ?? '')) !== '') {
+                $hasVacancyBuilderRows = true;
+                break 2;
+            }
+        }
+    }
+}
+
+$hasLegacyVacancyRows = false;
+
+$legacyVisibilityStmt = $conn->prepare(
+    'SELECT id FROM job_post_details WHERE job_id = ? LIMIT 1'
+);
+
+if ($legacyVisibilityStmt) {
+    $legacyVisibilityStmt->bind_param('i', $id);
+    $legacyVisibilityStmt->execute();
+    $legacyVisibilityResult = $legacyVisibilityStmt->get_result();
+
+    $hasLegacyVacancyRows =
+        $legacyVisibilityResult &&
+        $legacyVisibilityResult->num_rows > 0;
+
+    $legacyVisibilityStmt->close();
+}
+
+$showVacancyDetails =
+    hasDisplayValue($job['vacancies'] ?? '') ||
+    hasValue($job['location'] ?? '') ||
+    hasValue($job['salary'] ?? '') ||
+    $hasVacancyBuilderRows ||
+    $hasLegacyVacancyRows;
+
+if ($showVacancyDetails) {
+?>
 <div class="job-section-title"><?php echo e(trim((string)($job['vacancy_heading'] ?? '')) ?: '📊 Vacancy Details'); ?></div>
 <div class="job-section-body">
 
@@ -1120,6 +1186,8 @@ if (in_array($field, $legacyNumericFields, true) && !hasDisplayValue($value)) {
 ?>
 
 </div>
+
+<?php } ?>
 
 <?php
 sectionBox(trim((string)($job['how_to_apply_heading'] ?? '')) ?: '📝 How to Fill Form', $job['how_to_apply']);
