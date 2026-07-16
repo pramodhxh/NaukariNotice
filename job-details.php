@@ -408,6 +408,79 @@ function formatBulletText($text): void {
 }
 
 
+function renderImportantDatesTable($text): void {
+    $text = trim((string) ($text ?? ''));
+
+    if ($text === '') {
+        return;
+    }
+
+    $rows = [];
+
+    foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
+        $line = trim((string) $line);
+
+        if ($line === '') {
+            continue;
+        }
+
+        if (strpos($line, ':') !== false) {
+            [$label, $value] = explode(':', $line, 2);
+            $label = trim($label);
+            $value = trim($value);
+        } else {
+            $label = trim($line);
+            $value = '';
+        }
+
+        if ($label === '' && $value === '') {
+            continue;
+        }
+
+        $rows[] = [
+            'label' => $label,
+            'value' => $value
+        ];
+    }
+
+    if ($rows === []) {
+        return;
+    }
+
+    echo '<div class="table-responsive">';
+    echo '<table class="table table-bordered important-dates-table mb-0">';
+    echo '<tbody>';
+
+    foreach ($rows as $row) {
+        $label = $row['label'];
+        $value = $row['value'];
+        $isLastDate = stripos($label, 'last date') !== false
+            || stripos($label, 'closing date') !== false;
+
+        echo '<tr>';
+        echo '<td class="important-date-label">' . e($label) . '</td>';
+        echo '<td class="important-date-value">';
+
+        if ($value !== '') {
+            if ($isLastDate) {
+                echo '<strong class="last-date-highlight">' . e($value) . '</strong>';
+            } else {
+                echo '<strong>' . e($value) . '</strong>';
+            }
+        } else {
+            echo '<span class="text-muted">Not Available</span>';
+        }
+
+        echo '</td>';
+        echo '</tr>';
+    }
+
+    echo '</tbody>';
+    echo '</table>';
+    echo '</div>';
+}
+
+
 function renderCustomSections($json): void {
     $sections = json_decode((string) $json, true);
     if (!is_array($sections)) return;
@@ -545,17 +618,83 @@ include 'includes/breaking-news.php';
     }
 
 
+    .vacancy-table-wrap{
+        position:relative;
+        overflow-x:auto;
+        -webkit-overflow-scrolling:touch;
+        border-radius:8px;
+        box-shadow:0 4px 14px rgba(0,0,0,.08);
+    }
+
+    .vacancy-public-table{
+        margin-bottom:0;
+        background:#fff;
+    }
+
     .vacancy-public-table th{
-        background:#fff3cd;
-        color:#212529;
+        background:linear-gradient(135deg,#a0003d,#7a002f) !important;
+        color:#fff !important;
         font-weight:700;
+        text-align:center;
+        vertical-align:middle;
+    }
+
+    .vacancy-public-table tbody tr:nth-child(even) td{
+        background:#fff8fb;
+    }
+
+    .vacancy-public-table tbody tr:hover td{
+        background:#fff0f6;
     }
 
     .vacancy-public-table td,
     .vacancy-public-table th{
         min-width:90px;
         padding:10px;
-        border:2px solid #343a40 !important;
+        border:1px solid #6c757d !important;
+    }
+
+    .vacancy-scroll-note{
+        display:none;
+        margin:0 0 8px;
+        padding:7px 10px;
+        border-radius:6px;
+        background:#fff3cd;
+        color:#664d03;
+        font-size:13px;
+        font-weight:700;
+        text-align:center;
+    }
+
+    @media (max-width: 767.98px){
+        .vacancy-scroll-note{
+            display:block;
+        }
+
+        .vacancy-public-table th:first-child,
+        .vacancy-public-table td:first-child{
+            position:sticky;
+            left:0;
+            z-index:2;
+            box-shadow:3px 0 6px rgba(0,0,0,.08);
+        }
+
+        .vacancy-public-table th:first-child{
+            z-index:3;
+            background:linear-gradient(135deg,#a0003d,#7a002f) !important;
+        }
+
+        .vacancy-public-table tbody tr:nth-child(odd) td:first-child{
+            background:#fff !important;
+        }
+
+        .vacancy-public-table tbody tr:nth-child(even) td:first-child{
+            background:#fff8fb !important;
+        }
+
+        .vacancy-public-table tbody tr:hover td:first-child{
+            background:#fff0f6 !important;
+        }
     }
 
     .important-links-table td{
@@ -574,6 +713,135 @@ include 'includes/breaking-news.php';
 
     .important-links-table .btn{
         margin:3px;
+        min-width:170px;
+        font-weight:700;
+        border-radius:8px;
+        padding:8px 14px;
+        box-shadow:0 3px 8px rgba(0,0,0,.12);
+    }
+
+
+    .job-share-row{
+        display:flex;
+        justify-content:flex-end;
+        margin:12px 0 10px;
+    }
+
+    .whatsapp-share-btn{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        padding:9px 14px;
+        border-radius:999px;
+        background:#25D366;
+        color:#fff !important;
+        text-decoration:none;
+        font-size:14px;
+        font-weight:800;
+        box-shadow:0 4px 12px rgba(37,211,102,.28);
+        transition:transform .18s ease, box-shadow .18s ease;
+    }
+
+    .whatsapp-share-btn:hover{
+        transform:translateY(-1px);
+        box-shadow:0 6px 16px rgba(37,211,102,.34);
+    }
+
+    .last-date-highlight{
+        background:#fff1f2 !important;
+        color:#b42318 !important;
+        border:1px solid #f4b4b8;
+        border-radius:6px;
+        padding:2px 7px;
+        display:inline-block;
+    }
+
+
+    .important-dates-table td{
+        padding:10px 12px;
+        vertical-align:middle;
+        border-color:#e1b8c8 !important;
+    }
+
+    .important-dates-table tr:nth-child(even) td{
+        background:#fff8fb;
+    }
+
+    .important-date-label{
+        width:48%;
+        color:#2f3340;
+        font-weight:700;
+    }
+
+    .important-date-value{
+        color:#111;
+    }
+
+    @media (max-width: 575.98px){
+        .important-dates-table,
+        .important-dates-table tbody,
+        .important-dates-table tr,
+        .important-dates-table td{
+            display:block;
+            width:100%;
+        }
+
+        .important-dates-table tr{
+            border-bottom:1px solid #e1b8c8;
+        }
+
+        .important-dates-table td{
+            border:0 !important;
+        }
+
+        .important-date-label{
+            padding-bottom:2px;
+            color:#7a002f;
+        }
+
+        .important-date-value{
+            padding-top:2px;
+        }
+    }
+
+    .mobile-sticky-actions{
+        display:none;
+    }
+
+    @media (max-width: 767.98px){
+
+        .important-links-table .btn{
+            width:100%;
+            min-width:0;
+        }
+
+        .mobile-sticky-actions{
+            position:fixed;
+            left:0;
+            right:0;
+            bottom:0;
+            z-index:9998;
+            display:flex;
+            gap:8px;
+            padding:9px 10px;
+            background:rgba(255,255,255,.97);
+            border-top:1px solid #ddd;
+            box-shadow:0 -4px 14px rgba(0,0,0,.12);
+        }
+
+        .mobile-sticky-actions a{
+            flex:1;
+            text-align:center;
+            text-decoration:none;
+            border-radius:8px;
+            padding:10px 8px;
+            font-weight:800;
+            font-size:14px;
+        }
+
+        body{
+            padding-bottom:70px;
+        }
     }
 
     @media (max-width: 576px){
@@ -591,8 +859,15 @@ include 'includes/breaking-news.php';
 <div class="col-lg-8">
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;">
 
-<div style="background:#a0003d;color:#fff;padding:11px 14px;text-align:center;font-size:21px;line-height:1.35;font-weight:700;">
-    <?php echo e($job['title']); ?>
+<div style="background:#a0003d;color:#fff;padding:11px 14px;text-align:center;">
+    <div style="font-size:21px;line-height:1.35;font-weight:700;">
+        <?php echo e($job['title']); ?>
+    </div>
+    <?php if (hasValue($job['department'])) { ?>
+    <div style="margin-top:6px;font-size:14px;font-weight:600;color:#ffe082;letter-spacing:.3px;">
+        <?php echo e($job['department']); ?>
+    </div>
+    <?php } ?>
 </div>
 
 <div style="padding:20px;">
@@ -605,14 +880,66 @@ include 'includes/breaking-news.php';
 <?php } ?>
 
 <?php
+$whatsappShareText = trim((string)($job['title'] ?? 'Government Job Update'))
+    . "\n\nCheck complete details and apply here:\n"
+    . $canonicalJobUrl;
+$whatsappShareUrl = 'https://wa.me/?text=' . rawurlencode($whatsappShareText);
+?>
+<div class="job-share-row">
+    <a class="whatsapp-share-btn"
+       href="<?php echo e($whatsappShareUrl); ?>"
+       target="_blank"
+       rel="noopener noreferrer"
+       aria-label="Share this job on WhatsApp">
+        <span aria-hidden="true">🟢</span>
+        Share on WhatsApp
+    </a>
+</div>
+
+<?php
 if (hasValue($job['short_info'])) {
-    sectionBox('Short Information', $job['short_info']);
+    sectionBox('ℹ️ Short Information', $job['short_info']);
 } elseif (hasValue($job['short_description'])) {
-    sectionBox('Short Information', $job['short_description']);
+    sectionBox('ℹ️ Short Information', $job['short_description']);
 }
 ?>
 
-<div class="job-section-title"><?php echo e(trim((string)($job['vacancy_heading'] ?? '')) ?: 'Vacancy Details'); ?></div>
+<div class="job-section-title"><?php echo e(trim((string)($job['age_eligibility_heading'] ?? '')) ?: '🎓 Age Limit & Eligibility'); ?></div>
+<div class="job-section-body">
+    <?php formatBulletText($job['age_limit']); ?>
+
+    <?php if (hasValue($job['qualification'])) { ?>
+    <ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
+        <li>Qualification : <strong><?php echo e($job['qualification']); ?></strong></li>
+    </ul>
+    <?php } ?>
+</div>
+
+<?php sectionBox(trim((string)($job['application_fee_heading'] ?? '')) ?: '💰 Application Fee', $job['application_fee']); ?>
+
+<?php
+$importantDatesContent = trim((string)($job['important_dates_content'] ?? ''));
+if ($importantDatesContent !== '') {
+?>
+<div class="job-section-title">
+    <?php echo e(trim((string)($job['important_dates_heading'] ?? '')) ?: '📅 Important Dates'); ?>
+</div>
+<div class="job-section-body">
+    <?php renderImportantDatesTable($importantDatesContent); ?>
+</div>
+<?php
+} else {
+?>
+<div class="job-section-title">Important Dates</div><div class="job-section-body"><ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
+<?php if (hasValue($job['start_date'])) { ?><li>Application Begin : <strong><?php echo e($job['start_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['last_date'])) { ?><li>Last Date for Apply Online : <strong class="last-date-highlight"><?php echo e($job['last_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['exam_date'])) { ?><li>Exam Date : <strong><?php echo e($job['exam_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['admit_card_date'])) { ?><li>Admit Card Available : <strong><?php echo e($job['admit_card_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['result_date'])) { ?><li>Result Available : <strong><?php echo e($job['result_date']); ?></strong></li><?php } ?>
+<?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
+</ul></div>
+<?php } ?>
+<div class="job-section-title"><?php echo e(trim((string)($job['vacancy_heading'] ?? '')) ?: '📊 Vacancy Details'); ?></div>
 <div class="job-section-body">
 
 <?php if (hasDisplayValue($job['vacancies']) || hasValue($job['location']) || hasValue($job['salary'])) { ?>
@@ -645,7 +972,8 @@ $isVacancyV2 = is_array($vacancyV2) && (int) ($vacancyV2['version'] ?? 0) === 2;
 
 if ($isVacancyV2 && !empty($vacancyV2['rows']) && is_array($vacancyV2['rows'])) {
 ?>
-<div class="table-responsive mt-3">
+<div class="vacancy-scroll-note">Swipe left or right to view the complete vacancy table.</div>
+<div class="table-responsive vacancy-table-wrap mt-3">
 <table class="table table-bordered vacancy-public-table mb-0">
 <?php
 if (!empty($vacancyV2['columnWidths']) && is_array($vacancyV2['columnWidths'])) {
@@ -766,8 +1094,9 @@ if ($bodyStarted) echo '</tbody>';
 
     if (count($vacancies) > 0) {
 ?>
-<div class="table-responsive mt-3">
-<table class="table table-bordered table-striped mb-0">
+<div class="vacancy-scroll-note">Swipe left or right to view the complete vacancy table.</div>
+<div class="table-responsive vacancy-table-wrap mt-3">
+<table class="table table-bordered vacancy-public-table mb-0">
 <thead class="table-warning"><tr>
 <?php foreach ($visibleFields as $label) { ?><th><?php echo e($label); ?></th><?php } ?>
 </tr></thead>
@@ -793,42 +1122,14 @@ if (in_array($field, $legacyNumericFields, true) && !hasDisplayValue($value)) {
 </div>
 
 <?php
-$importantDatesContent = trim((string)($job['important_dates_content'] ?? ''));
-if ($importantDatesContent !== '') {
-    sectionBox(trim((string)($job['important_dates_heading'] ?? '')) ?: 'Important Dates', $importantDatesContent);
-} else {
-?>
-<div class="job-section-title">Important Dates</div><div class="job-section-body"><ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
-<?php if (hasValue($job['start_date'])) { ?><li>Application Begin : <strong><?php echo e($job['start_date']); ?></strong></li><?php } ?>
-<?php if (hasValue($job['last_date'])) { ?><li>Last Date for Apply Online : <strong><?php echo e($job['last_date']); ?></strong></li><?php } ?>
-<?php if (hasValue($job['exam_date'])) { ?><li>Exam Date : <strong><?php echo e($job['exam_date']); ?></strong></li><?php } ?>
-<?php if (hasValue($job['admit_card_date'])) { ?><li>Admit Card Available : <strong><?php echo e($job['admit_card_date']); ?></strong></li><?php } ?>
-<?php if (hasValue($job['result_date'])) { ?><li>Result Available : <strong><?php echo e($job['result_date']); ?></strong></li><?php } ?>
-<?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
-</ul></div>
-<?php } ?>
-<?php sectionBox(trim((string)($job['application_fee_heading'] ?? '')) ?: 'Application Fee', $job['application_fee']); ?>
-
-<div class="job-section-title"><?php echo e(trim((string)($job['age_eligibility_heading'] ?? '')) ?: 'Age Limit & Eligibility'); ?></div>
-<div class="job-section-body">
-    <?php formatBulletText($job['age_limit']); ?>
-
-    <?php if (hasValue($job['qualification'])) { ?>
-    <ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
-        <li>Qualification : <strong><?php echo e($job['qualification']); ?></strong></li>
-    </ul>
-    <?php } ?>
-</div>
-
-<?php
-sectionBox('Selection Process', $job['selection_process']);
-sectionBox(trim((string)($job['how_to_apply_heading'] ?? '')) ?: 'How to Fill Form', $job['how_to_apply']);
+sectionBox(trim((string)($job['how_to_apply_heading'] ?? '')) ?: '📝 How to Fill Form', $job['how_to_apply']);
+sectionBox('⚠️ Important Instructions', $job['important_instructions']);
+sectionBox('✅ Selection Process', $job['selection_process']);
 renderCustomSections($job['custom_sections'] ?? '');
-sectionBox('Important Instructions', $job['important_instructions']);
-sectionBox('Job Description', $job['description']);
+sectionBox('📄 Job Description', $job['description']);
 ?>
 
-<div class="job-section-title">Important Links</div>
+<div class="job-section-title">🔗 Important Links</div>
 <div class="job-section-body">
 <div class="table-responsive">
 <table class="table table-bordered important-links-table mb-0">
@@ -1163,6 +1464,24 @@ foreach ($linkOrder as $linkType) {
 </div>
 </div>
 </div>
+
+<?php
+$mobileApplyUrl = trim((string)($job['apply_link'] ?? ''));
+$mobileNotificationUrl = trim((string)($job['notification_link'] ?? ''));
+if ($mobileNotificationUrl === '' && !empty($job['notification_pdf'])) {
+    $mobileNotificationUrl = rtrim(SITE_URL, '/') . '/uploads/pdf/' . rawurlencode($job['notification_pdf']);
+}
+?>
+<?php if ($mobileApplyUrl !== '' || $mobileNotificationUrl !== '') { ?>
+<div class="mobile-sticky-actions">
+    <?php if ($mobileApplyUrl !== '') { ?>
+    <a href="<?php echo e($mobileApplyUrl); ?>" target="_blank" rel="noopener noreferrer" style="background:#198754;color:#fff;">Apply Online</a>
+    <?php } ?>
+    <?php if ($mobileNotificationUrl !== '') { ?>
+    <a href="<?php echo e($mobileNotificationUrl); ?>" target="_blank" rel="noopener noreferrer" style="background:#dc3545;color:#fff;">Notification</a>
+    <?php } ?>
+</div>
+<?php } ?>
 
 </div>
 </div>

@@ -1,111 +1,12 @@
-<footer class="bg-dark text-white pt-5 pb-3 mt-5">
-
-    <div class="container">
-
-        <div class="row">
-
-            <div class="col-md-4">
-                <h4>NaukriNotice</h4>
-                <p>
-                    India's trusted portal for Government Jobs,
-                    Results, Admit Cards, Answer Keys and Exam Updates.
-                </p>
-            </div>
-
-            <div class="col-md-2">
-                <h5>Quick Links</h5>
-
-                <ul class="list-unstyled">
-                    <li><a href="index.php" class="text-white text-decoration-none">Home</a></li>
-                    <li><a href="jobs.php" class="text-white text-decoration-none">Latest Jobs</a></li>
-                    <li><a href="results.php" class="text-white text-decoration-none">Results</a></li>
-                    <li><a href="admit-card.php" class="text-white text-decoration-none">Admit Card</a></li>
-                    <li><a href="contact.php" class="text-white text-decoration-none">Contact Us</a></li>
-                </ul>
-                
-            </div>
-
-            <div class="col-md-3">
-                <h5>Categories</h5>
-
-                <ul class="list-unstyled">
-                    <li>SSC Jobs</li>
-                    <li>Railway Jobs</li>
-                    <li>Bank Jobs</li>
-                    <li>UPSC Jobs</li>
-                </ul>
-            </div>
-
-            <div class="col-md-3">
-                <h5>Contact</h5>
-
-                <p>Email:<br>support@naukrinotice.com</p>
-
-                <p>Phone:<br>+91 9876543210</p>
-            </div>
-
-        </div>
-
-        <hr>
-        <div class="text-center my-3">
-    <strong>Total Visitors:</strong> <?php echo $totalVisitors ?? 0; ?> |
-    <strong>Today:</strong> <?php echo $todayVisitors ?? 0; ?>
-</div>
-
-        <div class="text-center">
-
-            © <?php echo date("Y"); ?>
-
-            NaukriNotice.com
-
-            All Rights Reserved.
-
-        </div>
-
-    </div>
-
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    document.querySelectorAll(".box-link").forEach(function(link){
-
-        let id = link.getAttribute("data-link-id");
-
-        if(sessionStorage.getItem("clicked_" + id)){
-            link.classList.add("clicked-link");
-        }
-
-        link.addEventListener("click", function(){
-            sessionStorage.setItem("clicked_" + id, "yes");
-            link.classList.add("clicked-link");
-        });
-
-    });
-
-});
-</script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    document.querySelectorAll(".box-link").forEach(function(link){
-
-        let id = link.getAttribute("data-link-id");
-
-        if(sessionStorage.getItem("clicked_" + id)){
-            link.classList.add("clicked-link");
-        }
-
-        link.addEventListener("click", function(){
-            sessionStorage.setItem("clicked_" + id, "yes");
-            link.classList.add("clicked-link");
-        });
-
-    });
-
-});
-</script>
-</body>
-</html>
+<?php
+if (!defined('SITE_URL')) require_once __DIR__ . '/config.php';
+$baseUrl=rtrim(SITE_URL,'/');
+?>
+<footer class="nn-footer"><div class="container"><div class="nn-footer-grid">
+<section><h3>NaukariNotice</h3><p>Government job updates, results, admit cards, answer keys, syllabi, admissions, scholarships, and schemes.</p><div class="nn-trust-list"><span>✓ Official links</span><span>✓ Regular updates</span><span>✓ Secure HTTPS</span><span>✓ Mobile friendly</span></div></section>
+<section><h4>Job Updates</h4><a href="<?php echo $baseUrl; ?>/jobs.php">Latest Jobs</a><a href="<?php echo $baseUrl; ?>/results.php">Results</a><a href="<?php echo $baseUrl; ?>/admit-card.php">Admit Card</a><a href="<?php echo $baseUrl; ?>/answer-keys.php">Answer Key</a><a href="<?php echo $baseUrl; ?>/syllabus.php">Syllabus</a></section>
+<section><h4>Trust & Policies</h4><a href="<?php echo $baseUrl; ?>/about-us.php">About Us</a><a href="<?php echo $baseUrl; ?>/privacy-policy.php">Privacy Policy</a><a href="<?php echo $baseUrl; ?>/disclaimer.php">Disclaimer</a><a href="<?php echo $baseUrl; ?>/editorial-policy.php">Editorial Policy</a><a href="<?php echo $baseUrl; ?>/why-trust-us.php">Why Trust Us</a></section>
+<section><h4>Legal & Contact</h4><a href="<?php echo $baseUrl; ?>/terms-and-conditions.php">Terms & Conditions</a><a href="<?php echo $baseUrl; ?>/dmca-policy.php">DMCA Policy</a><a href="<?php echo $baseUrl; ?>/contact-us.php">Contact Us</a><p class="nn-independent">NaukariNotice is not a government website.</p></section>
+</div><div class="nn-footer-bottom"><span>© <?php echo date('Y'); ?> NaukariNotice.in</span><span>Verify every application from the official notification.</span></div></div></footer>
+<style>.nn-footer{margin-top:40px;padding:48px 0 20px;background:#131821;color:#d9dee7}.nn-footer-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:34px}.nn-footer h3,.nn-footer h4{color:#fff;font-weight:800}.nn-footer a{display:block;color:#d9dee7;text-decoration:none;margin:8px 0}.nn-footer a:hover{color:#ffd166}.nn-trust-list{display:flex;flex-wrap:wrap;gap:8px}.nn-trust-list span{font-size:12px;padding:6px 9px;border-radius:999px;background:#242b37}.nn-independent{margin-top:16px;padding:10px;border-left:3px solid #ffd166;background:#1d2430}.nn-footer-bottom{display:flex;justify-content:space-between;border-top:1px solid #303744;margin-top:32px;padding-top:18px;font-size:13px;color:#9fa8b6}@media(max-width:900px){.nn-footer-grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.nn-footer-grid{grid-template-columns:1fr}.nn-footer-bottom{flex-direction:column;gap:10px}}</style>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></body></html>
