@@ -116,6 +116,9 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <!-- UI Typography and Spacing Polish -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/naukarinotice-ui-polish-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
+     crossorigin="anonymous"></script>
+
 </head>
 
 <body>
