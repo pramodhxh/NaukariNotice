@@ -1045,3 +1045,277 @@ small,
 .newsletter {
     background: linear-gradient(135deg, var(--primary-dark), var(--primary), #243b65);
 }
+
+/* === HOMEPAGE BOX UI UPGRADE START === */
+/* =========================================================
+   NaukriNotice Homepage Box UI Upgrade
+   Loaded after the existing homepage styles.
+   ========================================================= */
+
+.home-update-box {
+    overflow: hidden;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.home-update-box:hover {
+    transform: translateY(-3px);
+    border-color: rgba(127, 29, 29, 0.22) !important;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.13) !important;
+}
+
+.home-update-box-header {
+    padding: 11px 16px !important;
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em;
+}
+
+.home-update-box-body {
+    padding: 9px 15px 5px !important;
+}
+
+.home-update-list {
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+}
+
+.home-update-item {
+    position: relative;
+    margin: 0 !important;
+    padding: 10px 4px 10px 18px !important;
+    border-bottom: 1px dashed #dbe3ee;
+    line-height: 1.5 !important;
+}
+
+.home-update-item:last-child {
+    border-bottom: 0;
+}
+
+.home-update-item::before {
+    position: absolute;
+    top: 16px;
+    left: 3px;
+    width: 6px;
+    height: 6px;
+    content: "";
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+.home-update-item:hover::before {
+    transform: scale(1.25);
+    background: #b91c1c;
+}
+
+.home-update-link,
+.home-update-link.box-link,
+.home-update-box .box-link {
+    display: inline !important;
+    padding: 0 !important;
+    color: #174ea6 !important;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    overflow-wrap: anywhere;
+    transition:
+        color 0.2s ease,
+        text-shadow 0.2s ease;
+}
+
+.home-update-link:hover,
+.home-update-link.box-link:hover,
+.home-update-box .box-link:hover {
+    color: #b91c1c !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+    text-shadow: 0 1px 8px rgba(185, 28, 28, 0.08);
+}
+
+.home-update-box-footer {
+    padding: 12px 14px !important;
+    border-top: 1px solid #edf1f5;
+    background: linear-gradient(180deg, #ffffff, #f8fafc) !important;
+}
+
+.home-update-view-more {
+    min-width: 125px !important;
+    padding: 8px 15px !important;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px !important;
+    font-size: 13px !important;
+    line-height: 1.3;
+    font-weight: 750 !important;
+    box-shadow: 0 5px 12px rgba(127, 29, 29, 0.18);
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.home-update-view-more:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(127, 29, 29, 0.24);
+}
+
+/* Fallback for older homepage box markup */
+.home-boxes .box-link,
+.home-boxes a.box-link,
+.home-updates-grid .box-link {
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    font-weight: 600 !important;
+}
+
+@media (max-width: 767px) {
+    .home-update-box {
+        border-radius: 12px !important;
+    }
+
+    .home-update-box-header {
+        padding: 10px 14px !important;
+        font-size: 17px !important;
+    }
+
+    .home-update-box-body {
+        padding: 7px 12px 4px !important;
+    }
+
+    .home-update-item {
+        padding: 10px 2px 10px 17px !important;
+    }
+
+    .home-update-link,
+    .home-update-link.box-link,
+    .home-update-box .box-link,
+    .home-boxes .box-link,
+    .home-boxes a.box-link,
+    .home-updates-grid .box-link {
+        font-size: 15.5px !important;
+        line-height: 1.52 !important;
+    }
+
+    .home-update-view-more {
+        min-width: 120px !important;
+        padding: 8px 14px !important;
+        font-size: 13px !important;
+    }
+}
+/* === HOMEPAGE BOX UI UPGRADE END === */
+
+/* === SHOW MORE LISTING FONT UPGRADE START === */
+/* =========================================================
+   NaukriNotice Show More / Listing Page Typography Upgrade
+   Applies to public listing pages without changing admin UI.
+   ========================================================= */
+
+/* Direct links to job and universal CMS detail pages */
+.site-shell a[href*="job-details.php"],
+.site-shell a[href*="/job/"],
+.site-shell a[href*="content-details.php"] {
+    font-size: 15.5px !important;
+    line-height: 1.55 !important;
+    font-weight: 600 !important;
+}
+
+/* Common Bootstrap and custom listing structures */
+.site-shell .list-group-item a,
+.site-shell .card-body li a,
+.site-shell .card-body td a,
+.site-shell .table td a,
+.site-shell .table-responsive td a,
+.site-shell .listing-item a,
+.site-shell .result-item a,
+.site-shell .admit-card-item a,
+.site-shell .answer-key-item a,
+.site-shell .syllabus-item a,
+.site-shell .admission-item a,
+.site-shell .scholarship-item a,
+.site-shell .scheme-item a,
+.site-shell .important-link-item a {
+    font-size: 15.5px !important;
+    line-height: 1.55 !important;
+    font-weight: 600 !important;
+    overflow-wrap: anywhere;
+}
+
+/* Improve spacing in list-style pages */
+.site-shell .list-group-item {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+.site-shell .card-body li,
+.site-shell .listing-item,
+.site-shell .result-item,
+.site-shell .admit-card-item,
+.site-shell .answer-key-item,
+.site-shell .syllabus-item,
+.site-shell .admission-item,
+.site-shell .scholarship-item,
+.site-shell .scheme-item,
+.site-shell .important-link-item {
+    line-height: 1.55 !important;
+}
+
+/* Links used by older listing templates */
+.site-shell section ul li > a:not(.btn):not(.nav-link):not(.dropdown-item),
+.site-shell section table td > a:not(.btn) {
+    font-size: 15.5px !important;
+    line-height: 1.55 !important;
+    font-weight: 600 !important;
+    overflow-wrap: anywhere;
+}
+
+/* Preserve button sizing */
+.site-shell a.btn,
+.site-shell .pagination a,
+.site-shell .page-link {
+    font-size: inherit;
+}
+
+/* Consistent link interaction */
+.site-shell .list-group-item a:hover,
+.site-shell .card-body li a:hover,
+.site-shell section ul li > a:not(.btn):not(.nav-link):not(.dropdown-item):hover,
+.site-shell section table td > a:not(.btn):hover {
+    color: #b91c1c !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 767px) {
+    .site-shell a[href*="job-details.php"],
+    .site-shell a[href*="/job/"],
+    .site-shell a[href*="content-details.php"],
+    .site-shell .list-group-item a,
+    .site-shell .card-body li a,
+    .site-shell .card-body td a,
+    .site-shell .table td a,
+    .site-shell .table-responsive td a,
+    .site-shell section ul li > a:not(.btn):not(.nav-link):not(.dropdown-item),
+    .site-shell section table td > a:not(.btn) {
+        font-size: 16px !important;
+        line-height: 1.58 !important;
+    }
+
+    .site-shell .list-group-item {
+        padding-top: 13px !important;
+        padding-bottom: 13px !important;
+    }
+}
+/* === SHOW MORE LISTING FONT UPGRADE END === */
