@@ -27,9 +27,125 @@ include 'includes/header.php';
 .mc-details-wrap{padding:30px 0;background:#f5f5f5}.mc-card{background:#fff;border:1px solid #ddd;border-radius:5px;overflow:hidden}
 .mc-title{background:#a0003d;color:#fff;padding:15px 20px;text-align:center}.mc-body{padding:20px}
 .mc-section{margin-bottom:20px;border:1px solid #e0e0e0;border-radius:4px;overflow:hidden}.mc-section h3{margin:0;background:#f2a100;color:#111;padding:10px 14px;font-size:19px}
-.mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}.mc-buttons{display:flex;flex-wrap:wrap;gap:10px}
-.mc-buttons a{display:inline-block;padding:10px 15px;background:#a0003d;color:#fff;text-decoration:none;border-radius:4px;font-weight:700}
+.mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}
 .mc-preview{background:#fff3cd;color:#664d03;padding:10px 15px;text-align:center;font-weight:700}.mc-featured{max-width:100%;height:auto;display:block;margin:0 auto 20px}
+
+/* Premium Important Links */
+.mc-links-section{
+    border:1px solid #e5e7eb;
+    border-radius:16px;
+    overflow:hidden;
+    background:#fff;
+    box-shadow:0 10px 28px rgba(15,23,42,.08);
+}
+.mc-links-heading{
+    margin:0;
+    padding:15px 18px;
+    display:flex;
+    align-items:center;
+    gap:11px;
+    color:#111827;
+    font-size:20px;
+    font-weight:800;
+    background:linear-gradient(135deg,#ffb11b 0%,#f59e0b 55%,#ffd166 100%);
+    border-bottom:1px solid rgba(17,24,39,.1);
+}
+.mc-links-heading-icon{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    color:#fbbf24;
+    background:#111827;
+    box-shadow:0 5px 14px rgba(17,24,39,.22);
+}
+.mc-links-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:14px;
+    padding:18px;
+    background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
+}
+.mc-link-card{
+    --btn-start:#be123c;
+    --btn-end:#9f1239;
+    min-height:72px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px 14px;
+    color:#fff !important;
+    text-decoration:none !important;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.25);
+    background:linear-gradient(135deg,var(--btn-start),var(--btn-end));
+    box-shadow:0 7px 16px rgba(15,23,42,.18);
+    position:relative;
+    overflow:hidden;
+    transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;
+}
+.mc-link-card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.18) 45%,transparent 72%);
+    transform:translateX(-120%);
+    transition:transform .55s ease;
+}
+.mc-link-card:hover{
+    transform:translateY(-4px);
+    box-shadow:0 13px 24px rgba(15,23,42,.24);
+    filter:saturate(1.08);
+}
+.mc-link-card:hover::before{transform:translateX(120%)}
+.mc-link-icon{
+    width:46px;
+    height:46px;
+    flex:0 0 46px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--btn-start);
+    background:rgba(255,255,255,.96);
+    font-size:21px;
+    box-shadow:0 4px 10px rgba(15,23,42,.13);
+    position:relative;
+    z-index:1;
+}
+.mc-link-text{
+    flex:1;
+    min-width:0;
+    font-size:14px;
+    line-height:1.35;
+    font-weight:800;
+    position:relative;
+    z-index:1;
+}
+.mc-link-arrow{
+    font-size:18px;
+    opacity:.92;
+    position:relative;
+    z-index:1;
+    transition:transform .22s ease;
+}
+.mc-link-card:hover .mc-link-arrow{transform:translateX(4px)}
+
+.mc-link-primary{--btn-start:#d4145a;--btn-end:#a60046}
+.mc-link-apply{--btn-start:#12b76a;--btn-end:#039855}
+.mc-link-notification{--btn-start:#3b82f6;--btn-end:#1d4ed8}
+.mc-link-official{--btn-start:#8b5cf6;--btn-end:#6d28d9}
+.mc-link-custom{--btn-start:#ff922b;--btn-end:#f76707}
+.mc-link-server2{--btn-start:#06b6d4;--btn-end:#0e7490}
+.mc-link-server3{--btn-start:#6366f1;--btn-end:#4338ca}
+
+@media(max-width:767px){
+    .mc-links-grid{grid-template-columns:1fr;padding:14px}
+    .mc-link-card{min-height:66px}
+    .mc-links-heading{font-size:18px}
+}
 </style>
 <section class="mc-details-wrap"><div class="container"><div class="mc-card">
 <?php if($preview&&($content['publication_status']??'')!=='published'):?><div class="mc-preview">Draft preview — not publicly published.</div><?php endif;?>
@@ -62,16 +178,110 @@ if($vacancyJson!==''){$vd=json_decode($vacancyJson,true);if(is_array($vd)&&is_ar
 $isResult=($content['content_type']??'')==='result';
 $hasButtons=!empty($content['download_link'])||!empty($content['result_link_2'])||!empty($content['result_link_3'])||!empty($content['apply_link'])||!empty($content['notification_link'])||!empty($content['notification_pdf'])||!empty($content['official_website'])||!empty($links);
 ?>
-<?php if($hasButtons):?><div class="mc-section"><h3>Important Links</h3><div class="mc-section-content"><div class="mc-buttons">
-<?php if(!empty($content['download_link'])):?><a href="<?php echo htmlspecialchars($content['download_link']);?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($isResult?'Result Server 1':($content['download_button_text']?:'Download Admit Card'));?></a><?php endif;?>
-<?php if($isResult&&!empty($content['result_link_2'])):?><a href="<?php echo htmlspecialchars($content['result_link_2']);?>" target="_blank" rel="noopener">Result Server 2</a><?php endif;?>
-<?php if($isResult&&!empty($content['result_link_3'])):?><a href="<?php echo htmlspecialchars($content['result_link_3']);?>" target="_blank" rel="noopener">Result Server 3</a><?php endif;?>
-<?php if(!empty($content['apply_link'])):?><a href="<?php echo htmlspecialchars($content['apply_link']);?>" target="_blank" rel="noopener">Apply Online</a><?php endif;?>
-<?php if(!empty($content['notification_link'])):?><a href="<?php echo htmlspecialchars($content['notification_link']);?>" target="_blank" rel="noopener">Download Notification</a><?php endif;?>
-<?php if(!empty($content['notification_pdf'])):?><a href="uploads/pdf/<?php echo rawurlencode($content['notification_pdf']);?>" target="_blank">Notification PDF</a><?php endif;?>
-<?php if(!empty($content['official_website'])):?><a href="<?php echo htmlspecialchars($content['official_website']);?>" target="_blank" rel="noopener">Official Website</a><?php endif;?>
-<?php foreach($links as $link):?><a href="<?php echo htmlspecialchars($link['link_url']);?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($link['link_text']?:$link['link_title']);?></a><?php endforeach;?>
-</div></div></div><?php endif;?>
+<?php if($hasButtons):?>
+<div class="mc-links-section">
+    <h3 class="mc-links-heading">
+        <span class="mc-links-heading-icon"><i class="bi bi-link-45deg"></i></span>
+        Important Links
+    </h3>
+
+    <div class="mc-links-grid">
+
+        <?php if(!empty($content['download_link'])):?>
+            <a class="mc-link-card mc-link-primary"
+               href="<?php echo htmlspecialchars($content['download_link']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-eye-fill"></i></span>
+                <span class="mc-link-text">
+                    <?php echo htmlspecialchars($isResult?'Result Server 1':($content['download_button_text']?:'View Details'));?>
+                </span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if($isResult&&!empty($content['result_link_2'])):?>
+            <a class="mc-link-card mc-link-server2"
+               href="<?php echo htmlspecialchars($content['result_link_2']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-cloud-arrow-down-fill"></i></span>
+                <span class="mc-link-text">Result Server 2</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if($isResult&&!empty($content['result_link_3'])):?>
+            <a class="mc-link-card mc-link-server3"
+               href="<?php echo htmlspecialchars($content['result_link_3']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-cloud-arrow-down-fill"></i></span>
+                <span class="mc-link-text">Result Server 3</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if(!empty($content['apply_link'])):?>
+            <a class="mc-link-card mc-link-apply"
+               href="<?php echo htmlspecialchars($content['apply_link']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-pencil-square"></i></span>
+                <span class="mc-link-text">Apply Online</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if(!empty($content['notification_link'])):?>
+            <a class="mc-link-card mc-link-notification"
+               href="<?php echo htmlspecialchars($content['notification_link']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-file-earmark-arrow-down-fill"></i></span>
+                <span class="mc-link-text">Download Notification</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if(!empty($content['notification_pdf'])):?>
+            <a class="mc-link-card mc-link-notification"
+               href="uploads/pdf/<?php echo rawurlencode($content['notification_pdf']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+                <span class="mc-link-text">Notification PDF</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php if(!empty($content['official_website'])):?>
+            <a class="mc-link-card mc-link-official"
+               href="<?php echo htmlspecialchars($content['official_website']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-globe2"></i></span>
+                <span class="mc-link-text">Official Website</span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endif;?>
+
+        <?php foreach($links as $link):?>
+            <a class="mc-link-card mc-link-custom"
+               href="<?php echo htmlspecialchars($link['link_url']);?>"
+               target="_blank"
+               rel="noopener">
+                <span class="mc-link-icon"><i class="bi bi-box-arrow-up-right"></i></span>
+                <span class="mc-link-text">
+                    <?php echo htmlspecialchars($link['link_text']?:$link['link_title']);?>
+                </span>
+                <span class="mc-link-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        <?php endforeach;?>
+
+    </div>
+</div>
+<?php endif;?>
 </div></div></div></section>
 
 <script>
