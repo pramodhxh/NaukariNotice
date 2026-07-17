@@ -94,10 +94,27 @@ function homeBoxQuery(string $table): string
                 SELECT *
                 FROM (
                     SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'admit_cards'
+                       AND ho.source_type = 'cms'
+                       AND ho.source_id = mc.id
+                    WHERE mc.content_type = 'admit_card'
+                      AND mc.publication_status = 'published'
+
+                    UNION ALL
+
+                    SELECT
                         a.id,
-                        a.title,
+                        CONVERT(a.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
                         NULL AS slug,
-                        'manual' AS source_type,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         a.created_at AS sort_date
                     FROM admit_cards a
@@ -105,14 +122,23 @@ function homeBoxQuery(string $table): string
                         ON ho.module_key = 'admit_cards'
                        AND ho.source_type = 'manual'
                        AND ho.source_id = a.id
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM manual_contents mc
+                        WHERE mc.content_type = 'admit_card'
+                          AND mc.legacy_id = a.id
+                    )
 
                     UNION ALL
 
                     SELECT
                         j.id,
-                        COALESCE(NULLIF(j.admit_card_title, ''), j.title) AS title,
-                        j.slug,
-                        'job' AS source_type,
+                        CONVERT(
+                            COALESCE(NULLIF(j.admit_card_title, ''), j.title)
+                            USING utf8mb4
+                        ) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(j.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         COALESCE(j.admit_card_updated_at, j.updated_at) AS sort_date
                     FROM jobs j
@@ -186,10 +212,27 @@ function homeBoxQuery(string $table): string
                 SELECT *
                 FROM (
                     SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'answer_keys'
+                       AND ho.source_type = 'cms'
+                       AND ho.source_id = mc.id
+                    WHERE mc.content_type = 'answer_key'
+                      AND mc.publication_status = 'published'
+
+                    UNION ALL
+
+                    SELECT
                         a.id,
-                        a.title,
+                        CONVERT(a.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
                         NULL AS slug,
-                        'manual' AS source_type,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         a.created_at AS sort_date
                     FROM answer_keys a
@@ -202,9 +245,10 @@ function homeBoxQuery(string $table): string
 
                     SELECT
                         j.id,
-                        COALESCE(NULLIF(j.answer_key_title, ''), j.title) AS title,
-                        j.slug,
-                        'job' AS source_type,
+                        CONVERT(COALESCE(NULLIF(j.answer_key_title, ''), j.title) USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(j.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         COALESCE(j.answer_key_updated_at, j.updated_at) AS sort_date
                     FROM jobs j
@@ -231,10 +275,27 @@ function homeBoxQuery(string $table): string
                 SELECT *
                 FROM (
                     SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'syllabus'
+                       AND ho.source_type = 'cms'
+                       AND ho.source_id = mc.id
+                    WHERE mc.content_type = 'syllabus'
+                      AND mc.publication_status = 'published'
+
+                    UNION ALL
+
+                    SELECT
                         s.id,
-                        s.title,
+                        CONVERT(s.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
                         NULL AS slug,
-                        'manual' AS source_type,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         s.created_at AS sort_date
                     FROM syllabus s
@@ -247,9 +308,10 @@ function homeBoxQuery(string $table): string
 
                     SELECT
                         j.id,
-                        COALESCE(NULLIF(j.syllabus_title, ''), j.title) AS title,
-                        j.slug,
-                        'job' AS source_type,
+                        CONVERT(COALESCE(NULLIF(j.syllabus_title, ''), j.title) USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(j.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         COALESCE(j.syllabus_updated_at, j.updated_at) AS sort_date
                     FROM jobs j
@@ -271,12 +333,110 @@ function homeBoxQuery(string $table): string
                 LIMIT 10
             ";
 
+        case 'admissions':
+            return "
+                SELECT *
+                FROM (
+                    SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    WHERE mc.content_type = 'admission'
+                      AND mc.publication_status = 'published'
+                    UNION ALL
+                    SELECT
+                        a.id,
+                        CONVERT(a.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        NULL,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        a.id
+                    FROM admissions a
+                ) ordered_items
+                ORDER BY sort_date DESC, id DESC
+                LIMIT 10
+            ";
+
+        case 'scholarships':
+            return "
+                SELECT *
+                FROM (
+                    SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    WHERE mc.content_type = 'scholarship'
+                      AND mc.publication_status = 'published'
+                    UNION ALL
+                    SELECT
+                        s.id,
+                        CONVERT(s.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        NULL,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        s.id
+                    FROM scholarships s
+                ) ordered_items
+                ORDER BY sort_date DESC, id DESC
+                LIMIT 10
+            ";
+
+        case 'schemes':
+            return "
+                SELECT *
+                FROM (
+                    SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    WHERE mc.content_type = 'scheme'
+                      AND mc.publication_status = 'published'
+                    UNION ALL
+                    SELECT
+                        s.id,
+                        CONVERT(s.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        NULL,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        s.id
+                    FROM schemes s
+                ) ordered_items
+                ORDER BY sort_date DESC, id DESC
+                LIMIT 10
+            ";
+
         case 'important_links':
             return "
-                SELECT title, link_url
-                FROM important_links
-                WHERE status = 1
-                ORDER BY id DESC
+                SELECT *
+                FROM (
+                    SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4) COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type,
+                        NULL AS link_url,
+                        COALESCE(mc.updated_at, mc.published_at, mc.created_at) AS sort_date
+                    FROM manual_contents mc
+                    WHERE mc.content_type = 'important_link'
+                      AND mc.publication_status = 'published'
+                    UNION ALL
+                    SELECT
+                        il.id,
+                        CONVERT(il.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        NULL,
+                        CONVERT('manual' USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        CONVERT(il.link_url USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+                        il.id
+                    FROM important_links il
+                    WHERE il.status = 1
+                ) ordered_items
+                ORDER BY sort_date DESC, id DESC
                 LIMIT 10
             ";
 
@@ -304,8 +464,12 @@ function homeBoxItemUrl(array $section, array $row): array
             break;
 
         case 'important_links':
-            $url = (string) ($row['link_url'] ?? '');
-            $target = ' target="_blank" rel="noopener noreferrer"';
+            if (($row['source_type'] ?? '') === 'cms') {
+                $url = 'content-details.php?id=' . (int) $row['id'];
+            } else {
+                $url = (string) ($row['link_url'] ?? '');
+                $target = ' target="_blank" rel="noopener noreferrer"';
+            }
             break;
 
         case 'results':
@@ -313,33 +477,51 @@ function homeBoxItemUrl(array $section, array $row): array
             break;
 
         case 'admit_cards':
-            $url = (($row['source_type'] ?? '') === 'job')
-                ? jobPublicUrl($row, 'admit_card')
-                : 'admit-card.php';
+            if (($row['source_type'] ?? '') === 'job') {
+                $url = jobPublicUrl($row, 'admit_card');
+            } elseif (($row['source_type'] ?? '') === 'cms') {
+                $url = 'content-details.php?id=' . (int) $row['id'];
+            } else {
+                $url = 'admit-card.php';
+            }
             break;
 
         case 'answer_keys':
-            $url = (($row['source_type'] ?? '') === 'job')
-                ? jobPublicUrl($row, 'answer_key')
-                : 'answer-keys.php';
+            if (($row['source_type'] ?? '') === 'job') {
+                $url = jobPublicUrl($row, 'answer_key');
+            } elseif (($row['source_type'] ?? '') === 'cms') {
+                $url = 'content-details.php?id=' . (int) $row['id'];
+            } else {
+                $url = 'answer-keys.php';
+            }
             break;
 
         case 'syllabus':
-            $url = (($row['source_type'] ?? '') === 'job')
-                ? jobPublicUrl($row, 'syllabus')
-                : 'syllabus.php';
+            if (($row['source_type'] ?? '') === 'job') {
+                $url = jobPublicUrl($row, 'syllabus');
+            } elseif (($row['source_type'] ?? '') === 'cms') {
+                $url = 'content-details.php?id=' . (int) $row['id'];
+            } else {
+                $url = 'syllabus.php';
+            }
             break;
 
         case 'admissions':
-            $url = 'admissions.php';
+            $url = (($row['source_type'] ?? '') === 'cms')
+                ? 'content-details.php?id=' . (int) $row['id']
+                : 'admissions.php';
             break;
 
         case 'scholarships':
-            $url = 'scholarships.php';
+            $url = (($row['source_type'] ?? '') === 'cms')
+                ? 'content-details.php?id=' . (int) $row['id']
+                : 'scholarships.php';
             break;
 
         case 'schemes':
-            $url = 'schemes.php';
+            $url = (($row['source_type'] ?? '') === 'cms')
+                ? 'content-details.php?id=' . (int) $row['id']
+                : 'schemes.php';
             break;
 
         default:

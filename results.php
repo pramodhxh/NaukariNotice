@@ -2,173 +2,70 @@
 include 'includes/db.php';
 include 'includes/header.php';
 ?>
-
 <div class="site-shell">
+<?php include 'includes/navbar.php'; include 'includes/breaking-news.php';
 
-<?php
-include 'includes/navbar.php';
-include 'includes/breaking-news.php';
+$limit=10;$page=max(1,(int)($_GET['page']??1));$offset=($page-1)*$limit;
 
-$limit = 10;
-$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$totalQuery=$conn->query("
+SELECT
+(SELECT COUNT(*) FROM manual_contents WHERE content_type='result' AND publication_status='published')
++
+(SELECT COUNT(*) FROM results r WHERE NOT EXISTS(SELECT 1 FROM manual_contents mc WHERE mc.content_type='result' AND mc.legacy_id=r.id))
++
+(SELECT COUNT(*) FROM jobs j WHERE j.publication_status='published' AND j.deleted_at IS NULL AND (COALESCE(j.result_link_1,'')<>'' OR COALESCE(j.result_link_2,'')<>'' OR COALESCE(j.result_link_3,'')<>'' OR COALESCE(j.result_pdf,'')<>'')) total");
+$total=(int)(($totalQuery?$totalQuery->fetch_assoc()['total']:0)??0);$pages=max(1,(int)ceil($total/$limit));
 
-if ($page < 1) {
-    $page = 1;
-}
-
-$offset = ($page - 1) * $limit;
-
-$totalQuery = $conn->query("SELECT COUNT(*) AS total FROM results");
-$totalRow = $totalQuery->fetch_assoc();
-$totalRecords = $totalRow['total'];
-$totalPages = ceil($totalRecords / $limit);
-
-$stmt = $conn->prepare("
-    SELECT *
-    FROM results
-    ORDER BY id DESC
-    LIMIT ? OFFSET ?
-");
-
-$stmt->bind_param("ii", $limit, $offset);
-$stmt->execute();
-$result = $stmt->get_result();
+$stmt=$conn->prepare("
+(
+SELECT mc.id,
+CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci title,
+CONVERT(mc.department USING utf8mb4) COLLATE utf8mb4_unicode_ci department,
+CONVERT(COALESCE(mc.published_at,mc.created_at) USING utf8mb4) COLLATE utf8mb4_unicode_ci display_date,
+COALESCE(UNIX_TIMESTAMP(mc.updated_at),UNIX_TIMESTAMP(mc.published_at),UNIX_TIMESTAMP(mc.created_at),0) sort_key,
+CONVERT(CONCAT('content-details.php?id=',mc.id) USING utf8mb4) COLLATE utf8mb4_unicode_ci final_link,
+CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci source_type
+FROM manual_contents mc WHERE mc.content_type='result' AND mc.publication_status='published'
+)
+UNION ALL
+(
+SELECT r.id,
+CONVERT(r.title USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT(r.department USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT(r.created_at USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+COALESCE(UNIX_TIMESTAMP(r.created_at),0),
+CONVERT(COALESCE(NULLIF(r.result_link,''),r.pdf) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT('legacy' USING utf8mb4) COLLATE utf8mb4_unicode_ci
+FROM results r WHERE NOT EXISTS(SELECT 1 FROM manual_contents mc WHERE mc.content_type='result' AND mc.legacy_id=r.id)
+)
+UNION ALL
+(
+SELECT j.id,
+CONVERT(COALESCE(NULLIF(j.result_title,''),CONCAT(j.title,' Result Declared')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT(j.department USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT(j.post_update USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+COALESCE(UNIX_TIMESTAMP(j.result_updated_at),UNIX_TIMESTAMP(j.updated_at),0),
+CONVERT(CONCAT('job-details.php?id=',j.id) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci
+FROM jobs j WHERE j.publication_status='published' AND j.deleted_at IS NULL
+AND (COALESCE(j.result_link_1,'')<>'' OR COALESCE(j.result_link_2,'')<>'' OR COALESCE(j.result_link_3,'')<>'' OR COALESCE(j.result_pdf,'')<>'')
+)
+ORDER BY sort_key DESC LIMIT ? OFFSET ?");
+$stmt->bind_param('ii',$limit,$offset);$stmt->execute();$result=$stmt->get_result();
 ?>
-
-<section style="padding:30px 0;background:#f5f5f5;">
-<div class="container">
-
-<div style="
-    background:#fff;
-    border:2px solid #f2a100;
-    border-radius:3px;
-    overflow:hidden;
-">
-
-    <!-- Heading -->
-    <div style="
-        background:#a0003d;
-        color:white;
-        text-align:center;
-        font-size:26px;
-        font-weight:700;
-        padding:10px;
-    ">
-        Latest Results
-    </div>
-
-    <!-- Result List -->
-    <ul style="padding:20px 30px;margin:0;">
-
-        <?php if($result && $result->num_rows > 0){ ?>
-
-            <?php while($row = $result->fetch_assoc()){ ?>
-
-                <li style="margin-bottom:18px;line-height:1.6;">
-
-                    <a href="result-details.php?id=<?php echo $row['id']; ?>"
-                       class="box-link"
-                       data-link-id="<?php echo md5('result-details.php?id=' . $row['id'] . $row['title']); ?>">
-
-                        <?php echo htmlspecialchars($row['title']); ?>
-
-                    </a>
-
-                    <br>
-
-                    <small style="color:#555;">
-
-                        <?php
-                        if(isset($row['department']) && !empty($row['department'])){
-                            echo htmlspecialchars($row['department']) . " | ";
-                        }
-                        ?>
-
-                        Published:
-                        <?php
-                        echo (!empty($row['created_at']))
-                            ? date("d M Y", strtotime($row['created_at']))
-                            : "Not Available";
-                        ?>
-
-                    </small>
-
-                </li>
-
-            <?php } ?>
-
-        <?php } else { ?>
-
-            <li>No Results Available.</li>
-
-        <?php } ?>
-
-    </ul>
-
-    <!-- Pagination -->
-    <?php if($totalPages > 1){ ?>
-
-    <div style="
-        text-align:center;
-        padding:15px;
-        border-top:1px solid #ddd;
-        background:#fafafa;
-    ">
-
-        <?php if($page > 1){ ?>
-            <a href="?page=<?php echo $page - 1; ?>"
-               style="
-                    padding:8px 12px;
-                    margin:3px;
-                    background:#a0003d;
-                    color:white;
-                    text-decoration:none;
-                    border-radius:3px;
-               ">
-                Prev
-            </a>
-        <?php } ?>
-
-        <?php for($i = 1; $i <= $totalPages; $i++){ ?>
-
-            <a href="?page=<?php echo $i; ?>"
-               style="
-                    padding:8px 12px;
-                    margin:3px;
-                    text-decoration:none;
-                    border-radius:3px;
-                    <?php echo ($i == $page)
-                        ? 'background:#f2a100;color:#000;font-weight:bold;'
-                        : 'background:#eee;color:#000;'; ?>
-               ">
-                <?php echo $i; ?>
-            </a>
-
-        <?php } ?>
-
-        <?php if($page < $totalPages){ ?>
-            <a href="?page=<?php echo $page + 1; ?>"
-               style="
-                    padding:8px 12px;
-                    margin:3px;
-                    background:#a0003d;
-                    color:white;
-                    text-decoration:none;
-                    border-radius:3px;
-               ">
-                Next
-            </a>
-        <?php } ?>
-
-    </div>
-
-    <?php } ?>
-	
-<?php include 'includes/footer.php'; ?>
-
-</div>
-
-</div>
-</section>
-
-</div>
+<section style="padding:30px 0;background:#f5f5f5;"><div class="container"><div style="background:#fff;border:2px solid #f2a100;border-radius:3px;overflow:hidden">
+<div style="background:#a0003d;color:#fff;text-align:center;font-size:26px;font-weight:700;padding:10px">Latest Results</div>
+<ul style="padding:20px 30px;margin:0">
+<?php if($result&&$result->num_rows>0):while($row=$result->fetch_assoc()):?>
+<li style="margin-bottom:18px;line-height:1.6">
+<a href="<?php echo htmlspecialchars($row['final_link']?:'#');?>" <?php echo $row['source_type']==='legacy'?'target="_blank" rel="noopener"':'';?> class="box-link"><?php echo htmlspecialchars($row['title']);?></a><br>
+<small style="color:#555"><?php if(!empty($row['department']))echo htmlspecialchars($row['department']).' | ';?>Published: <?php echo (!empty($row['display_date'])&&strtotime($row['display_date'])!==false)?date('d M Y',strtotime($row['display_date'])):'Not Available';?></small>
+</li>
+<?php endwhile;else:?><li>No Results Available.</li><?php endif;?>
+</ul>
+<?php if($pages>1):?><div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa">
+<?php if($page>1):?><a href="?page=<?php echo $page-1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Prev</a><?php endif;?>
+<?php for($i=1;$i<=$pages;$i++):?><a href="?page=<?php echo $i;?>" style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php echo $i===$page?'background:#f2a100;color:#000;font-weight:bold':'background:#eee;color:#000';?>"><?php echo $i;?></a><?php endfor;?>
+<?php if($page<$pages):?><a href="?page=<?php echo $page+1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Next</a><?php endif;?>
+</div><?php endif;?>
+<?php include 'includes/footer.php';?></div></div></section></div>

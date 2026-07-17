@@ -10,7 +10,7 @@ include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
 $limit = 10;
-$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
 
 if ($page < 1) {
     $page = 1;
@@ -18,54 +18,124 @@ if ($page < 1) {
 
 $offset = ($page - 1) * $limit;
 
+/*
+ * Sources:
+ * 1. New CMS manual Admit Cards from manual_contents
+ * 2. Old legacy Admit Cards not linked to the CMS
+ * 3. Admit Cards released through the existing jobs workflow
+ */
 $totalQuery = $conn->query("
-    SELECT 
-    (
-        SELECT COUNT(*) FROM admit_cards
-    ) 
-    +
-    (
-        SELECT COUNT(*) FROM jobs 
-        WHERE admit_card_link IS NOT NULL 
-        AND admit_card_link != ''
-    ) AS total
+    SELECT
+        (
+            SELECT COUNT(*)
+            FROM manual_contents
+            WHERE content_type = 'admit_card'
+              AND publication_status = 'published'
+        )
+        +
+        (
+            SELECT COUNT(*)
+            FROM admit_cards ac
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM manual_contents mc
+                WHERE mc.content_type = 'admit_card'
+                  AND mc.legacy_id = ac.id
+            )
+        )
+        +
+        (
+            SELECT COUNT(*)
+            FROM jobs
+            WHERE admit_card_link IS NOT NULL
+              AND admit_card_link != ''
+        ) AS total
 ");
-$totalRow = $totalQuery->fetch_assoc();
-$totalRecords = $totalRow['total'];
-$totalPages = ceil($totalRecords / $limit);
+
+$totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
+$totalRecords = (int) ($totalRow['total'] ?? 0);
+$totalPages = max(1, (int) ceil($totalRecords / $limit));
 
 $stmt = $conn->prepare("
     (
-        SELECT 
-            id,
-            title,
-            department,
-            created_at AS display_date,
-            created_at AS sort_date,
-            download_link AS final_link,
-            'manual' AS source_type
-        FROM admit_cards
+        SELECT
+            mc.id,
+            CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(mc.department USING utf8mb4) COLLATE utf8mb4_unicode_ci AS department,
+            CONVERT(
+                COALESCE(mc.published_at, mc.created_at)
+                USING utf8mb4
+            ) COLLATE utf8mb4_unicode_ci AS display_date,
+            COALESCE(
+                UNIX_TIMESTAMP(mc.updated_at),
+                UNIX_TIMESTAMP(mc.published_at),
+                UNIX_TIMESTAMP(mc.created_at),
+                0
+            ) AS sort_key,
+            CONVERT(
+                CONCAT('content-details.php?id=', mc.id)
+                USING utf8mb4
+            ) COLLATE utf8mb4_unicode_ci AS final_link,
+            CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type
+        FROM manual_contents mc
+        WHERE mc.content_type = 'admit_card'
+          AND mc.publication_status = 'published'
     )
 
     UNION ALL
 
     (
-        SELECT 
-            id,
-            COALESCE(NULLIF(admit_card_title, ''), title) AS title,
-            department,
-            post_update AS display_date,
-            admit_card_updated_at AS sort_date,
-            CONCAT('job-details.php?id=', id) AS final_link,
-            'job' AS source_type
-        FROM jobs
-        WHERE admit_card_link IS NOT NULL
-        AND admit_card_link != ''
+        SELECT
+            ac.id,
+            CONVERT(ac.title USING utf8mb4) COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(ac.department USING utf8mb4) COLLATE utf8mb4_unicode_ci AS department,
+            CONVERT(ac.created_at USING utf8mb4) COLLATE utf8mb4_unicode_ci AS display_date,
+            COALESCE(UNIX_TIMESTAMP(ac.created_at), 0) AS sort_key,
+            CONVERT(ac.download_link USING utf8mb4) COLLATE utf8mb4_unicode_ci AS final_link,
+            CONVERT('legacy' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type
+        FROM admit_cards ac
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM manual_contents mc
+            WHERE mc.content_type = 'admit_card'
+              AND mc.legacy_id = ac.id
+        )
     )
 
-    ORDER BY sort_date DESC
+    UNION ALL
+
+    (
+        SELECT
+            j.id,
+            CONVERT(
+                COALESCE(NULLIF(j.admit_card_title, ''), j.title)
+                USING utf8mb4
+            ) COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(j.department USING utf8mb4) COLLATE utf8mb4_unicode_ci AS department,
+            CONVERT(j.post_update USING utf8mb4) COLLATE utf8mb4_unicode_ci AS display_date,
+            COALESCE(
+                UNIX_TIMESTAMP(j.admit_card_updated_at),
+                UNIX_TIMESTAMP(j.updated_at),
+                UNIX_TIMESTAMP(STR_TO_DATE(j.post_update, '%d %M %Y | %h:%i %p')),
+                0
+            ) AS sort_key,
+            CONVERT(
+                CONCAT('job-details.php?id=', j.id)
+                USING utf8mb4
+            ) COLLATE utf8mb4_unicode_ci AS final_link,
+            CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type
+        FROM jobs j
+        WHERE j.admit_card_link IS NOT NULL
+          AND j.admit_card_link != ''
+    )
+
+    ORDER BY sort_key DESC
     LIMIT ? OFFSET ?
 ");
+
+if (!$stmt) {
+    die('Unable to load Admit Cards: ' . htmlspecialchars($conn->error));
+}
 
 $stmt->bind_param("ii", $limit, $offset);
 $stmt->execute();
@@ -95,16 +165,16 @@ $result = $stmt->get_result();
 
     <ul style="padding:20px 30px;margin:0;">
 
-        <?php if($result && $result->num_rows > 0){ ?>
+        <?php if ($result && $result->num_rows > 0): ?>
 
-            <?php while($row = $result->fetch_assoc()){ ?>
+            <?php while ($row = $result->fetch_assoc()): ?>
 
                 <li style="margin-bottom:18px;line-height:1.6;">
 
-                    <a href="<?php echo !empty($row['final_link']) ? htmlspecialchars($row['final_link']) : '#'; ?>"
-                       <?php echo ($row['source_type'] == 'manual') ? 'target="_blank"' : ''; ?>
+                    <a href="<?php echo htmlspecialchars($row['final_link'] ?: '#'); ?>"
+                       <?php echo ($row['source_type'] === 'legacy') ? 'target="_blank" rel="noopener"' : ''; ?>
                        class="box-link"
-                       data-link-id="<?php echo md5('admit-card-' . $row['id'] . $row['title']); ?>">
+                       data-link-id="<?php echo md5('admit-card-' . $row['source_type'] . '-' . $row['id'] . '-' . $row['title']); ?>">
 
                         <?php echo htmlspecialchars($row['title']); ?>
 
@@ -115,7 +185,7 @@ $result = $stmt->get_result();
                     <small style="color:#555;">
 
                         <?php
-                        if(isset($row['department']) && !empty($row['department'])){
+                        if (!empty($row['department'])) {
                             echo htmlspecialchars($row['department']) . " | ";
                         }
                         ?>
@@ -123,29 +193,29 @@ $result = $stmt->get_result();
                         Published:
                         <?php
                         if (!empty($row['display_date']) && strtotime($row['display_date']) !== false) {
-    echo date("d M Y", strtotime($row['display_date']));
-} elseif (!empty($row['display_date'])) {
-    echo htmlspecialchars($row['display_date']);
-} else {
-    echo "Not Available";
-}
+                            echo date("d M Y", strtotime($row['display_date']));
+                        } elseif (!empty($row['display_date'])) {
+                            echo htmlspecialchars($row['display_date']);
+                        } else {
+                            echo "Not Available";
+                        }
                         ?>
 
                     </small>
 
                 </li>
 
-            <?php } ?>
+            <?php endwhile; ?>
 
-        <?php } else { ?>
+        <?php else: ?>
 
             <li>No Admit Cards Available.</li>
 
-        <?php } ?>
+        <?php endif; ?>
 
     </ul>
 
-    <?php if($totalPages > 1){ ?>
+    <?php if ($totalPages > 1): ?>
 
     <div style="
         text-align:center;
@@ -154,7 +224,7 @@ $result = $stmt->get_result();
         background:#fafafa;
     ">
 
-        <?php if($page > 1){ ?>
+        <?php if ($page > 1): ?>
             <a href="?page=<?php echo $page - 1; ?>"
                style="
                     padding:8px 12px;
@@ -166,9 +236,9 @@ $result = $stmt->get_result();
                ">
                 Prev
             </a>
-        <?php } ?>
+        <?php endif; ?>
 
-        <?php for($i = 1; $i <= $totalPages; $i++){ ?>
+        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
             <a href="?page=<?php echo $i; ?>"
                style="
@@ -176,16 +246,16 @@ $result = $stmt->get_result();
                     margin:3px;
                     text-decoration:none;
                     border-radius:3px;
-                    <?php echo ($i == $page)
+                    <?php echo ($i === $page)
                         ? 'background:#f2a100;color:#000;font-weight:bold;'
                         : 'background:#eee;color:#000;'; ?>
                ">
                 <?php echo $i; ?>
             </a>
 
-        <?php } ?>
+        <?php endfor; ?>
 
-        <?php if($page < $totalPages){ ?>
+        <?php if ($page < $totalPages): ?>
             <a href="?page=<?php echo $page + 1; ?>"
                style="
                     padding:8px 12px;
@@ -197,17 +267,16 @@ $result = $stmt->get_result();
                ">
                 Next
             </a>
-        <?php } ?>
+        <?php endif; ?>
 
     </div>
 
-    <?php } ?>
-	<?php include 'includes/footer.php'; ?>
+    <?php endif; ?>
+
+<?php include 'includes/footer.php'; ?>
 
 </div>
-
 </div>
 </section>
 
 </div>
-

@@ -18,19 +18,12 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$modulesOpen = adminSidebarOpen([
-    '/admin/results/',
-    '/admin/admit-cards/',
-    '/admin/answer-keys/',
-    '/admin/syllabus/'
+$cmsOpen = adminSidebarOpen([
+    '/admin/content/'
 ], $currentPath);
 $contentOpen = adminSidebarOpen([
     '/admin/categories/',
-    '/admin/breaking-news/',
-    '/admin/admissions/',
-    '/admin/scholarships/',
-    '/admin/schemes/',
-    '/admin/important-links/'
+    '/admin/breaking-news/'
 ], $currentPath);
 $homepageOpen = adminSidebarOpen([
     '/admin/homepage-order.php',
@@ -89,19 +82,28 @@ $managementOpen = adminSidebarOpen([
             class="side-toggle"
             type="button"
             data-bs-toggle="collapse"
-            data-bs-target="#modulesMenu"
-            aria-expanded="<?= $modulesOpen ? 'true' : 'false' ?>"
+            data-bs-target="#cmsMenu"
+            aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>"
         >
-            <i class="bi bi-collection"></i>
-            Job Modules
+            <i class="bi bi-file-earmark-richtext"></i>
+            Content
             <i class="bi bi-chevron-down ms-auto"></i>
         </button>
 
-        <div class="collapse side-sub<?= $modulesOpen ? ' show' : '' ?>" id="modulesMenu">
-            <a class="side-link" href="<?= SITE_URL ?>/admin/results/manage-results.php">Results</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/admit-cards/manage-admit-cards.php">Admit Cards</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/answer-keys/manage-answer-keys.php">Answer Keys</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/syllabus/manage-syllabus.php">Syllabus</a>
+        <div class="collapse side-sub<?= $cmsOpen ? ' show' : '' ?>" id="cmsMenu">
+            <a
+                class="side-link<?= adminSidebarActive('/admin/content/add-content.php', $currentPath) ?>"
+                href="<?= SITE_URL ?>/admin/content/add-content.php"
+            >
+                Add Content
+            </a>
+
+            <a
+                class="side-link<?= adminSidebarActive('/admin/content/manage-content.php', $currentPath) ?>"
+                href="<?= SITE_URL ?>/admin/content/manage-content.php"
+            >
+                Manage Content
+            </a>
         </div>
 
         <button
@@ -119,10 +121,6 @@ $managementOpen = adminSidebarOpen([
         <div class="collapse side-sub<?= $contentOpen ? ' show' : '' ?>" id="contentMenu">
             <a class="side-link" href="<?= SITE_URL ?>/admin/categories/manage-categories.php">Categories</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/breaking-news/manage-news.php">Breaking News</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/admissions/manage-admissions.php">Admissions</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/scholarships/manage-scholarships.php">Scholarships</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/schemes/manage-schemes.php">Government Schemes</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/important-links/manage-links.php">Important Links</a>
         </div>
 
         <div class="side-section-label">Homepage</div>
