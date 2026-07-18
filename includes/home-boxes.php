@@ -162,10 +162,36 @@ function homeBoxQuery(string $table): string
                 SELECT *
                 FROM (
                     SELECT
+                        mc.id,
+                        CONVERT(mc.title USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(mc.slug USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('cms' USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS source_type,
+                        ho.position AS position_value,
+                        COALESCE(
+                            mc.updated_at,
+                            mc.published_at,
+                            mc.created_at
+                        ) AS sort_date
+                    FROM manual_contents mc
+                    LEFT JOIN homepage_order ho
+                        ON ho.module_key = 'results'
+                       AND ho.source_type = 'cms'
+                       AND ho.source_id = mc.id
+                    WHERE mc.content_type = 'result'
+                      AND mc.publication_status = 'published'
+
+                    UNION ALL
+
+                    SELECT
                         r.id,
-                        r.title,
+                        CONVERT(r.title USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS title,
                         NULL AS slug,
-                        'manual' AS source_type,
+                        CONVERT('manual' USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
                         r.created_at AS sort_date
                     FROM results r
@@ -173,19 +199,33 @@ function homeBoxQuery(string $table): string
                         ON ho.module_key = 'results'
                        AND ho.source_type = 'manual'
                        AND ho.source_id = r.id
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM manual_contents mc
+                        WHERE mc.content_type = 'result'
+                          AND mc.legacy_id = r.id
+                    )
 
                     UNION ALL
 
                     SELECT
                         j.id,
-                        COALESCE(
-                            NULLIF(j.result_title, ''),
-                            CONCAT(j.title, ' Result Declared')
-                        ) AS title,
-                        j.slug,
-                        'job' AS source_type,
+                        CONVERT(
+                            COALESCE(
+                                NULLIF(j.result_title, ''),
+                                CONCAT(j.title, ' Result Declared')
+                            )
+                            USING utf8mb4
+                        ) COLLATE utf8mb4_unicode_ci AS title,
+                        CONVERT(j.slug USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS slug,
+                        CONVERT('job' USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci AS source_type,
                         ho.position AS position_value,
-                        COALESCE(j.result_updated_at, j.updated_at) AS sort_date
+                        COALESCE(
+                            j.result_updated_at,
+                            j.updated_at
+                        ) AS sort_date
                     FROM jobs j
                     LEFT JOIN homepage_order ho
                         ON ho.module_key = 'results'
@@ -471,9 +511,14 @@ function homeBoxItemUrl(array $section, array $row): array
                 $target = ' target="_blank" rel="noopener noreferrer"';
             }
             break;
-
         case 'results':
-            $url = (($row['source_type'] ?? '') === 'job') ? jobPublicUrl($row, 'result') : 'results.php';
+            if (($row['source_type'] ?? '') === 'job') {
+                $url = jobPublicUrl($row, 'result');
+            } elseif (($row['source_type'] ?? '') === 'cms') {
+                $url = 'content-details.php?id=' . (int) $row['id'];
+            } else {
+                $url = 'results.php';
+            }
             break;
 
         case 'admit_cards':
