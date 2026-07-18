@@ -5,7 +5,7 @@ include 'includes/header.php';
 <div class="site-shell">
 <?php include 'includes/navbar.php'; include 'includes/breaking-news.php';
 
-$limit=10;$page=max(1,(int)($_GET['page']??1));$offset=($page-1)*$limit;
+$limit=20;$page=max(1,(int)($_GET['page']??1));$offset=($page-1)*$limit;
 
 $totalQuery=$conn->query("
 SELECT
@@ -64,8 +64,8 @@ $stmt->bind_param('ii',$limit,$offset);$stmt->execute();$result=$stmt->get_resul
 <?php endwhile;else:?><li>No Results Available.</li><?php endif;?>
 </ul>
 <?php if($pages>1):?><div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa">
-<?php if($page>1):?><a href="?page=<?php echo $page-1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Prev</a><?php endif;?>
-<?php for($i=1;$i<=$pages;$i++):?><a href="?page=<?php echo $i;?>" style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php echo $i===$page?'background:#f2a100;color:#000;font-weight:bold':'background:#eee;color:#000';?>"><?php echo $i;?></a><?php endfor;?>
-<?php if($page<$pages):?><a href="?page=<?php echo $page+1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Next</a><?php endif;?>
+<?php if($page>1):?><a href="<?php echo rtrim(SITE_URL, '/'); ?>/results.php?page=<?php echo $page-1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Prev</a><?php endif;?>
+<?php for($i=1;$i<=$pages;$i++):?><a href="<?php echo rtrim(SITE_URL, '/'); ?>/results.php?page=<?php echo $i;?>" style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php echo $i===$page?'background:#f2a100;color:#000;font-weight:bold':'background:#eee;color:#000';?>"><?php echo $i;?></a><?php endfor;?>
+<?php if($page<$pages):?><a href="<?php echo rtrim(SITE_URL, '/'); ?>/results.php?page=<?php echo $page+1;?>" style="padding:8px 12px;margin:3px;background:#a0003d;color:#fff;text-decoration:none;border-radius:3px">Next</a><?php endif;?>
 </div><?php endif;?>
 <?php include 'includes/footer.php';?></div></div></section></div>

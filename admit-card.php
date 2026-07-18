@@ -9,7 +9,7 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
-$limit = 10;
+$limit = 20;
 $page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
 
 if ($page < 1) {
@@ -225,7 +225,7 @@ $result = $stmt->get_result();
     ">
 
         <?php if ($page > 1): ?>
-            <a href="?page=<?php echo $page - 1; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $page - 1; ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
@@ -240,7 +240,7 @@ $result = $stmt->get_result();
 
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
-            <a href="?page=<?php echo $i; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $i; ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
@@ -256,7 +256,7 @@ $result = $stmt->get_result();
         <?php endfor; ?>
 
         <?php if ($page < $totalPages): ?>
-            <a href="?page=<?php echo $page + 1; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $page + 1; ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
