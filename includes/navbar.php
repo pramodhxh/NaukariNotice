@@ -27,8 +27,8 @@ $navigationItems = [
 
             <a href="index.php" class="brand" aria-label="NaukariNotice home">
                 <img src="assets/images/logo.png" class="navbar-logo" alt="NaukariNotice Logo">
-                <span>
-                    NaukriNotice
+                <span class="brand-text">
+                    <strong><span class="brand-white">Naukari</span><span class="brand-red">Notice</span></strong>
                     <small>Government Job Portal</small>
                 </span>
             </a>

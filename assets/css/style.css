@@ -1353,3 +1353,121 @@ small,
         line-height: 1 !important;
     }
 }
+
+/* NaukariNotice navbar branding */
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+    min-width: max-content;
+}
+
+.brand-text strong {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.3px;
+}
+
+.brand-white {
+    color: #ffffff;
+}
+
+.brand-red {
+    color: #e31b23;
+}
+
+.brand-text small {
+    display: block;
+    margin-top: 4px;
+    color: #c9c9c9;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .brand-text strong {
+        font-size: 20px;
+    }
+
+    .brand-text small {
+        font-size: 8px;
+        letter-spacing: 1px;
+    }
+}
+
+/* Final navbar brand correction */
+.brand > .brand-text {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: max-content;
+    margin-left: 9px !important;
+}
+
+.brand > .brand-text > strong {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    flex-wrap: nowrap !important;
+    width: max-content;
+    white-space: nowrap;
+    margin: 0;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    line-height: 1;
+    letter-spacing: -0.25px;
+}
+
+.brand > .brand-text > strong > .brand-white,
+.brand > .brand-text > strong > .brand-red {
+    display: inline !important;
+    flex-direction: initial !important;
+    width: auto !important;
+    margin: 0 !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: inherit !important;
+    white-space: nowrap !important;
+}
+
+.brand > .brand-text > strong > .brand-white {
+    color: #ffffff !important;
+}
+
+.brand > .brand-text > strong > .brand-red {
+    color: #e31b23 !important;
+}
+
+.brand > .brand-text > small {
+    display: block !important;
+    margin-top: 4px;
+    color: #cbd5e1 !important;
+    font-size: 7px !important;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .brand {
+        min-width: 0;
+    }
+
+    .brand > .brand-text > strong {
+        font-size: 16px !important;
+    }
+
+    .brand > .brand-text > small {
+        font-size: 6px !important;
+        letter-spacing: 0.55px;
+    }
+}
