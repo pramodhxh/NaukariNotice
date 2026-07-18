@@ -40,8 +40,7 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport"
-          content="width=1100, initial-scale=0.35, minimum-scale=0.2, maximum-scale=5, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
     <!--
         Ensure every relative link resolves from the website root.
@@ -116,6 +115,10 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <!-- UI Typography and Spacing Polish -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/naukarinotice-ui-polish-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
+
+    <!-- Mobile-only NaukriNotice v3 layer -->
+    <link rel="stylesheet"
+          href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
      crossorigin="anonymous"></script>
 
