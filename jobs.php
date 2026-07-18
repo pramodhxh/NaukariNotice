@@ -15,11 +15,16 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
-$limit = 10;
+$limit = 20;
 $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 
-$totalQuery = $conn->query("SELECT COUNT(*) AS total FROM jobs");
+$totalQuery = $conn->query("
+    SELECT COUNT(*) AS total
+    FROM jobs
+    WHERE publication_status = 'published'
+      AND deleted_at IS NULL
+");
 $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
 $totalPages = max(1, (int) ceil($totalRecords / $limit));
@@ -27,7 +32,9 @@ $totalPages = max(1, (int) ceil($totalRecords / $limit));
 $stmt = $conn->prepare("
     SELECT id, title, slug, department, last_date
     FROM jobs
-    ORDER BY id DESC
+    WHERE publication_status = 'published'
+      AND deleted_at IS NULL
+    ORDER BY updated_at DESC, id DESC
     LIMIT ? OFFSET ?
 ");
 
@@ -88,14 +95,14 @@ $result = $stmt->get_result();
     <div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa;">
 
         <?php if ($page > 1) { ?>
-            <a href="?page=<?php echo $page - 1; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $page - 1; ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Prev
             </a>
         <?php } ?>
 
         <?php for ($i = 1; $i <= $totalPages; $i++) { ?>
-            <a href="?page=<?php echo $i; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $i; ?>"
                style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php
                     echo ($i === $page)
                         ? 'background:#f2a100;color:#000;font-weight:bold;'
@@ -106,7 +113,7 @@ $result = $stmt->get_result();
         <?php } ?>
 
         <?php if ($page < $totalPages) { ?>
-            <a href="?page=<?php echo $page + 1; ?>"
+            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $page + 1; ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Next
             </a>
