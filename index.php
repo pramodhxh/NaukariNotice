@@ -6,12 +6,12 @@ $seoCanonical = defined('SITE_URL')
     : '/';
 $seoType = 'website';
 
+include 'includes/visitor-counter.php';
 include 'includes/header.php';
 ?>
 
 <div class="site-shell">
 
-<?php include 'includes/visitor-counter.php'; ?>
 <?php // include 'includes/topbar.php'; ?>
 <?php include 'includes/navbar.php'; ?>
 <?php include 'includes/breaking-news.php'; ?>
