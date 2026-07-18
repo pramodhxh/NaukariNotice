@@ -25,21 +25,21 @@ $i = 0;
 .breaking-glow-box{
     background:linear-gradient(90deg,#7f1d1d,#dc2626,#991b1b);
     color:white;
-    padding:7px 0;
+    padding:4px 0;
     border-bottom:2px solid #facc15;
 }
 
 .breaking-label{
     font-weight:900;
-    min-width:190px;
-    font-size:16px;
+    min-width:36px;
+    font-size:0;
     color:#fff;
     text-shadow:0 0 5px #fff,0 0 10px #facc15;
 }
 
 .live-fire{
     display:inline-block;
-    font-size:28px;
+    font-size:20px;
     animation:fireFlame .18s infinite alternate;
     filter:
         drop-shadow(0 0 5px #ff4500)
@@ -63,9 +63,9 @@ $i = 0;
 
 .breaking-link{
     font-weight:700;
-    font-size:17px;
+    font-size:12px;
     text-decoration:none;
-    margin-right:35px;
+    margin-right:24px;
     letter-spacing:.2px;
 }
 
@@ -78,8 +78,8 @@ $i = 0;
 <div class="breaking-glow-box">
     <div class="container d-flex align-items-center">
 
-        <div class="breaking-label me-3">
-            <span class="live-fire">🔥</span> BREAKING NEWS
+        <div class="breaking-label me-2" aria-label="Latest updates">
+            <span class="live-fire" aria-hidden="true">🔥</span>
         </div>
 
         <marquee

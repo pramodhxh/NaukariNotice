@@ -27,7 +27,7 @@
   .nn-home-hero h1{font-size:20px!important;line-height:1.2!important;margin-bottom:8px!important}
   .nn-hero-search{display:grid!important;grid-template-columns:1fr auto!important;gap:6px!important;padding:5px!important;border-radius:12px!important}
   .nn-search-icon{display:none!important}
-  .nn-hero-search input{min-width:0!important;height:40px!important;padding:8px 10px!important;font-size:11px!important}
+  .nn-hero-search input{min-width:0!important;height:36px!important;padding:8px 10px!important;font-size:11px!important}
   .nn-search-button{height:40px!important;padding:0 12px!important;font-size:11px!important;border-radius:9px!important}
   .nn-hero-shortcuts{display:flex!important;gap:6px!important;overflow-x:auto!important;white-space:nowrap!important;margin-top:8px!important;padding-bottom:2px!important;scrollbar-width:none}
   .nn-hero-shortcuts::-webkit-scrollbar{display:none}
@@ -40,12 +40,12 @@
   .home-update-box::before{display:none!important}
   .home-update-box-title{padding:9px 4px!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important}
   .home-update-list{padding:7px 6px 4px!important}
-  .home-update-item{display:block!important;position:relative!important;margin:0!important;padding:6px 2px 6px 12px!important;line-height:1.3!important;min-width:0!important}
-  .home-update-bullet{position:absolute!important;left:1px!important;top:7px!important;width:8px!important;margin:0!important;font-size:11px!important}
+  .home-update-item{display:block!important;position:relative!important;margin:0!important;padding:4px 2px 4px 10px!important;line-height:1.3!important;min-width:0!important}
+  .home-update-bullet{position:absolute!important;left:0!important;top:4px!important;width:10px!important;margin:0!important;font-size:15px!important;line-height:1!important;color:#f4b400!important}
   .home-update-item::before{display:none!important}
   .home-update-link,.home-update-link.box-link,.home-update-box .box-link{
     display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
-    font-size:10.5px!important;line-height:1.35!important;font-weight:600!important;
+    font-size:9px!important;line-height:1.28!important;font-weight:600!important;
     word-break:normal!important;overflow-wrap:break-word!important;white-space:normal!important;
     hyphens:none!important;padding:0!important;
   }
@@ -165,8 +165,8 @@
     }
 
     .live-fire {
-        font-size: 14px !important;
-        filter: none !important;
+        font-size: 18px !important;
+        filter: drop-shadow(0 0 4px rgba(255, 140, 0, .75)) !important;
     }
 
     .breaking-glow-box marquee {
@@ -176,7 +176,7 @@
 
     .breaking-link {
         margin-right: 18px !important;
-        font-size: 10px !important;
+        font-size: 9px !important;
         line-height: 22px !important;
     }
 
@@ -261,3 +261,22 @@
     }
 }
 
+
+/* NN MOBILE BANNER FIT FIX */
+@media (max-width: 767.98px) {
+    .top-banner {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #02053b !important;
+    }
+
+    .top-banner img {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        object-fit: contain !important;
+        object-position: center center !important;
+    }
+}
