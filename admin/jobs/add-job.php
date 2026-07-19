@@ -1,10 +1,20 @@
 <?php
 include '../../includes/auth.php';
 include '../../includes/db.php';
+require_once '../../includes/job-type.php';
 
 $message = "";
 $messageType = "success";
 $submitAction = $_POST['submit_action'] ?? 'publish';
+$requestedJobType = normalizeJobType(
+    $_POST['job_type'] ?? $_GET['job_type'] ?? 'government'
+);
+$jobTypeSchemaReady = ensureJobTypeColumn($conn);
+
+if (!$jobTypeSchemaReady) {
+    $message = 'Private Jobs setup could not update the database. Please run migrations/20260720_add_job_type.sql and reload this page.';
+    $messageType = 'danger';
+}
 
 function tableColumnExists($conn, $table, $column) {
     $table = preg_replace('/[^a-zA-Z0-9_]/', '', (string) $table);
@@ -140,10 +150,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $submitAction = $_POST['submit_action'] ?? 'publish';
     $publicationStatus = ($submitAction === 'publish') ? 'published' : 'draft';
+    $jobType = normalizeJobType(postValue('job_type', $requestedJobType));
+    $requestedJobType = $jobType;
 
     $title = postValue('title');
 
-    if ($title === '') {
+    if (!$jobTypeSchemaReady) {
+        $message = 'Private Jobs setup is incomplete. Run the provided database migration before saving a job.';
+        $messageType = 'danger';
+    } elseif ($title === '') {
         $message = "Job title is required.";
         $messageType = "danger";
     } elseif (duplicateJobTitleExists($conn, $title)) {
@@ -354,6 +369,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 
+    if (tableColumnExists($conn, 'jobs', 'job_type')) {
+        $columns[] = 'job_type';
+        $params[] = $jobType;
+    }
+
     if (tableColumnExists($conn, 'jobs', 'publication_status')) {
         $columns[] = 'publication_status';
         $params[] = $publicationStatus;
@@ -488,9 +508,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             exit;
         }
 
+        $jobLabel = $jobType === 'private' ? 'Private job' : 'Government job';
         $message = ($publicationStatus === 'published')
-            ? "Job published successfully! Friendly URL slug: " . $slug
-            : "Job saved as draft successfully! Friendly URL slug: " . $slug;
+            ? $jobLabel . " published successfully! Friendly URL slug: " . $slug
+            : $jobLabel . " saved as draft successfully! Friendly URL slug: " . $slug;
     } else {
         $message = "Error: " . $stmt->error;
         $messageType = "danger";
@@ -498,6 +519,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     }
 }
+
+$pageTitle = $requestedJobType === 'private'
+    ? 'Add Private Job'
+    : 'Add Government Job';
 
 include '../includes/header.php';
 include '../includes/sidebar.php';
@@ -753,7 +778,7 @@ include '../includes/sidebar.php';
 
 <div class="container-fluid">
 
-<div class="mb-2"><h2 class="job-editor-page-heading"><span class="page-heading-icon"><i class="bi bi-plus-lg"></i></span>Add New Job</h2><p class="job-editor-page-subtitle">Create a complete recruitment post using the clearly separated sections below.</p></div>
+<div class="mb-2"><h2 class="job-editor-page-heading"><span class="page-heading-icon"><i class="bi bi-plus-lg"></i></span><?php echo $requestedJobType === 'private' ? 'Add Private Job' : 'Add Government Job'; ?></h2><p class="job-editor-page-subtitle">Create a complete <?php echo $requestedJobType === 'private' ? 'private-sector' : 'government'; ?> recruitment post using the clearly separated sections below.</p></div>
 
 <div class="form-sections-toolbar" aria-label="Form section controls">
     <button type="button" class="btn btn-outline-primary btn-sm" id="expandAllSections">
@@ -778,8 +803,9 @@ include '../includes/sidebar.php';
 <div class="form-section-title basic"><span class="form-section-heading-icon"><i class="bi bi-briefcase-fill"></i></span><span class="form-section-heading-copy"><strong>Job Details</strong><small>Department, post name and complete recruitment information</small></span></div>
 <div class="form-section-body">
 <div class="row">
-<div class="col-md-6 mb-3"><label>Department</label><input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars(postValue('department')); ?>"></div>
-<div class="col-md-6 mb-3"><label>Name Of the Post <span class="text-danger">*</span></label><input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars(postValue('title')); ?>" required></div>
+<div class="col-md-4 mb-3"><label>Job Type</label><select class="form-select" name="job_type"><option value="government" <?php echo $requestedJobType === 'government' ? 'selected' : ''; ?>>Government Job</option><option value="private" <?php echo $requestedJobType === 'private' ? 'selected' : ''; ?>>Private Job</option></select></div>
+<div class="col-md-4 mb-3"><label>Company / Department</label><input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars(postValue('department')); ?>"></div>
+<div class="col-md-4 mb-3"><label>Name Of the Post <span class="text-danger">*</span></label><input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars(postValue('title')); ?>" required></div>
 <input type="hidden" name="qualification" value=""><input type="hidden" name="vacancies" value=""><input type="hidden" name="location" value=""><input type="hidden" name="salary" value="">
 <div class="col-12 mb-3"><label>Short Information</label><textarea class="form-control" rows="4" name="short_info" placeholder="Paste or type a short introduction"><?php echo htmlspecialchars(postValue('short_info')); ?></textarea></div>
 </div>
