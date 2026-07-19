@@ -13,7 +13,7 @@ $baseUrl = rtrim(SITE_URL, '/');
 */
 $socialLinks = [
     'twitter'   => '',
-    'facebook'  => '',
+    'facebook'  => 'https://www.facebook.com/profile.php?id=61591909117618',
     'telegram'  => '',
     'instagram' => '',
     'whatsapp'  => '',
