@@ -1,6 +1,7 @@
 <?php
 include '../includes/auth.php';
 include '../includes/db.php';
+require_once '../includes/job-type.php';
 
 $pageTitle = 'Dashboard';
 
@@ -47,6 +48,11 @@ $hasPublicationStatus = dashboardColumnExists(
     'publication_status'
 );
 $hasDeletedAt = dashboardColumnExists($conn, 'jobs', 'deleted_at');
+$hasJobType = jobTypeColumnExists($conn);
+
+$privateJobs = $hasJobType
+    ? dashboardCount($conn, "SELECT COUNT(*) FROM jobs WHERE job_type = 'private'" . ($hasDeletedAt ? " AND deleted_at IS NULL" : ""))
+    : 0;
 
 $totalJobs = dashboardCount(
     $conn,
@@ -156,7 +162,15 @@ include 'includes/sidebar.php';
                 href="<?= SITE_URL ?>/admin/jobs/add-job.php"
             >
                 <i class="bi bi-plus-circle me-1"></i>
-                Add Job
+                Add Government Job
+            </a>
+
+            <a
+                class="btn btn-success"
+                href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private"
+            >
+                <i class="bi bi-building-add me-1"></i>
+                Add Private Job
             </a>
 
             <a
@@ -173,6 +187,7 @@ include 'includes/sidebar.php';
         <?php
         $cards = [
             ['Total Jobs', $totalJobs, 'bi-briefcase', '#e8f1ff', '#0d6efd'],
+            ['Private Jobs', $privateJobs, 'bi-building-check', '#e7fbff', '#0a7f95'],
             ['Published', $publishedJobs, 'bi-check-circle', '#e9f8ef', '#198754'],
             ['Draft Jobs', $draftJobs, 'bi-file-earmark', '#fff7df', '#b7791f'],
             ['Trash', $trashJobs, 'bi-trash3', '#fdecec', '#dc3545'],
@@ -318,7 +333,12 @@ include 'includes/sidebar.php';
                 <div class="card-body d-grid gap-2">
                     <a class="quick-action" href="<?= SITE_URL ?>/admin/jobs/add-job.php">
                         <i class="bi bi-plus-circle text-primary"></i>
-                        Add a new job
+                        Add a government job
+                    </a>
+
+                    <a class="quick-action" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private">
+                        <i class="bi bi-building-add text-success"></i>
+                        Add a private job
                     </a>
 
                     <a class="quick-action" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=draft">
