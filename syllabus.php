@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Government Exam Syllabus 2026 | NaukariNotice';
+$seoDescription = 'Browse the latest government job exam syllabus and patterns with official PDF download links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/syllabus.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Government Exam Syllabus', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -55,16 +64,17 @@ $result = $conn->query("
 ">
 
     <!-- Header -->
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
-        Latest Syllabus
-    </div>
+        Latest Government Exam Syllabus
+    </h1>
 
     <!-- Syllabus List -->
     <ul style="
@@ -129,6 +139,7 @@ $result = $conn->query("
 
 </div>
 </section>
+
 
 
 
