@@ -10,6 +10,7 @@ $navigationItems = [
     ['href' => 'syllabus.php', 'label' => 'Syllabus', 'icon' => 'bi-journal-bookmark-fill'],
     ['href' => 'admissions.php', 'label' => 'Admissions', 'icon' => 'bi-mortarboard-fill'],
     ['href' => 'scholarships.php', 'label' => 'Scholarships', 'icon' => 'bi-award-fill'],
+    ['href' => 'schemes.php', 'label' => 'Schemes', 'icon' => 'bi-building-fill'],
     ['href' => 'private-jobs.php', 'label' => 'Private Jobs', 'icon' => 'bi-building-check'],
 ];
 ?>
