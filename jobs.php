@@ -1,6 +1,9 @@
 <?php
 include 'includes/db.php';
 require_once 'includes/url-helper.php';
+require_once 'includes/job-type.php';
+
+$governmentJobCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $pageTitle = 'Latest Government Jobs | Naukari Notice';
@@ -25,6 +28,7 @@ $totalQuery = $conn->query("
     FROM jobs
     WHERE publication_status = 'published'
       AND deleted_at IS NULL
+      AND {$governmentJobCondition}
 ");
 $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
@@ -35,6 +39,7 @@ $stmt = $conn->prepare("
     FROM jobs
     WHERE publication_status = 'published'
       AND deleted_at IS NULL
+      AND {$governmentJobCondition}
     ORDER BY updated_at DESC, id DESC
     LIMIT ? OFFSET ?
 ");
