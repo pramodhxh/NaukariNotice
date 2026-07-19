@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $conn->query("DELETE FROM manual_content_links WHERE content_id=".$id);
         foreach(($_POST['custom_link_title']??[]) as $i=>$lt){
             $lt=trim((string)$lt);$lu=trim((string)($_POST['custom_link_url'][$i]??''));$lx=trim((string)($_POST['custom_link_text'][$i]??'Click Here'));
-            if($lt===''||$lu==='')continue;if($lx==='')$lx='Click Here';$so=$i+1;
+            if($lu==='')continue;if($lx==='')$lx='Click Here';if($lt==='')$lt=$lx;$so=$i+1;
             $q=$conn->prepare("INSERT INTO manual_content_links(content_id,link_title,link_text,link_url,sort_order)VALUES(?,?,?,?,?)");
             $q->bind_param('isssi',$id,$lt,$lx,$lu,$so);if(!$q->execute())throw new RuntimeException($q->error);$q->close();
         }

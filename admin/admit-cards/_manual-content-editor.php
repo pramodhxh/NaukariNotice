@@ -212,8 +212,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $linkTitle = trim((string) $linkTitle);
                 $linkUrl = trim((string) ($_POST['custom_link_url'][$i] ?? ''));
                 $linkText = trim((string) ($_POST['custom_link_text'][$i] ?? 'Click Here'));
-                if ($linkTitle === '' || $linkUrl === '') continue;
+                if ($linkUrl === '') continue;
                 if ($linkText === '') $linkText = 'Click Here';
+                if ($linkTitle === '') $linkTitle = $linkText;
                 $sortOrder = $i + 1;
                 $linkStmt = $conn->prepare('INSERT INTO manual_content_links (content_id, link_title, link_text, link_url, sort_order) VALUES (?,?,?,?,?)');
                 if (!$linkStmt) throw new RuntimeException($conn->error);
