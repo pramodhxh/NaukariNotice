@@ -56,6 +56,7 @@ $addUrl = static function (string $loc, string $lastmod = '') use (&$urls, &$see
 $staticPages = [
     '/',
     '/jobs.php',
+    '/private-jobs.php',
     '/results.php',
     '/admit-card.php',
     '/answer-keys.php',
