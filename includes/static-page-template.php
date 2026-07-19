@@ -1,6 +1,13 @@
 <?php
 if (!defined('SITE_URL')) require_once __DIR__ . '/config.php';
 $pageTitle = $staticPageTitle . ' | NaukariNotice';
+$seoTitle = $pageTitle;
+$seoDescription = $staticPageDescription;
+$seoCanonical = rtrim(SITE_URL, '/') . '/' . basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => $staticPageTitle, 'url' => $seoCanonical],
+];
 include __DIR__ . '/header.php';
 ?>
 <div class="site-shell">
@@ -22,3 +29,4 @@ include __DIR__ . '/header.php';
 </div></article></div></main>
 <?php include __DIR__ . '/footer.php'; ?>
 </div>
+

@@ -6,6 +6,11 @@ Options -Indexes -MultiViews
 
     RewriteRule ^sitemap\.xml$ sitemap.php [L,NC]
 
+    # Consolidate obsolete/empty aliases onto the maintained public pages.
+    RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
+    RewriteRule ^contact\.php$ /contact-us.php [R=301,L,NC]
+    RewriteRule ^answer-key\.php$ /answer-keys.php [R=301,L,NC]
+
     # Job details
     RewriteRule ^job/([^/]+)/?$ job-details.php?slug=$1 [L,QSA,NC]
 

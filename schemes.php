@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Government Schemes 2026: Eligibility & Benefits | NaukariNotice';
+$seoDescription = 'Discover current government schemes, eligibility criteria, benefits, deadlines and official application links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/schemes.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Government Schemes', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -27,16 +36,17 @@ $result = $conn->query("
 ">
 
     <!-- Heading -->
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
-        Government Schemes
-    </div>
+        Latest Government Schemes
+    </h1>
 
     <!-- Scheme List -->
     <ul style="
@@ -100,4 +110,5 @@ $result = $conn->query("
 
 </div>
 </section>
+
 

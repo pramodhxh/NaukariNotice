@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Important Government & Education Links | NaukariNotice';
+$seoDescription = 'Access useful official government, recruitment, education and public-service websites from one directory.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/important-links.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Important Government & Education Links', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 include 'includes/topbar.php';
 include 'includes/navbar.php';
@@ -14,7 +23,7 @@ $result = $conn->query("
 
 <div class="container my-5">
 
-    <h2 class="mb-4 text-center">Important Links</h2>
+    <h1 class="mb-4 text-center">Important Government and Education Links</h1>
 
     <div class="row">
 

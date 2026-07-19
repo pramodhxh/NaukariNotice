@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Latest Scholarships 2026 in India | NaukariNotice';
+$seoDescription = 'Find current scholarships in India, including eligibility, award details, deadlines and official application links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/scholarships.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Latest Scholarships', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -27,16 +36,17 @@ $result = $conn->query("
 ">
 
     <!-- Heading -->
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
-        Latest Scholarships
-    </div>
+        Latest Scholarships in India
+    </h1>
 
     <!-- Scholarship List -->
     <ul style="
@@ -100,4 +110,5 @@ $result = $conn->query("
 
 </div>
 </section>
+
 

@@ -202,7 +202,7 @@ $seoSchemaGraph[] = [
     'url' => rtrim((string) SITE_URL, '/') . '/',
     'logo' => [
         '@type' => 'ImageObject',
-        'url' => $seoImage
+        'url' => seoAbsoluteUrl($seoDefaultImage)
     ]
 ];
 
@@ -263,3 +263,4 @@ if ($seoSchemaGraph !== []) {
         . '</script>';
 }
 ?>
+

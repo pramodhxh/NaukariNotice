@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Government Exam Answer Keys 2026 | NaukariNotice';
+$seoDescription = 'Find the latest government exam answer keys, response sheets, objection notices and official download links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/answer-keys.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Government Exam Answer Keys', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -59,16 +68,17 @@ if (!$result) {
     overflow:hidden;
 ">
 
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
-        Latest Answer Keys
-    </div>
+        Latest Government Exam Answer Keys
+    </h1>
 
     <ul style="padding:20px 30px;margin:0;">
 
