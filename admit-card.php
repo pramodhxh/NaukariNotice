@@ -1,5 +1,17 @@
 <?php
 include 'includes/db.php';
+
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$seoTitle = $page > 1
+    ? 'Government Exam Admit Cards – Page ' . $page . ' | NaukariNotice'
+    : 'Government Exam Admit Cards 2026 | NaukariNotice';
+$seoDescription = 'Download the latest government exam admit cards and hall tickets, with exam dates and official download links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/admit-card.php' . ($page > 1 ? '?page=' . $page : '');
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Government Exam Admit Cards', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -10,12 +22,6 @@ include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
 $limit = 20;
-$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
-
-if ($page < 1) {
-    $page = 1;
-}
-
 $offset = ($page - 1) * $limit;
 
 /*
@@ -156,16 +162,17 @@ $result = $stmt->get_result();
     overflow:hidden;
 ">
 
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
-        Latest Admit Cards
-    </div>
+        Latest Government Exam Admit Cards
+    </h1>
 
     <ul style="padding:20px 30px;margin:0;">
 
@@ -284,3 +291,4 @@ $result = $stmt->get_result();
 </section>
 
 </div>
+
