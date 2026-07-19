@@ -71,7 +71,10 @@ $managementOpen = adminSidebarOpen([
         </button>
 
         <div class="collapse side-sub<?= $jobsOpen ? ' show' : '' ?>" id="jobsMenu">
-            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php">Add New Job</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=government">Add Government Job</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=government">Government Jobs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private">Add Private Job</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=private">Private Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php">All Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=draft">Draft Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=published">Published Jobs</a>

@@ -81,6 +81,10 @@ $socialItems = [
                         <i class="bi bi-chevron-right"></i> Latest Jobs
                     </a>
 
+                    <a href="<?php echo $baseUrl; ?>/private-jobs.php">
+                        <i class="bi bi-chevron-right"></i> Private Jobs
+                    </a>
+
                     <a href="<?php echo $baseUrl; ?>/results.php">
                         <i class="bi bi-chevron-right"></i> Results
                     </a>

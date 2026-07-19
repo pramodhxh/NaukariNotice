@@ -1,6 +1,7 @@
 <?php
 include 'includes/db.php';
 require_once 'includes/url-helper.php';
+require_once 'includes/job-type.php';
 
 /*
  * Admin preview mode reuses this exact public rendering template.
@@ -85,6 +86,9 @@ if (!$result || $result->num_rows === 0) {
 
 $job = $result->fetch_assoc();
 $id = (int) $job['id'];
+$jobType = normalizeJobType($job['job_type'] ?? 'government');
+$jobIndexPath = $jobType === 'private' ? '/private-jobs.php' : '/jobs.php';
+$jobIndexLabel = $jobType === 'private' ? 'Private Jobs' : 'Latest Jobs';
 
 /* Drafts and trashed records must never be available as normal public pages. */
 $publicationStatus = (string) ($job['publication_status'] ?? 'published');
@@ -181,8 +185,8 @@ $seoBreadcrumbs = [
         'url' => rtrim((string) SITE_URL, '/') . '/'
     ],
     [
-        'name' => 'Latest Jobs',
-        'url' => rtrim((string) SITE_URL, '/') . '/jobs.php'
+        'name' => $jobIndexLabel,
+        'url' => rtrim((string) SITE_URL, '/') . $jobIndexPath
     ],
     [
         'name' => $seoJobTitle !== '' ? $seoJobTitle : 'Job Details',
@@ -1200,8 +1204,8 @@ include 'includes/breaking-news.php';
 
         <span class="job-breadcrumb-separator" aria-hidden="true">›</span>
 
-        <a href="<?php echo e(rtrim((string) SITE_URL, '/') . '/jobs.php'); ?>">
-            Latest Jobs
+        <a href="<?php echo e(rtrim((string) SITE_URL, '/') . $jobIndexPath); ?>">
+            <?php echo e($jobIndexLabel); ?>
         </a>
 
         <span class="job-breadcrumb-separator" aria-hidden="true">›</span>
@@ -2073,6 +2077,7 @@ $relatedCategoryId = (int) ($job['category_id'] ?? 0);
 $relatedDepartment = trim((string) ($job['department'] ?? ''));
 $relatedLocation = trim((string) ($job['location'] ?? ''));
 $relatedJobs = [];
+$relatedTypeCondition = jobTypeSqlCondition($conn, 'jobs', $jobType);
 
 $relatedStmt = $conn->prepare(
     "SELECT id, title, slug, department, location
@@ -2080,6 +2085,7 @@ $relatedStmt = $conn->prepare(
      WHERE publication_status = 'published'
        AND deleted_at IS NULL
        AND id <> ?
+       AND {$relatedTypeCondition}
      ORDER BY
        CASE
          WHEN category_id = ? AND ? > 0 THEN 0
@@ -2115,7 +2121,7 @@ if ($relatedStmt) {
 ?>
 
 <?php if ($relatedJobs !== []) { ?>
-<div class="job-section-title">🔎 Related Government Jobs</div>
+<div class="job-section-title">🔎 Related <?php echo e($jobType === 'private' ? 'Private Jobs' : 'Government Jobs'); ?></div>
 <div class="job-section-body">
     <ul class="related-job-list">
         <?php foreach ($relatedJobs as $relatedJob) { ?>
@@ -2166,12 +2172,13 @@ if ($mobileNotificationUrl === '' && !empty($job['notification_pdf'])) {
 
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;">
 <div class="sidebar-section-title">
-    Latest Jobs
+    <?php echo e($jobType === 'private' ? 'Latest Private Jobs' : 'Latest Jobs'); ?>
 </div>
 
 <ul style="padding:15px 20px 10px 30px;margin:0;">
 <?php
-$latest = $conn->query("SELECT id, title, slug FROM jobs WHERE publication_status = 'published' AND deleted_at IS NULL ORDER BY id DESC LIMIT 8");
+$latestTypeCondition = jobTypeSqlCondition($conn, 'jobs', $jobType);
+$latest = $conn->query("SELECT id, title, slug FROM jobs WHERE publication_status = 'published' AND deleted_at IS NULL AND {$latestTypeCondition} ORDER BY id DESC LIMIT 8");
 if ($latest && $latest->num_rows > 0) {
     while ($latestJob = $latest->fetch_assoc()) {
 ?>

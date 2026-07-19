@@ -1,6 +1,7 @@
 <?php
 include_once __DIR__ . '/db.php';
 require_once __DIR__ . '/url-helper.php';
+require_once __DIR__ . '/job-type.php';
 
 $sections = [
     [
@@ -61,9 +62,10 @@ function homeBoxEscape($value): string
 /**
  * Return the SQL query for a homepage box.
  */
-function homeBoxQuery(string $table): string
+function homeBoxQuery(string $table, mysqli $conn): string
 {
-    $published = "j.publication_status='published' AND j.deleted_at IS NULL";
+    $published = "j.publication_status='published' AND j.deleted_at IS NULL AND "
+        . jobTypeSqlCondition($conn, 'j', 'government');
 
     switch ($table) {
         case 'jobs':
@@ -603,7 +605,7 @@ function homeBoxItemUrl(array $section, array $row): array
 
             <?php foreach ($sections as $section): ?>
                 <?php
-                $query  = homeBoxQuery($section['table']);
+                $query  = homeBoxQuery($section['table'], $conn);
                 $result = $conn->query($query);
                 ?>
 

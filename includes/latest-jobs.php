@@ -1,6 +1,9 @@
 <?php
 include_once __DIR__ . '/db.php';
 include_once __DIR__ . '/functions.php';
+include_once __DIR__ . '/job-type.php';
+
+$governmentJobCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
 ?>
 
 <section class="section-space">
@@ -25,6 +28,7 @@ $sql = "SELECT
             status
         FROM jobs
         WHERE status='Active'
+          AND {$governmentJobCondition}
         ORDER BY id DESC
         LIMIT 6";
 
