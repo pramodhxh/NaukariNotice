@@ -1,14 +1,15 @@
 <?php
 include 'includes/db.php';
+$q = trim((string) ($_GET['q'] ?? ''));
+$seoTitle = $q !== ''
+    ? 'Search results for ' . $q . ' | NaukariNotice'
+    : 'Search Government Jobs | NaukariNotice';
+$seoDescription = 'Search NaukariNotice for government jobs by title, department, qualification or location.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/search.php';
+$seoRobots = 'noindex,follow';
 include 'includes/header.php';
 include 'includes/topbar.php';
 include 'includes/navbar.php';
-
-$q = "";
-
-if (isset($_GET['q'])) {
-    $q = trim($_GET['q']);
-}
 
 $searchTerm = "%" . $q . "%";
 
@@ -39,7 +40,7 @@ $result = $stmt->get_result();
 
 <div class="container my-5">
 
-    <h2 class="mb-4">Search Jobs</h2>
+    <h1 class="mb-4">Search Government Jobs</h1>
 
     <form method="GET" class="mb-4">
 
