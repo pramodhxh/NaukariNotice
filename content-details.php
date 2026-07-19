@@ -107,7 +107,7 @@ include 'includes/header.php';
 <style>
 .mc-details-wrap{padding:30px 0;background:#f5f5f5}.mc-card{background:#fff;border:1px solid #ddd;border-radius:5px;overflow:hidden}
 .mc-title{background:#a0003d;color:#fff;padding:12px 16px;text-align:center}.mc-title h1{margin:0;font-size:24px;line-height:1.25}.mc-body{padding:20px}
-.mc-section{margin-bottom:20px;border:1px solid #e0e0e0;border-radius:4px;overflow:hidden}.mc-section h3{margin:0;background:#f2a100;color:#111;padding:10px 14px;font-size:19px}
+.mc-section{margin-bottom:20px;border:1px solid #e0e0e0;border-radius:4px;overflow:hidden}.mc-section h3{margin:0;background:#f2a100;color:#111;padding:10px 14px;font-size:16px;line-height:1.3}
 .mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}
 .mc-preview{background:#fff3cd;color:#664d03;padding:10px 15px;text-align:center;font-weight:700}.mc-featured{max-width:100%;height:auto;display:block;margin:0 auto 20px}
 
@@ -144,6 +144,7 @@ include 'includes/header.php';
 @media(max-width:767px){
     .mc-title{padding:10px 12px}
     .mc-title h1{font-size:20px;line-height:1.28}
+    .mc-section h3{font-size:15px}
     .mc-breadcrumb{gap:5px;padding:7px 9px;font-size:11px}
 }
 
@@ -162,7 +163,8 @@ include 'includes/header.php';
     align-items:center;
     gap:11px;
     color:#111827;
-    font-size:20px;
+    font-size:16px;
+    line-height:1.3;
     font-weight:800;
     background:linear-gradient(135deg,#ffb11b 0%,#f59e0b 55%,#ffd166 100%);
     border-bottom:1px solid rgba(17,24,39,.1);
@@ -263,7 +265,7 @@ include 'includes/header.php';
     .mc-link-card{min-height:44px;padding:6px 9px}
     .mc-link-icon{width:30px;height:30px;flex-basis:30px;font-size:14px}
     .mc-link-text{font-size:12px;line-height:1.25}
-    .mc-links-heading{font-size:18px}
+    .mc-links-heading{font-size:15px}
 }
 </style>
 <section class="mc-details-wrap"><div class="container">
