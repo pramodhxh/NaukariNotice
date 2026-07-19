@@ -1474,7 +1474,7 @@ small,
 
 
 /* Keep all ten navigation items visible at compact desktop/tablet widths. */
-@media (min-width: 768px) and (max-width: 1399.98px) {
+@media (min-width: 768px) {
     .main-navbar .container {
         max-width: 100% !important;
         padding-left: 8px !important;
