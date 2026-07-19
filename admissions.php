@@ -1,5 +1,14 @@
 <?php
 include 'includes/db.php';
+
+$seoTitle = 'Latest Admissions 2026, Forms & Dates | NaukariNotice';
+$seoDescription = 'Explore current admission notices, eligibility, important dates, application forms and official notification links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/admissions.php';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Latest Admissions', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 
@@ -117,16 +126,17 @@ if ($result === false) {
 ">
 
     <!-- Header -->
-    <div style="
+    <h1 style="
         background:#a0003d;
         color:white;
         text-align:center;
         font-size:26px;
         font-weight:700;
         padding:10px;
+        margin:0;
     ">
         Latest Admissions
-    </div>
+    </h1>
 
     <!-- Admission List -->
     <ul style="padding:20px 30px;margin:0;">
@@ -189,4 +199,5 @@ if ($result === false) {
 
 </div>
 </section>
+
 
