@@ -1,6 +1,14 @@
 <?php
 include '../../includes/auth.php';
 include '../../includes/db.php';
+require_once '../../includes/job-type.php';
+
+$jobTypeSchemaReady = ensureJobTypeColumn($conn);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$jobTypeSchemaReady) {
+    http_response_code(500);
+    exit('Private Jobs setup is incomplete. Run migrations/20260720_add_job_type.sql and reload this page.');
+}
 
 if (!isset($_GET['id'])) {
     die("Invalid Job ID");
@@ -112,11 +120,18 @@ if ($result->num_rows == 0) {
 }
 
 $job = $result->fetch_assoc();
+$currentJobType = normalizeJobType($job['job_type'] ?? 'government');
+
+if (!$jobTypeSchemaReady) {
+    $message = 'Private Jobs setup could not update the database. Run the provided migration before changing job type.';
+    $messageType = 'danger';
+}
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     $submitAction = $_POST['submit_action'] ?? 'publish';
     $publicationStatus = ($submitAction === 'publish') ? 'published' : 'draft';
+    $jobType = normalizeJobType(postValue('job_type', $currentJobType));
 
     $title = postValue('title');
     $slug = generateUniqueSlug($conn, $title, $id);
@@ -268,6 +283,10 @@ if ($manualPostUpdate === '' || $manualPostUpdate === ($job['post_update'] ?? ''
         if (tableColumnExists($conn, 'jobs', $column)) $updateData[$column] = $value;
     }
 
+    if (tableColumnExists($conn, 'jobs', 'job_type')) {
+        $updateData['job_type'] = $jobType;
+    }
+
     if (tableColumnExists($conn, 'jobs', 'publication_status')) {
         $updateData['publication_status'] = $publicationStatus;
     } elseif (tableColumnExists($conn, 'jobs', 'status')) {
@@ -416,6 +435,7 @@ if ($manualPostUpdate === '' || $manualPostUpdate === ($job['post_update'] ?? ''
         $stmt->execute();
         $result = $stmt->get_result();
         $job = $result->fetch_assoc();
+        $currentJobType = normalizeJobType($job['job_type'] ?? $jobType);
     } else {
         $message = "Error: " . $update->error;
     }
@@ -477,6 +497,10 @@ if (!is_array($decodedVacancy) || (int) ($decodedVacancy['version'] ?? 0) !== 2)
         $initialVacancyJson = '';
     }
 }
+
+$pageTitle = $currentJobType === 'private'
+    ? 'Edit Private Job'
+    : 'Edit Government Job';
 
 include '../includes/header.php';
 include '../includes/sidebar.php';
@@ -732,7 +756,7 @@ include '../includes/sidebar.php';
 
 <div class="container-fluid">
 
-<div class="mb-2"><h2 class="job-editor-page-heading"><span class="page-heading-icon"><i class="bi bi-pencil-square"></i></span>Edit Job</h2><p class="job-editor-page-subtitle">Update job information or any related module without changing the existing workflow.</p></div>
+<div class="mb-2"><h2 class="job-editor-page-heading"><span class="page-heading-icon"><i class="bi bi-pencil-square"></i></span>Edit <?php echo $currentJobType === 'private' ? 'Private Job' : 'Government Job'; ?></h2><p class="job-editor-page-subtitle">Update job information or any related module without changing the existing workflow.</p></div>
 
 <div class="form-sections-toolbar" aria-label="Form section controls">
     <button type="button" class="btn btn-outline-primary btn-sm" id="expandAllSections">
@@ -757,8 +781,9 @@ include '../includes/sidebar.php';
 <div class="form-section-title basic"><span class="form-section-heading-icon"><i class="bi bi-briefcase-fill"></i></span><span class="form-section-heading-copy"><strong>Job Details</strong><small>Department, post name and complete recruitment information</small></span></div>
 <div class="form-section-body">
 <div class="row">
-<div class="col-md-6 mb-3"><label>Department</label><input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars($job['department'] ?? ''); ?>"></div>
-<div class="col-md-6 mb-3"><label>Name Of the Post <span class="text-danger">*</span></label><input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars($job['title'] ?? ''); ?>" required></div>
+<div class="col-md-4 mb-3"><label>Job Type</label><select class="form-select" name="job_type"><option value="government" <?php echo $currentJobType === 'government' ? 'selected' : ''; ?>>Government Job</option><option value="private" <?php echo $currentJobType === 'private' ? 'selected' : ''; ?>>Private Job</option></select></div>
+<div class="col-md-4 mb-3"><label>Company / Department</label><input type="text" class="form-control" name="department" value="<?php echo htmlspecialchars($job['department'] ?? ''); ?>"></div>
+<div class="col-md-4 mb-3"><label>Name Of the Post <span class="text-danger">*</span></label><input type="text" class="form-control" name="title" value="<?php echo htmlspecialchars($job['title'] ?? ''); ?>" required></div>
 <input type="hidden" name="qualification" value=""><input type="hidden" name="vacancies" value=""><input type="hidden" name="location" value=""><input type="hidden" name="salary" value="">
 <div class="col-12 mb-3"><label>Short Information</label><textarea class="form-control" rows="4" name="short_info" placeholder="Paste or type a short introduction"><?php echo htmlspecialchars($job['short_info'] ?? ''); ?></textarea></div>
 </div>
@@ -1087,7 +1112,7 @@ if ($customLinks && $customLinks->num_rows > 0) {
 <button type="submit" name="submit_action" value="draft" class="btn btn-outline-secondary btn-lg">💾 Save Draft</button>
 <button type="submit" name="submit_action" value="preview" class="btn btn-primary btn-lg" id="savePreviewButton">👁 Save &amp; Preview</button>
 <button type="submit" name="submit_action" value="publish" class="btn btn-success btn-lg">🚀 Update &amp; Publish</button>
-<a href="manage-jobs.php" class="btn btn-outline-dark btn-lg">Back</a>
+<a href="manage-jobs.php?job_type=<?php echo urlencode($currentJobType); ?>" class="btn btn-outline-dark btn-lg">Back</a>
 <small class="text-muted w-100 mt-1">Current status: <strong><?php echo htmlspecialchars(($job['publication_status'] ?? $job['status'] ?? 'published')); ?></strong>. Preview saves your latest changes as a draft first.</small>
 </div>
 
