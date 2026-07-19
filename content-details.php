@@ -6,6 +6,20 @@ $slug = isset($_GET['slug']) ? trim((string) $_GET['slug']) : '';
 $routeType = isset($_GET['type']) ? trim((string) $_GET['type']) : '';
 $preview = isset($_GET['preview']) && $_GET['preview'] === '1';
 
+if ($preview) {
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        session_start();
+    }
+
+    $isAdminAuthenticated = !empty($_SESSION['admin_id'])
+        || !empty($_SESSION['admin_logged_in']);
+
+    if (!$isAdminAuthenticated) {
+        http_response_code(403);
+        exit('Administrator login required for preview.');
+    }
+}
+
 if ($slug !== '') {
     $stmt = $conn->prepare("SELECT * FROM manual_contents WHERE slug=? LIMIT 1");
     $stmt->bind_param('s', $slug);
@@ -36,6 +50,55 @@ $linkStmt = $conn->prepare("SELECT * FROM manual_content_links WHERE content_id=
 $linkStmt->bind_param('i', $contentId);
 $linkStmt->execute();
 $links = $linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+$typeRoutes = [
+    'result' => 'result',
+    'admit_card' => 'admit-card',
+    'answer_key' => 'answer-key',
+    'syllabus' => 'syllabus',
+    'admission' => 'admission',
+    'scholarship' => 'scholarship',
+    'scheme' => 'scheme',
+    'important_link' => 'important-link',
+];
+$typeLabels = [
+    'result' => 'Results',
+    'admit_card' => 'Admit Cards',
+    'answer_key' => 'Answer Keys',
+    'syllabus' => 'Syllabus',
+    'admission' => 'Admissions',
+    'scholarship' => 'Scholarships',
+    'scheme' => 'Government Schemes',
+    'important_link' => 'Important Links',
+];
+$typeIndexes = [
+    'result' => '/results.php',
+    'admit_card' => '/admit-card.php',
+    'answer_key' => '/answer-keys.php',
+    'syllabus' => '/syllabus.php',
+    'admission' => '/admissions.php',
+    'scholarship' => '/scholarships.php',
+    'scheme' => '/schemes.php',
+    'important_link' => '/important-links.php',
+];
+$contentType = (string) $content['content_type'];
+$preferredPath = $slug !== ''
+    ? '/' . $typeRoutes[$contentType] . '/' . rawurlencode($slug)
+    : '/content-details.php?id=' . $contentId;
+$seoTitle = trim((string) ($content['seo_title'] ?? '')) ?: (string) $content['title'] . ' | NaukariNotice';
+$seoDescription = trim((string) ($content['meta_description'] ?? ''))
+    ?: (trim((string) ($content['short_info'] ?? '')) ?: trim((string) ($content['description'] ?? '')));
+$seoCanonical = trim((string) ($content['canonical_url'] ?? '')) ?: rtrim(SITE_URL, '/') . $preferredPath;
+$seoImage = !empty($content['featured_image'])
+    ? rtrim(SITE_URL, '/') . '/uploads/images/manual-content/' . rawurlencode((string) $content['featured_image'])
+    : null;
+$seoType = 'article';
+$seoRobots = $preview ? 'noindex,nofollow,noarchive' : 'index,follow';
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => $typeLabels[$contentType], 'url' => rtrim(SITE_URL, '/') . $typeIndexes[$contentType]],
+    ['name' => (string) $content['title'], 'url' => $seoCanonical],
+];
 
 include 'includes/header.php';
 ?>
