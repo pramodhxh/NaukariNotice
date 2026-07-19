@@ -4,6 +4,7 @@ $current_page = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
 $navigationItems = [
     ['href' => 'index.php', 'label' => 'Home', 'icon' => 'bi-house-door-fill'],
     ['href' => 'jobs.php', 'label' => 'Latest Jobs', 'icon' => 'bi-briefcase-fill'],
+    ['href' => 'private-jobs.php', 'label' => 'Private Jobs', 'icon' => 'bi-building-check'],
     ['href' => 'results.php', 'label' => 'Results', 'icon' => 'bi-trophy-fill'],
     ['href' => 'admit-card.php', 'label' => 'Admit Card', 'icon' => 'bi-person-vcard-fill'],
     ['href' => 'answer-keys.php', 'label' => 'Answer Key', 'icon' => 'bi-key-fill'],
