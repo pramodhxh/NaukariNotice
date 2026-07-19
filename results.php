@@ -1,11 +1,23 @@
 <?php
 include 'includes/db.php';
+
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$seoTitle = $page > 1
+    ? 'Latest Government Exam Results – Page ' . $page . ' | NaukariNotice'
+    : 'Latest Government Exam Results 2026 | NaukariNotice';
+$seoDescription = 'Check the latest government exam results, merit lists, scorecards and result download links from official recruiting organisations.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/results.php' . ($page > 1 ? '?page=' . $page : '');
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Latest Government Exam Results', 'url' => $seoCanonical],
+];
+
 include 'includes/header.php';
 ?>
 <div class="site-shell">
 <?php include 'includes/navbar.php'; include 'includes/breaking-news.php';
 
-$limit=20;$page=max(1,(int)($_GET['page']??1));$offset=($page-1)*$limit;
+$limit=20;$offset=($page-1)*$limit;
 
 $totalQuery=$conn->query("
 SELECT
@@ -61,7 +73,7 @@ ORDER BY sort_key DESC LIMIT ? OFFSET ?");
 $stmt->bind_param('ii',$limit,$offset);$stmt->execute();$result=$stmt->get_result();
 ?>
 <section style="padding:30px 0;background:#f5f5f5;"><div class="container"><div style="background:#fff;border:2px solid #f2a100;border-radius:3px;overflow:hidden">
-<div style="background:#a0003d;color:#fff;text-align:center;font-size:26px;font-weight:700;padding:10px">Latest Results</div>
+<h1 style="background:#a0003d;color:#fff;text-align:center;font-size:26px;font-weight:700;padding:10px;margin:0">Latest Government Exam Results</h1>
 <ul style="padding:20px 30px;margin:0">
 <?php if($result&&$result->num_rows>0):while($row=$result->fetch_assoc()):?>
 <li style="margin-bottom:18px;line-height:1.6">
