@@ -364,6 +364,85 @@ if (
     }
 }
 
+
+/*
+ * Automatic FAQ data.
+ * The same questions and answers are rendered visibly near the bottom of the
+ * page, so the FAQPage structured data accurately reflects page content.
+ */
+$jobFaqItems = [];
+
+$faqLastDate = trim((string) ($job['last_date'] ?? ''));
+if ($faqLastDate !== '') {
+    $jobFaqItems[] = [
+        'question' => 'What is the last date to apply for ' . $schemaTitle . '?',
+        'answer' => 'The last date to apply is ' . $faqLastDate . '.'
+    ];
+}
+
+$faqQualification = trim((string) ($job['qualification'] ?? ''));
+if ($faqQualification !== '') {
+    $jobFaqItems[] = [
+        'question' => 'What is the required qualification for ' . $schemaTitle . '?',
+        'answer' => 'The required qualification is ' . $faqQualification . '.'
+    ];
+}
+
+$faqVacancies = trim((string) ($job['vacancies'] ?? ''));
+if ($faqVacancies !== '' && $faqVacancies !== '0' && $faqVacancies !== '0.00') {
+    $jobFaqItems[] = [
+        'question' => 'How many vacancies are available for ' . $schemaTitle . '?',
+        'answer' => 'There are ' . $faqVacancies . ' vacancies listed for this recruitment.'
+    ];
+}
+
+$faqAgeLimit = trim((string) ($job['age_limit'] ?? ''));
+if ($faqAgeLimit !== '') {
+    $jobFaqItems[] = [
+        'question' => 'What is the age limit for ' . $schemaTitle . '?',
+        'answer' => preg_replace('/\\s+/u', ' ', strip_tags($faqAgeLimit))
+    ];
+}
+
+$faqApplicationFee = trim((string) ($job['application_fee'] ?? ''));
+if ($faqApplicationFee !== '') {
+    $jobFaqItems[] = [
+        'question' => 'What is the application fee for ' . $schemaTitle . '?',
+        'answer' => preg_replace('/\\s+/u', ' ', strip_tags($faqApplicationFee))
+    ];
+}
+
+$faqHowToApply = trim((string) ($job['how_to_apply'] ?? ''));
+if ($faqHowToApply !== '') {
+    $jobFaqItems[] = [
+        'question' => 'How can I apply for ' . $schemaTitle . '?',
+        'answer' => preg_replace('/\\s+/u', ' ', strip_tags($faqHowToApply))
+    ];
+}
+
+$jobFaqItems = array_slice($jobFaqItems, 0, 6);
+
+$faqPageSchema = [];
+if ($jobFaqItems !== []) {
+    $faqPageSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(
+            static function (array $item): array {
+                return [
+                    '@type' => 'Question',
+                    'name' => $item['question'],
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => $item['answer']
+                    ]
+                ];
+            },
+            $jobFaqItems
+        )
+    ];
+}
+
 function e($value): string {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
@@ -559,6 +638,21 @@ if ($jobPostingSchema !== []) {
         )
         . ' -->';
 }
+
+if ($faqPageSchema !== []) {
+    echo '<script type="application/ld+json">'
+        . json_encode(
+            $faqPageSchema,
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+            | JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
+        )
+        . '</script>';
+}
+
 ?>
 
 <div class="site-shell">
@@ -712,39 +806,158 @@ include 'includes/breaking-news.php';
     }
 
     .important-links-table .btn{
-        margin:3px;
-        min-width:170px;
-        font-weight:700;
-        border-radius:8px;
-        padding:8px 14px;
-        box-shadow:0 3px 8px rgba(0,0,0,.12);
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:6px;
+        min-width:145px;
+        min-height:34px;
+        margin:2px;
+        padding:7px 12px;
+        border:0;
+        border-radius:7px;
+        font-size:14px;
+        line-height:1.2;
+        font-weight:800;
+        box-shadow:0 3px 8px rgba(0,0,0,.14);
+        transition:
+            transform .16s ease,
+            box-shadow .16s ease,
+            filter .16s ease;
+    }
+
+    .important-links-table .btn:hover{
+        transform:translateY(-1px);
+        box-shadow:0 5px 12px rgba(0,0,0,.18);
+        filter:brightness(1.03);
+    }
+
+    .important-links-table .btn:active{
+        transform:translateY(0);
+        box-shadow:0 2px 5px rgba(0,0,0,.14);
+    }
+
+    .important-links-table .btn-success{
+        background:linear-gradient(135deg,#198754,#20a36a);
+    }
+
+    .important-links-table .btn-primary{
+        background:linear-gradient(135deg,#0d6efd,#2f80ff);
+    }
+
+    .important-links-table .btn-danger{
+        background:linear-gradient(135deg,#dc3545,#ef4d5b);
+    }
+
+    .important-links-table .btn-warning{
+        background:linear-gradient(135deg,#ffc107,#ffb300);
+        color:#111 !important;
+    }
+
+    .important-links-table .btn-info{
+        background:linear-gradient(135deg,#0dcaf0,#39d3f2);
+        color:#082f36 !important;
+    }
+
+    .important-links-table .btn-dark{
+        background:linear-gradient(135deg,#212529,#3b4147);
+    }
+
+    @media (max-width:575.98px){
+        .important-links-table td{
+            padding:8px;
+        }
+
+        .important-links-table .link-label{
+            width:42%;
+            font-size:13px;
+            line-height:1.3;
+        }
+
+        .important-links-table .link-action{
+            width:58%;
+        }
+
+        .important-links-table .btn{
+            width:100%;
+            min-width:0;
+            min-height:32px;
+            margin:0;
+            padding:6px 8px;
+            border-radius:6px;
+            font-size:13px;
+        }
     }
 
 
     .job-share-row{
         display:flex;
         justify-content:flex-end;
-        margin:12px 0 10px;
+        margin:10px 0 8px;
     }
 
     .whatsapp-share-btn{
         display:inline-flex;
         align-items:center;
-        gap:8px;
-        padding:9px 14px;
+        justify-content:center;
+        gap:6px;
+        min-height:34px;
+        padding:7px 12px;
+        border:1px solid rgba(255,255,255,.28);
         border-radius:999px;
-        background:#25D366;
+        background:linear-gradient(135deg,#25D366,#18b957);
         color:#fff !important;
         text-decoration:none;
-        font-size:14px;
+        font-size:13px;
+        line-height:1;
         font-weight:800;
-        box-shadow:0 4px 12px rgba(37,211,102,.28);
-        transition:transform .18s ease, box-shadow .18s ease;
+        box-shadow:0 3px 9px rgba(37,211,102,.24);
+        transition:
+            transform .18s ease,
+            box-shadow .18s ease,
+            filter .18s ease;
     }
 
     .whatsapp-share-btn:hover{
         transform:translateY(-1px);
-        box-shadow:0 6px 16px rgba(37,211,102,.34);
+        box-shadow:0 5px 13px rgba(37,211,102,.32);
+        filter:brightness(1.02);
+    }
+
+    .whatsapp-share-btn:active{
+        transform:translateY(0);
+        box-shadow:0 2px 6px rgba(37,211,102,.22);
+    }
+
+    .whatsapp-share-icon{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        width:18px;
+        height:18px;
+        border-radius:50%;
+        background:rgba(255,255,255,.18);
+        font-size:12px;
+        line-height:1;
+    }
+
+    @media (max-width:575.98px){
+        .job-share-row{
+            margin:9px 0 7px;
+        }
+
+        .whatsapp-share-btn{
+            min-height:32px;
+            padding:6px 11px;
+            gap:5px;
+            font-size:12px;
+        }
+
+        .whatsapp-share-icon{
+            width:17px;
+            height:17px;
+            font-size:11px;
+        }
     }
 
     .last-date-highlight{
@@ -850,6 +1063,123 @@ include 'includes/breaking-news.php';
             width:auto;
         }
     }
+
+    .job-breadcrumb{
+        display:flex;
+        align-items:center;
+        gap:7px;
+        width:100%;
+        margin:0 0 12px;
+        padding:9px 12px;
+        border:1px solid #f2a100;
+        border-radius:8px;
+        background:#fff;
+        color:#343a40;
+        font-size:13px;
+        line-height:1.35;
+        overflow:hidden;
+    }
+
+    .job-breadcrumb-home-icon{
+        flex:0 0 auto;
+        color:#a0003d;
+        font-size:17px;
+        line-height:1;
+    }
+
+    .job-breadcrumb a{
+        flex:0 0 auto;
+        color:#a0003d;
+        font-weight:700;
+        text-decoration:none;
+        white-space:nowrap;
+    }
+
+    .job-breadcrumb a:hover{
+        text-decoration:underline;
+    }
+
+    .job-breadcrumb-separator{
+        flex:0 0 auto;
+        color:#7a002f;
+        font-weight:800;
+    }
+
+    .job-breadcrumb-current{
+        min-width:0;
+        flex:1 1 auto;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        white-space:nowrap;
+        color:#343a40;
+    }
+
+    @media (max-width:575.98px){
+        .job-breadcrumb{
+            gap:5px;
+            margin-bottom:10px;
+            padding:7px 9px;
+            border-radius:7px;
+            font-size:11px;
+        }
+
+        .job-breadcrumb-home-icon{
+            font-size:14px;
+        }
+    }
+
+    .related-job-list{
+        margin:0;
+        padding-left:22px;
+        columns:2;
+        column-gap:32px;
+    }
+
+    .related-job-list li{
+        margin:0 0 10px;
+        break-inside:avoid;
+        line-height:1.45;
+    }
+
+    .related-job-list a{
+        color:#0000ee;
+        text-decoration:underline;
+        font-weight:600;
+    }
+
+    .job-faq-item{
+        border:1px solid #e2bdca;
+        border-radius:7px;
+        background:#fff;
+        margin-bottom:9px;
+        overflow:hidden;
+    }
+
+    .job-faq-item:last-child{
+        margin-bottom:0;
+    }
+
+    .job-faq-item summary{
+        cursor:pointer;
+        padding:11px 13px;
+        color:#5f0024;
+        background:#fff8fb;
+        font-weight:700;
+        line-height:1.45;
+    }
+
+    .job-faq-answer{
+        padding:11px 13px;
+        border-top:1px solid #edd4de;
+        line-height:1.65;
+        color:#212529;
+    }
+
+    @media (max-width: 767.98px){
+        .related-job-list{
+            columns:1;
+        }
+    }
 </style>
 
 <section style="background:#f5f5f5;padding:30px 0;min-height:100vh;">
@@ -858,6 +1188,30 @@ include 'includes/breaking-news.php';
 
 <div class="col-lg-8">
 <div style="background:#fff;border:2px solid #f2a100;border-radius:4px;overflow:hidden;">
+
+<div style="padding:12px 12px 0;">
+    <nav class="job-breadcrumb" aria-label="Breadcrumb">
+        <i class="bi bi-house-door-fill job-breadcrumb-home-icon"
+           aria-hidden="true"></i>
+
+        <a href="<?php echo e(rtrim((string) SITE_URL, '/') . '/'); ?>">
+            Home
+        </a>
+
+        <span class="job-breadcrumb-separator" aria-hidden="true">›</span>
+
+        <a href="<?php echo e(rtrim((string) SITE_URL, '/') . '/jobs.php'); ?>">
+            Latest Jobs
+        </a>
+
+        <span class="job-breadcrumb-separator" aria-hidden="true">›</span>
+
+        <span class="job-breadcrumb-current"
+              title="<?php echo e($job['title']); ?>">
+            <?php echo e($job['title']); ?>
+        </span>
+    </nav>
+</div>
 
 <div style="background:#a0003d;color:#fff;padding:11px 14px;text-align:center;">
     <div style="font-size:21px;line-height:1.35;font-weight:700;">
@@ -891,8 +1245,10 @@ $whatsappShareUrl = 'https://wa.me/?text=' . rawurlencode($whatsappShareText);
        target="_blank"
        rel="noopener noreferrer"
        aria-label="Share this job on WhatsApp">
-        <span aria-hidden="true">🟢</span>
-        Share on WhatsApp
+        <span class="whatsapp-share-icon" aria-hidden="true">
+            <i class="bi bi-whatsapp"></i>
+        </span>
+        Share
     </a>
 </div>
 
@@ -1285,6 +1641,97 @@ renderCustomSections($job['custom_sections'] ?? '');
 sectionBox('📄 Job Description', $job['description']);
 ?>
 
+<style>
+/* NN_COMPACT_IMPORTANT_LINK_BUTTONS_FINAL_V1 */
+.important-links-table .link-action{
+    text-align:center !important;
+}
+
+.important-links-table .btn{
+    width:auto !important;
+    min-width:135px !important;
+    max-width:155px !important;
+    min-height:32px !important;
+    margin:2px auto !important;
+    padding:6px 11px !important;
+    border:0 !important;
+    border-radius:7px !important;
+    font-size:13px !important;
+    line-height:1.25 !important;
+    font-weight:800 !important;
+    white-space:normal !important;
+    box-shadow:
+        0 3px 7px rgba(0,0,0,.16),
+        inset 0 1px 0 rgba(255,255,255,.18) !important;
+    transition:
+        transform .16s ease,
+        box-shadow .16s ease,
+        filter .16s ease !important;
+}
+
+.important-links-table .btn:hover{
+    transform:translateY(-1px);
+    filter:brightness(1.04);
+    box-shadow:
+        0 5px 11px rgba(0,0,0,.20),
+        inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+
+.important-links-table .btn-success{
+    background:linear-gradient(135deg,#168c57,#20ad70) !important;
+    color:#fff !important;
+}
+
+.important-links-table .btn-primary{
+    background:linear-gradient(135deg,#1268e8,#3488ff) !important;
+    color:#fff !important;
+}
+
+.important-links-table .btn-danger{
+    background:linear-gradient(135deg,#cf3042,#ef5261) !important;
+    color:#fff !important;
+}
+
+.important-links-table .btn-warning{
+    background:linear-gradient(135deg,#ffb600,#ffc928) !important;
+    color:#111 !important;
+}
+
+.important-links-table .btn-info{
+    background:linear-gradient(135deg,#08b9df,#36d2ef) !important;
+    color:#07353e !important;
+}
+
+.important-links-table .btn-dark{
+    background:linear-gradient(135deg,#1d2329,#3c444c) !important;
+    color:#fff !important;
+}
+
+@media (max-width:575.98px){
+    .important-links-table td{
+        padding:7px 8px !important;
+    }
+
+    .important-links-table .link-label{
+        width:43% !important;
+        font-size:12.5px !important;
+        line-height:1.3 !important;
+    }
+
+    .important-links-table .link-action{
+        width:57% !important;
+    }
+
+    .important-links-table .btn{
+        width:auto !important;
+        min-width:125px !important;
+        max-width:145px !important;
+        min-height:31px !important;
+        padding:6px 9px !important;
+        font-size:12.5px !important;
+    }
+}
+</style>
 <div class="job-section-title">🔗 Important Links</div>
 <div class="job-section-body">
 <div class="table-responsive">
@@ -1622,6 +2069,79 @@ foreach ($linkOrder as $linkType) {
 </div>
 
 <?php
+$relatedCategoryId = (int) ($job['category_id'] ?? 0);
+$relatedDepartment = trim((string) ($job['department'] ?? ''));
+$relatedLocation = trim((string) ($job['location'] ?? ''));
+$relatedJobs = [];
+
+$relatedStmt = $conn->prepare(
+    "SELECT id, title, slug, department, location
+     FROM jobs
+     WHERE publication_status = 'published'
+       AND deleted_at IS NULL
+       AND id <> ?
+     ORDER BY
+       CASE
+         WHEN category_id = ? AND ? > 0 THEN 0
+         WHEN department = ? AND ? <> '' THEN 1
+         WHEN location = ? AND ? <> '' THEN 2
+         ELSE 3
+       END,
+       updated_at DESC,
+       id DESC
+     LIMIT 8"
+);
+
+if ($relatedStmt) {
+    $relatedStmt->bind_param(
+        'iiissss',
+        $id,
+        $relatedCategoryId,
+        $relatedCategoryId,
+        $relatedDepartment,
+        $relatedDepartment,
+        $relatedLocation,
+        $relatedLocation
+    );
+    $relatedStmt->execute();
+    $relatedResult = $relatedStmt->get_result();
+
+    while ($relatedRow = $relatedResult->fetch_assoc()) {
+        $relatedJobs[] = $relatedRow;
+    }
+
+    $relatedStmt->close();
+}
+?>
+
+<?php if ($relatedJobs !== []) { ?>
+<div class="job-section-title">🔎 Related Government Jobs</div>
+<div class="job-section-body">
+    <ul class="related-job-list">
+        <?php foreach ($relatedJobs as $relatedJob) { ?>
+        <li>
+            <a href="<?php echo e(jobPublicUrl($relatedJob, 'jobs')); ?>">
+                <?php echo e($relatedJob['title']); ?>
+            </a>
+        </li>
+        <?php } ?>
+    </ul>
+</div>
+<?php } ?>
+
+<?php if ($jobFaqItems !== []) { ?>
+<div class="job-section-title">❓ Frequently Asked Questions</div>
+<div class="job-section-body">
+    <?php foreach ($jobFaqItems as $faqItem) { ?>
+    <details class="job-faq-item">
+        <summary><?php echo e($faqItem['question']); ?></summary>
+        <div class="job-faq-answer"><?php echo nl2br(e($faqItem['answer'])); ?></div>
+    </details>
+    <?php } ?>
+</div>
+<?php } ?>
+
+<?php
 $mobileApplyUrl = trim((string)($job['apply_link'] ?? ''));
 $mobileNotificationUrl = trim((string)($job['notification_link'] ?? ''));
 if ($mobileNotificationUrl === '' && !empty($job['notification_pdf'])) {
@@ -1686,3 +2206,87 @@ if ($latest && $latest->num_rows > 0) {
 <?php include 'includes/footer.php'; ?>
 
 </div>
+
+<style>
+/* NN_IMPORTANT_LINKS_COMPACT_PILL_V2 */
+table.important-links-table td.link-action a.btn.btn-sm{
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+
+    width:118px !important;
+    min-width:118px !important;
+    max-width:118px !important;
+    min-height:29px !important;
+
+    margin:1px auto !important;
+    padding:5px 7px !important;
+
+    border:0 !important;
+    border-radius:999px !important;
+
+    font-size:11.5px !important;
+    line-height:1.2 !important;
+    font-weight:800 !important;
+    text-align:center !important;
+    white-space:normal !important;
+
+    box-shadow:0 3px 7px rgba(0,0,0,.16) !important;
+}
+
+table.important-links-table td.link-action{
+    padding:6px !important;
+    text-align:center !important;
+}
+
+table.important-links-table td.link-label{
+    padding:7px 8px !important;
+    font-size:12px !important;
+    line-height:1.25 !important;
+}
+
+table.important-links-table td.link-action a.btn-success{
+    background:linear-gradient(135deg,#12884f,#26b673) !important;
+}
+
+table.important-links-table td.link-action a.btn-primary{
+    background:linear-gradient(135deg,#075ed7,#368cff) !important;
+}
+
+table.important-links-table td.link-action a.btn-warning{
+    background:linear-gradient(135deg,#ffb000,#ffd044) !important;
+    color:#111 !important;
+}
+
+table.important-links-table td.link-action a.btn-danger{
+    background:linear-gradient(135deg,#cf2538,#f05062) !important;
+}
+
+table.important-links-table td.link-action a.btn-info{
+    background:linear-gradient(135deg,#08afd2,#42d8ef) !important;
+    color:#07343b !important;
+}
+
+table.important-links-table td.link-action a.btn-dark{
+    background:linear-gradient(135deg,#17202a,#3d4853) !important;
+}
+
+@media (max-width:575.98px){
+    table.important-links-table td.link-label{
+        width:40% !important;
+    }
+
+    table.important-links-table td.link-action{
+        width:60% !important;
+    }
+
+    table.important-links-table td.link-action a.btn.btn-sm{
+        width:112px !important;
+        min-width:112px !important;
+        max-width:112px !important;
+        min-height:28px !important;
+        padding:5px 6px !important;
+        font-size:11px !important;
+    }
+}
+</style>
