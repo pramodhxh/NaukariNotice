@@ -111,6 +111,40 @@ include 'includes/header.php';
 .mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}
 .mc-preview{background:#fff3cd;color:#664d03;padding:10px 15px;text-align:center;font-weight:700}.mc-featured{max-width:100%;height:auto;display:block;margin:0 auto 20px}
 
+.mc-breadcrumb{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:0 0 12px;
+    padding:8px 11px;
+    color:#64748b;
+    background:#fff;
+    border:1px solid #e2e8f0;
+    border-radius:8px;
+    font-size:12px;
+    line-height:1.35;
+}
+.mc-breadcrumb a{
+    color:#174ea6;
+    font-weight:650;
+    text-decoration:none;
+}
+.mc-breadcrumb a:hover{
+    color:#b91c1c;
+    text-decoration:underline;
+    text-underline-offset:2px;
+}
+.mc-breadcrumb-separator{color:#94a3b8}
+.mc-breadcrumb-current{
+    min-width:0;
+    color:#475569;
+    overflow-wrap:anywhere;
+}
+@media(max-width:767px){
+    .mc-breadcrumb{gap:5px;padding:7px 9px;font-size:11px}
+}
+
 /* Premium Important Links */
 .mc-links-section{
     border:1px solid #e5e7eb;
@@ -230,7 +264,19 @@ include 'includes/header.php';
     .mc-links-heading{font-size:18px}
 }
 </style>
-<section class="mc-details-wrap"><div class="container"><div class="mc-card">
+<section class="mc-details-wrap"><div class="container">
+<nav class="mc-breadcrumb" aria-label="Breadcrumb">
+    <a href="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/', ENT_QUOTES, 'UTF-8'); ?>">Home</a>
+    <span class="mc-breadcrumb-separator" aria-hidden="true">›</span>
+    <a href="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . $typeIndexes[$contentType], ENT_QUOTES, 'UTF-8'); ?>">
+        <?php echo htmlspecialchars($typeLabels[$contentType], ENT_QUOTES, 'UTF-8'); ?>
+    </a>
+    <span class="mc-breadcrumb-separator" aria-hidden="true">›</span>
+    <span class="mc-breadcrumb-current" aria-current="page">
+        <?php echo htmlspecialchars((string) $content['title'], ENT_QUOTES, 'UTF-8'); ?>
+    </span>
+</nav>
+<div class="mc-card">
 <?php if($preview&&($content['publication_status']??'')!=='published'):?><div class="mc-preview">Draft preview — not publicly published.</div><?php endif;?>
 <div class="mc-title"><h1 style="margin:0;font-size:28px;"><?php echo htmlspecialchars($content['title']);?></h1><?php if(!empty($content['department'])):?><div style="margin-top:6px;"><?php echo htmlspecialchars($content['department']);?></div><?php endif;?></div>
 <div class="mc-body">
