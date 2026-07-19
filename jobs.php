@@ -2,9 +2,11 @@
 include 'includes/db.php';
 require_once 'includes/url-helper.php';
 
+$page = max(1, (int) ($_GET['page'] ?? 1));
 $pageTitle = 'Latest Government Jobs | Naukari Notice';
+$seoTitle = $page > 1 ? 'Latest Government Jobs – Page ' . $page . ' | NaukariNotice' : $pageTitle;
 $seoDescription = 'Browse the latest government job notifications, vacancies, eligibility, important dates, official notifications and apply online links.';
-$seoCanonical = rtrim(SITE_URL, '/') . '/jobs.php';
+$seoCanonical = rtrim(SITE_URL, '/') . '/jobs.php' . ($page > 1 ? '?page=' . $page : '');
 
 include 'includes/header.php';
 ?>
@@ -16,7 +18,6 @@ include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
 $limit = 20;
-$page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 
 $totalQuery = $conn->query("
@@ -48,9 +49,9 @@ $result = $stmt->get_result();
 
 <div style="background:#fff;border:2px solid #f2a100;border-radius:3px;overflow:hidden;">
 
-    <div style="background:#a0003d;color:white;text-align:center;font-size:26px;font-weight:700;padding:10px;">
+    <h1 style="background:#a0003d;color:white;text-align:center;font-size:26px;font-weight:700;padding:10px;margin:0;">
         Latest Government Jobs
-    </div>
+    </h1>
 
     <ul style="padding:20px 30px;margin:0;">
 
@@ -129,3 +130,4 @@ $result = $stmt->get_result();
 </div>
 </section>
 </div>
+
