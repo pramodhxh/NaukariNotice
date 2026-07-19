@@ -145,24 +145,24 @@ include 'includes/header.php';
 .mc-links-grid{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-    gap:14px;
-    padding:18px;
+    gap:10px;
+    padding:12px;
     background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
 }
 .mc-link-card{
     --btn-start:#be123c;
     --btn-end:#9f1239;
-    min-height:72px;
+    min-height:46px;
     display:flex;
     align-items:center;
-    gap:12px;
-    padding:12px 14px;
+    gap:9px;
+    padding:7px 10px;
     color:#fff !important;
     text-decoration:none !important;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid rgba(255,255,255,.25);
     background:linear-gradient(135deg,var(--btn-start),var(--btn-end));
-    box-shadow:0 7px 16px rgba(15,23,42,.18);
+    box-shadow:0 4px 10px rgba(15,23,42,.16);
     position:relative;
     overflow:hidden;
     transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;
@@ -176,37 +176,37 @@ include 'includes/header.php';
     transition:transform .55s ease;
 }
 .mc-link-card:hover{
-    transform:translateY(-4px);
-    box-shadow:0 13px 24px rgba(15,23,42,.24);
+    transform:translateY(-2px);
+    box-shadow:0 7px 14px rgba(15,23,42,.22);
     filter:saturate(1.08);
 }
 .mc-link-card:hover::before{transform:translateX(120%)}
 .mc-link-icon{
-    width:46px;
-    height:46px;
-    flex:0 0 46px;
+    width:32px;
+    height:32px;
+    flex:0 0 32px;
     border-radius:50%;
     display:flex;
     align-items:center;
     justify-content:center;
     color:var(--btn-start);
     background:rgba(255,255,255,.96);
-    font-size:21px;
-    box-shadow:0 4px 10px rgba(15,23,42,.13);
+    font-size:15px;
+    box-shadow:0 3px 7px rgba(15,23,42,.12);
     position:relative;
     z-index:1;
 }
 .mc-link-text{
     flex:1;
     min-width:0;
-    font-size:14px;
-    line-height:1.35;
-    font-weight:800;
+    font-size:12.5px;
+    line-height:1.3;
+    font-weight:700;
     position:relative;
     z-index:1;
 }
 .mc-link-arrow{
-    font-size:18px;
+    font-size:14px;
     opacity:.92;
     position:relative;
     z-index:1;
@@ -223,8 +223,10 @@ include 'includes/header.php';
 .mc-link-server3{--btn-start:#6366f1;--btn-end:#4338ca}
 
 @media(max-width:767px){
-    .mc-links-grid{grid-template-columns:1fr;padding:14px}
-    .mc-link-card{min-height:66px}
+    .mc-links-grid{grid-template-columns:1fr;gap:8px;padding:10px}
+    .mc-link-card{min-height:44px;padding:6px 9px}
+    .mc-link-icon{width:30px;height:30px;flex-basis:30px;font-size:14px}
+    .mc-link-text{font-size:12px;line-height:1.25}
     .mc-links-heading{font-size:18px}
 }
 </style>
