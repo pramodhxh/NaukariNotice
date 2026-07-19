@@ -11,6 +11,9 @@ Options -Indexes -MultiViews
     RewriteRule ^contact\.php$ /contact-us.php [R=301,L,NC]
     RewriteRule ^answer-key\.php$ /answer-keys.php [R=301,L,NC]
 
+    # Preserve the former admission URL after replacing its generic slug.
+    RewriteRule ^admission/content/?$ /admission/up-iti-admission-2026-government-private-college-seat-matrix [R=301,L,NC]
+
     # Job details
     RewriteRule ^job/([^/]+)/?$ job-details.php?slug=$1 [L,QSA,NC]
 
