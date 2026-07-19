@@ -1,13 +1,20 @@
 <?php
 include 'includes/db.php';
 
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$slug = isset($_GET['slug']) ? trim((string) $_GET['slug']) : '';
 $preview = isset($_GET['preview']) && $_GET['preview'] === '1';
 
-$stmt = $conn->prepare("SELECT * FROM manual_contents WHERE id=? LIMIT 1");
-$stmt->bind_param('i',$id);
+if ($slug !== '') {
+    $stmt = $conn->prepare("SELECT * FROM manual_contents WHERE slug=? LIMIT 1");
+    $stmt->bind_param('s', $slug);
+} else {
+    $stmt = $conn->prepare("SELECT * FROM manual_contents WHERE id=? LIMIT 1");
+    $stmt->bind_param('i', $id);
+}
+
 $stmt->execute();
-$result=$stmt->get_result();
+$result = $stmt->get_result();
 
 if($result->num_rows===0){http_response_code(404);die('Content not found.');}
 $content=$result->fetch_assoc();
@@ -16,8 +23,12 @@ $allowedTypes=['admit_card','result','syllabus','answer_key','admission','schola
 if(!in_array($content['content_type']??'',$allowedTypes,true)){http_response_code(404);die('Content not found.');}
 if(($content['publication_status']??'')!=='published'&&!$preview){http_response_code(404);die('Content not found.');}
 
-$linkStmt=$conn->prepare("SELECT * FROM manual_content_links WHERE content_id=? ORDER BY sort_order,id");
-$linkStmt->bind_param('i',$id);$linkStmt->execute();$links=$linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$contentId = (int) ($content['id'] ?? 0);
+
+$linkStmt = $conn->prepare("SELECT * FROM manual_content_links WHERE content_id=? ORDER BY sort_order,id");
+$linkStmt->bind_param('i', $contentId);
+$linkStmt->execute();
+$links = $linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 include 'includes/header.php';
 ?>

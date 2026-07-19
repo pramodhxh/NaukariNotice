@@ -73,7 +73,11 @@ $stmt = $conn->prepare("
                 0
             ) AS sort_key,
             CONVERT(
-                CONCAT('content-details.php?id=', mc.id)
+                CASE
+                    WHEN mc.slug IS NOT NULL AND mc.slug <> ''
+                    THEN CONCAT('content-details.php?slug=', mc.slug)
+                    ELSE CONCAT('content-details.php?id=', mc.id)
+                END
                 USING utf8mb4
             ) COLLATE utf8mb4_unicode_ci AS final_link,
             CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type

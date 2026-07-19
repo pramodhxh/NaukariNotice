@@ -23,7 +23,14 @@ CONVERT(mc.title USING utf8mb4) COLLATE utf8mb4_unicode_ci title,
 CONVERT(mc.department USING utf8mb4) COLLATE utf8mb4_unicode_ci department,
 CONVERT(COALESCE(mc.published_at,mc.created_at) USING utf8mb4) COLLATE utf8mb4_unicode_ci display_date,
 COALESCE(UNIX_TIMESTAMP(mc.updated_at),UNIX_TIMESTAMP(mc.published_at),UNIX_TIMESTAMP(mc.created_at),0) sort_key,
-CONVERT(CONCAT('content-details.php?id=',mc.id) USING utf8mb4) COLLATE utf8mb4_unicode_ci final_link,
+CONVERT(
+    CASE
+        WHEN mc.slug IS NOT NULL AND mc.slug <> ''
+        THEN CONCAT('content-details.php?slug=', mc.slug)
+        ELSE CONCAT('content-details.php?id=', mc.id)
+    END
+    USING utf8mb4
+) COLLATE utf8mb4_unicode_ci final_link,
 CONVERT('cms' USING utf8mb4) COLLATE utf8mb4_unicode_ci source_type
 FROM manual_contents mc WHERE mc.content_type='result' AND mc.publication_status='published'
 )
