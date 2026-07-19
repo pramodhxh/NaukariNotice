@@ -506,7 +506,7 @@ function homeBoxItemUrl(array $section, array $row): array
         case 'important_links':
             if (($row['source_type'] ?? '') === 'cms') {
                 $url = !empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'important-link/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'];
             } else {
                 $url = (string) ($row['link_url'] ?? '');
@@ -518,7 +518,7 @@ function homeBoxItemUrl(array $section, array $row): array
                 $url = jobPublicUrl($row, 'result');
             } elseif (($row['source_type'] ?? '') === 'cms') {
                 $url = !empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'result/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'];
             } else {
                 $url = 'results.php';
@@ -530,7 +530,7 @@ function homeBoxItemUrl(array $section, array $row): array
                 $url = jobPublicUrl($row, 'admit_card');
             } elseif (($row['source_type'] ?? '') === 'cms') {
                 $url = !empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'admit-card/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'];
             } else {
                 $url = 'admit-card.php';
@@ -542,7 +542,7 @@ function homeBoxItemUrl(array $section, array $row): array
                 $url = jobPublicUrl($row, 'answer_key');
             } elseif (($row['source_type'] ?? '') === 'cms') {
                 $url = !empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'answer-key/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'];
             } else {
                 $url = 'answer-keys.php';
@@ -554,7 +554,7 @@ function homeBoxItemUrl(array $section, array $row): array
                 $url = jobPublicUrl($row, 'syllabus');
             } elseif (($row['source_type'] ?? '') === 'cms') {
                 $url = !empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'syllabus/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'];
             } else {
                 $url = 'syllabus.php';
@@ -564,7 +564,7 @@ function homeBoxItemUrl(array $section, array $row): array
         case 'admissions':
             $url = (($row['source_type'] ?? '') === 'cms')
                 ? (!empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'admission/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'])
                 : 'admissions.php';
             break;
@@ -572,7 +572,7 @@ function homeBoxItemUrl(array $section, array $row): array
         case 'scholarships':
             $url = (($row['source_type'] ?? '') === 'cms')
                 ? (!empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'scholarship/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'])
                 : 'scholarships.php';
             break;
@@ -580,7 +580,7 @@ function homeBoxItemUrl(array $section, array $row): array
         case 'schemes':
             $url = (($row['source_type'] ?? '') === 'cms')
                 ? (!empty($row['slug'])
-                    ? 'content-details.php?slug=' . rawurlencode((string) $row['slug'])
+                    ? 'scheme/' . rawurlencode((string) $row['slug'])
                     : 'content-details.php?id=' . (int) $row['id'])
                 : 'schemes.php';
             break;

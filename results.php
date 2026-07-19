@@ -26,7 +26,7 @@ COALESCE(UNIX_TIMESTAMP(mc.updated_at),UNIX_TIMESTAMP(mc.published_at),UNIX_TIME
 CONVERT(
     CASE
         WHEN mc.slug IS NOT NULL AND mc.slug <> ''
-        THEN CONCAT('content-details.php?slug=', mc.slug)
+        THEN CONCAT('result/', mc.slug)
         ELSE CONCAT('content-details.php?id=', mc.id)
     END
     USING utf8mb4

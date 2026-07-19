@@ -3,6 +3,7 @@ include 'includes/db.php';
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $slug = isset($_GET['slug']) ? trim((string) $_GET['slug']) : '';
+$routeType = isset($_GET['type']) ? trim((string) $_GET['type']) : '';
 $preview = isset($_GET['preview']) && $_GET['preview'] === '1';
 
 if ($slug !== '') {
@@ -21,6 +22,12 @@ $content=$result->fetch_assoc();
 
 $allowedTypes=['admit_card','result','syllabus','answer_key','admission','scholarship','scheme','important_link'];
 if(!in_array($content['content_type']??'',$allowedTypes,true)){http_response_code(404);die('Content not found.');}
+
+if ($routeType !== '' && $routeType !== ($content['content_type'] ?? '')) {
+    http_response_code(404);
+    die('Content not found.');
+}
+
 if(($content['publication_status']??'')!=='published'&&!$preview){http_response_code(404);die('Content not found.');}
 
 $contentId = (int) ($content['id'] ?? 0);

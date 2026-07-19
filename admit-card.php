@@ -75,7 +75,7 @@ $stmt = $conn->prepare("
             CONVERT(
                 CASE
                     WHEN mc.slug IS NOT NULL AND mc.slug <> ''
-                    THEN CONCAT('content-details.php?slug=', mc.slug)
+                    THEN CONCAT('admit-card/', mc.slug)
                     ELSE CONCAT('content-details.php?id=', mc.id)
                 END
                 USING utf8mb4

@@ -3,8 +3,21 @@ Options -Indexes -MultiViews
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+
     RewriteRule ^sitemap\.xml$ sitemap.php [L,NC]
+
+    # Job details
     RewriteRule ^job/([^/]+)/?$ job-details.php?slug=$1 [L,QSA,NC]
+
+    # Manual content details
+    RewriteRule ^result/([^/]+)/?$ content-details.php?slug=$1&type=result [L,QSA,NC]
+    RewriteRule ^admit-card/([^/]+)/?$ content-details.php?slug=$1&type=admit_card [L,QSA,NC]
+    RewriteRule ^answer-key/([^/]+)/?$ content-details.php?slug=$1&type=answer_key [L,QSA,NC]
+    RewriteRule ^syllabus/([^/]+)/?$ content-details.php?slug=$1&type=syllabus [L,QSA,NC]
+    RewriteRule ^admission/([^/]+)/?$ content-details.php?slug=$1&type=admission [L,QSA,NC]
+    RewriteRule ^scholarship/([^/]+)/?$ content-details.php?slug=$1&type=scholarship [L,QSA,NC]
+    RewriteRule ^scheme/([^/]+)/?$ content-details.php?slug=$1&type=scheme [L,QSA,NC]
+    RewriteRule ^important-link/([^/]+)/?$ content-details.php?slug=$1&type=important_link [L,QSA,NC]
 </IfModule>
 
 <FilesMatch "(^\.|composer\.(json|lock)$|package(-lock)?\.json$|.*\.(env|ini|log|sql|bak|dist|sh|md)$)">
