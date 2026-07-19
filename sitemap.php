@@ -58,15 +58,20 @@ $staticPages = [
     '/jobs.php',
     '/results.php',
     '/admit-card.php',
-    '/answer-key.php',
+    '/answer-keys.php',
     '/syllabus.php',
     '/admissions.php',
     '/scholarships.php',
     '/schemes.php',
-    '/contact.php',
-    '/about.php',
+    '/important-links.php',
+    '/contact-us.php',
+    '/about-us.php',
     '/privacy-policy.php',
     '/disclaimer.php',
+    '/terms-and-conditions.php',
+    '/editorial-policy.php',
+    '/why-trust-us.php',
+    '/dmca-policy.php',
 ];
 
 foreach ($staticPages as $path) {
@@ -121,6 +126,52 @@ if (sitemapTableExists($conn, 'jobs')) {
     }
 }
 
+if (sitemapTableExists($conn, 'manual_contents')) {
+    $manualRoutes = [
+        'result' => 'result',
+        'admit_card' => 'admit-card',
+        'answer_key' => 'answer-key',
+        'syllabus' => 'syllabus',
+        'admission' => 'admission',
+        'scholarship' => 'scholarship',
+        'scheme' => 'scheme',
+        'important_link' => 'important-link',
+    ];
+    $select = ['id', 'content_type', 'slug'];
+
+    foreach (['updated_at', 'published_at', 'created_at'] as $dateColumn) {
+        if (sitemapColumnExists($conn, 'manual_contents', $dateColumn)) {
+            $select[] = $dateColumn;
+        }
+    }
+
+    $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+    if (sitemapColumnExists($conn, 'manual_contents', 'publication_status')) {
+        $conditions[] = "publication_status = 'published'";
+    }
+
+    $sql = 'SELECT ' . implode(', ', array_unique($select))
+        . ' FROM manual_contents WHERE ' . implode(' AND ', $conditions)
+        . ' ORDER BY id DESC';
+    $result = $conn->query($sql);
+
+    if ($result instanceof mysqli_result) {
+        while ($content = $result->fetch_assoc()) {
+            $route = $manualRoutes[(string) ($content['content_type'] ?? '')] ?? '';
+            if ($route === '') continue;
+
+            $dateValue = $content['updated_at']
+                ?? $content['published_at']
+                ?? $content['created_at']
+                ?? '';
+            $addUrl(
+                $baseUrl . '/' . $route . '/' . rawurlencode((string) $content['slug']),
+                sitemapIsoDate($dateValue)
+            );
+        }
+    }
+}
+
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
@@ -136,3 +187,4 @@ foreach ($urls as $url) {
 }
 
 echo '</urlset>';
+
