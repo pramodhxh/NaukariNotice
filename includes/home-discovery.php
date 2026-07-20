@@ -1,32 +1,4 @@
 <?php
-include_once __DIR__ . '/db.php';
-require_once __DIR__ . '/url-helper.php';
-require_once __DIR__ . '/job-type.php';
-
-$closingJobs = [];
-$governmentCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
-
-try {
-    $closingResult = $conn->query(
-        "SELECT id, title, slug, department, location, last_date
-         FROM jobs
-         WHERE publication_status = 'published'
-           AND deleted_at IS NULL
-           AND {$governmentCondition}
-           AND last_date IS NOT NULL
-           AND last_date <> '0000-00-00'
-           AND last_date >= CURDATE()
-         ORDER BY last_date ASC, updated_at DESC
-         LIMIT 6"
-    );
-
-    if ($closingResult instanceof mysqli_result) {
-        $closingJobs = $closingResult->fetch_all(MYSQLI_ASSOC);
-    }
-} catch (Throwable $exception) {
-    error_log('Closing jobs query failed: ' . $exception->getMessage());
-}
-
 $filterItems = [
     ['label' => 'All Updates', 'term' => ''],
     ['label' => 'All India', 'term' => 'all india'],
@@ -39,78 +11,23 @@ $filterItems = [
     ['label' => 'Private Jobs', 'term' => 'private jobs'],
 ];
 ?>
-<section class="nn-discovery" aria-label="Find relevant updates">
+<section class="nn-discovery nn-discovery--slim" aria-label="Filter and save updates">
     <div class="container">
-        <div class="nn-discovery-head">
-            <div>
-                <span class="nn-eyebrow">Quick discovery</span>
-                <h2>Find the right update faster</h2>
+        <div class="nn-quick-toolbar">
+            <div class="nn-filter-row" id="nnHomeFilters" aria-label="Filter homepage updates">
+                <?php foreach ($filterItems as $index => $filter): ?>
+                    <button
+                        type="button"
+                        class="nn-filter-chip<?php echo $index === 0 ? ' is-active' : ''; ?>"
+                        data-filter="<?php echo htmlspecialchars($filter['term'], ENT_QUOTES, 'UTF-8'); ?>"
+                    ><?php echo htmlspecialchars($filter['label'], ENT_QUOTES, 'UTF-8'); ?></button>
+                <?php endforeach; ?>
             </div>
+
             <button type="button" class="nn-saved-open" id="nnSavedOpen">
                 <i class="bi bi-bookmark-heart-fill"></i>
-                Saved Jobs <span id="nnSavedCount">0</span>
+                Saved <span id="nnSavedCount">0</span>
             </button>
-        </div>
-
-        <div class="nn-filter-row" id="nnHomeFilters" aria-label="Filter homepage updates">
-            <?php foreach ($filterItems as $index => $filter): ?>
-                <button
-                    type="button"
-                    class="nn-filter-chip<?php echo $index === 0 ? ' is-active' : ''; ?>"
-                    data-filter="<?php echo htmlspecialchars($filter['term'], ENT_QUOTES, 'UTF-8'); ?>"
-                ><?php echo htmlspecialchars($filter['label'], ENT_QUOTES, 'UTF-8'); ?></button>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="nn-discovery-grid">
-            <article class="nn-deadline-card">
-                <div class="nn-deadline-head">
-                    <div>
-                        <span class="nn-eyebrow">Do not miss</span>
-                        <h3><i class="bi bi-alarm-fill"></i> Applications Closing Soon</h3>
-                    </div>
-                    <a href="jobs.php">View all jobs <i class="bi bi-arrow-right"></i></a>
-                </div>
-
-                <?php if ($closingJobs): ?>
-                    <div class="nn-deadline-list">
-                        <?php foreach ($closingJobs as $closingJob): ?>
-                            <?php
-                            $deadline = strtotime((string) ($closingJob['last_date'] ?? ''));
-                            $daysLeft = $deadline ? (int) floor(($deadline - strtotime(date('Y-m-d'))) / 86400) : null;
-                            $deadlineLabel = $daysLeft === 0
-                                ? 'Ends today'
-                                : ($daysLeft === 1 ? '1 day left' : $daysLeft . ' days left');
-                            $jobUrl = jobPublicUrl($closingJob, 'jobs');
-                            ?>
-                            <div class="nn-deadline-item" data-search-text="<?php echo htmlspecialchars(strtolower(implode(' ', $closingJob)), ENT_QUOTES, 'UTF-8'); ?>">
-                                <div>
-                                    <a href="<?php echo htmlspecialchars($jobUrl, ENT_QUOTES, 'UTF-8'); ?>">
-                                        <?php echo htmlspecialchars((string) $closingJob['title'], ENT_QUOTES, 'UTF-8'); ?>
-                                    </a>
-                                    <small>
-                                        <?php echo htmlspecialchars((string) ($closingJob['department'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
-                                    </small>
-                                </div>
-                                <span class="<?php echo $daysLeft !== null && $daysLeft <= 1 ? 'is-urgent' : ''; ?>">
-                                    <?php echo htmlspecialchars($deadlineLabel, ENT_QUOTES, 'UTF-8'); ?>
-                                </span>
-                                <button
-                                    type="button"
-                                    class="nn-save-job"
-                                    data-save-url="<?php echo htmlspecialchars($jobUrl, ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-save-title="<?php echo htmlspecialchars((string) $closingJob['title'], ENT_QUOTES, 'UTF-8'); ?>"
-                                    aria-label="Save job"
-                                ><i class="bi bi-bookmark"></i></button>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                <?php else: ?>
-                    <p class="nn-deadline-empty">No applications are closing soon.</p>
-                <?php endif; ?>
-            </article>
-
-
         </div>
     </div>
 </section>
