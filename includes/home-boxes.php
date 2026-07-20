@@ -74,6 +74,10 @@ function homeBoxQuery(string $table, mysqli $conn): string
                     j.id,
                     j.title,
                     j.slug,
+                    j.department,
+                    j.location,
+                    j.qualification,
+                    j.last_date,
                     'job' AS source_type,
                     ho.position AS position_value,
                     j.updated_at AS sort_date
@@ -613,7 +617,8 @@ function homeBoxItemUrl(array $section, array $row): array
                     <div class="home-update-box">
 
                         <div class="home-update-box-title">
-                            <?php echo homeBoxEscape($section['title']); ?>
+                            <span><?php echo homeBoxEscape($section['title']); ?></span>
+                            <span class="nn-box-count"><?php echo $result ? (int) $result->num_rows : 0; ?> Updates</span>
                         </div>
 
                         <ul class="home-update-list">
