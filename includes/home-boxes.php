@@ -496,6 +496,32 @@ function homeBoxQuery(string $table, mysqli $conn): string
     }
 }
 
+function homeBoxBadge(array $section, array $row): array
+{
+    if ($section['table'] === 'jobs' && !empty($row['last_date'])) {
+        $deadline = strtotime((string) $row['last_date']);
+        $daysLeft = $deadline
+            ? (int) floor(($deadline - strtotime(date('Y-m-d'))) / 86400)
+            : null;
+
+        if ($daysLeft !== null && $daysLeft >= 0 && $daysLeft <= 3) {
+            return [
+                $daysLeft === 0 ? 'ENDS TODAY' : 'CLOSING SOON',
+                ' nn-item-badge--urgent'
+            ];
+        }
+    }
+
+    $updated = strtotime((string) ($row['sort_date'] ?? ''));
+    if ($updated && $updated >= time() - 172800) {
+        return $section['table'] === 'jobs'
+            ? ['NEW', '']
+            : ['UPDATED', ' nn-item-badge--updated'];
+    }
+
+    return ['', ''];
+}
+
 /**
  * Build the public URL for a homepage box item.
  */
