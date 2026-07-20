@@ -162,7 +162,7 @@ $managementOpen = adminSidebarOpen([
         <div class="collapse side-sub<?= $managementOpen ? ' show' : '' ?>" id="managementMenu">
             <a class="side-link" href="<?= SITE_URL ?>/admin/media/manage-media.php">Image / PDF Manager</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/activity-logs.php">Activity Logs</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/revisions/job-revisions.php">Job Revisions</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/revisions/job-revisions.php">Content Revisions</a>
         </div>
 
         <div class="side-section-label">Account</div>
