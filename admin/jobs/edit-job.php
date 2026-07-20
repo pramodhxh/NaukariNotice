@@ -2,6 +2,7 @@
 include '../../includes/auth.php';
 include '../../includes/db.php';
 require_once '../../includes/job-type.php';
+require_once '../../includes/admin-functions.php';
 
 $jobTypeSchemaReady = ensureJobTypeColumn($conn);
 
@@ -316,6 +317,8 @@ if ($manualPostUpdate === '' || $manualPostUpdate === ($job['post_update'] ?? ''
     $update->bind_param($types, ...$params);
 
     if ($update->execute()) {
+
+        saveJobRevision($conn, $id, $job, 'Before update: ' . $title);
 
         $conn->query("DELETE FROM job_post_details WHERE job_id=" . $id);
 
