@@ -1,6 +1,7 @@
 <?php
 include '../../includes/auth.php';
 include '../../includes/db.php';
+require_once '../../includes/admin-functions.php';
 
 if (!isset($_GET['id'])) {
     die("Invalid Syllabus ID");
@@ -45,6 +46,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     );
 
     if ($update->execute()) {
+        saveContentRevision(
+            $conn,
+            'syllabus',
+            $id,
+            'syllabus',
+            (string) ($row['title'] ?? $title),
+            $row,
+            'Before update: ' . $title
+        );
         $message = "Syllabus updated successfully.";
 
         $stmt->execute();
