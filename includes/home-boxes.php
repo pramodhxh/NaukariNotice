@@ -640,7 +640,7 @@ function homeBoxItemUrl(array $section, array $row): array
                 ?>
 
                 <div class="col-lg-4 col-md-6">
-                    <div class="home-update-box">
+                    <div class="home-update-box" data-section="<?php echo homeBoxEscape($section['table']); ?>">
 
                         <div class="home-update-box-title">
                             <span><?php echo homeBoxEscape($section['title']); ?></span>
