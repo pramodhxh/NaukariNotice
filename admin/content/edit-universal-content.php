@@ -1,6 +1,7 @@
 <?php
 include '../../includes/auth.php';
 include '../../includes/db.php';
+require_once '../../includes/admin-functions.php';
 
 $typeConfigs = [
     'admit_card' => [
@@ -219,6 +220,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         }
 
         $conn->commit();
+        saveContentRevision(
+            $conn,
+            'manual_contents',
+            $id,
+            $contentType,
+            (string) ($content['title'] ?? $title),
+            $content,
+            'Before update: ' . $title
+        );
         $message=$publicationStatus==='published'?$config['label'].' updated and published.':$config['label'].' draft updated.';
         $stmt->execute();$content=$stmt->get_result()->fetch_assoc();
     } catch(Throwable $e){
