@@ -128,8 +128,8 @@ $newsResult = $conn->query("
     .nn-update-text {
         display: block;
         overflow: visible;
-        font-size: 11px;
-        line-height: 1.35;
+        font-size: 9px;
+        line-height: 1.2;
         font-weight: 600;
         white-space: normal;
         overflow-wrap: anywhere;
@@ -139,17 +139,17 @@ $newsResult = $conn->query("
 
     .nn-new-badge {
         margin-top: 1px;
-        padding: 1px 4px;
-        border-radius: 3px;
-        font-size: 7px;
-        line-height: 1.2;
+        padding: 1px 3px;
+        border-radius: 2px;
+        font-size: 6px;
+        line-height: 1.1;
     }
 }
 
 @media (max-width: 390px) {
     .nn-update-link,
     .nn-update-text {
-        font-size: 10px;
+        font-size: 8px;
     }
 }
 </style>
