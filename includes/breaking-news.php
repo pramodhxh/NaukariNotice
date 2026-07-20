@@ -90,37 +90,42 @@ $newsResult = $conn->query("
 
 @media (max-width: 767px) {
     .nn-update-strip {
-        padding: 4px 0;
+        padding: 5px 0;
     }
 
     .nn-update-strip .container {
         width: 100%;
         max-width: 100%;
-        padding-left: 6px;
-        padding-right: 6px;
+        padding-left: 5px;
+        padding-right: 5px;
     }
 
     .nn-update-strip-inner {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         width: 100%;
         overflow: visible;
+        gap: 0;
     }
 
     .nn-update-item {
-        width: 100%;
-        max-width: 100%;
+        width: auto;
+        max-width: none;
         min-width: 0;
-        flex: 0 0 auto;
+        display: flex;
         align-items: flex-start;
-        gap: 6px;
-        padding: 5px 6px;
-        border-right: 0;
-        border-left: 0;
+        gap: 4px;
+        padding: 6px 5px;
+        border-right: 1px solid #eadde2;
         border-bottom: 1px solid #eadde2;
+        border-left: 0;
     }
 
-    .nn-update-item:last-child {
+    .nn-update-item:nth-child(2n) {
+        border-right: 0;
+    }
+
+    .nn-update-item:nth-last-child(-n+2) {
         border-bottom: 0;
     }
 
@@ -129,7 +134,7 @@ $newsResult = $conn->query("
         display: block;
         overflow: visible;
         font-size: 9px;
-        line-height: 1.2;
+        line-height: 1.25;
         font-weight: 600;
         white-space: normal;
         overflow-wrap: anywhere;
@@ -138,6 +143,7 @@ $newsResult = $conn->query("
     }
 
     .nn-new-badge {
+        flex: 0 0 auto;
         margin-top: 1px;
         padding: 1px 3px;
         border-radius: 2px;
@@ -147,9 +153,19 @@ $newsResult = $conn->query("
 }
 
 @media (max-width: 390px) {
+    .nn-update-item {
+        gap: 3px;
+        padding: 5px 4px;
+    }
+
     .nn-update-link,
     .nn-update-text {
         font-size: 8px;
+        line-height: 1.2;
+    }
+
+    .nn-new-badge {
+        font-size: 5px;
     }
 }
 </style>
