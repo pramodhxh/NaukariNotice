@@ -52,7 +52,7 @@ $newsResult = $conn->query("
     background: #ff1717;
     color: #ffffff;
     border-radius: 4px;
-    font-size: 9px;
+    font-size: 8px;
     line-height: 1.2;
     font-weight: 800;
     text-transform: uppercase;
@@ -65,7 +65,7 @@ $newsResult = $conn->query("
     overflow: hidden;
     color: #171717;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.45;
     text-decoration: none;
     overflow-wrap: anywhere;
@@ -84,7 +84,7 @@ $newsResult = $conn->query("
     padding: 7px 18px;
     color: #555555;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     text-align: center;
 }
 
@@ -131,11 +131,12 @@ $newsResult = $conn->query("
 
     .nn-update-link,
     .nn-update-text {
+        font-family: Inter, Roboto, Arial, sans-serif;
         display: block;
         overflow: visible;
-        font-size: 9px;
-        line-height: 1.25;
-        font-weight: 600;
+        font-size: 8px;
+        line-height: 1.15;
+        font-weight: 500;
         white-space: normal;
         overflow-wrap: anywhere;
         word-break: normal;
@@ -160,6 +161,7 @@ $newsResult = $conn->query("
 
     .nn-update-link,
     .nn-update-text {
+        font-family: Inter, Roboto, Arial, sans-serif;
         font-size: 8px;
         line-height: 1.2;
     }
