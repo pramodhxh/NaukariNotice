@@ -91,7 +91,11 @@ include '../includes/sidebar.php';
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between">
                     <a target="_blank" rel="noopener noreferrer" href="<?= htmlspecialchars($url) ?>">Open</a>
-                    <a class="text-danger" data-confirm="Delete this media file?" href="delete-media.php?id=<?= (int) $media['id'] ?>">Delete</a>
+                    <form action="delete-media.php" method="post" class="m-0" onsubmit="return confirm('Delete this media file?');">
+                        <input type="hidden" name="csrf_token" value="<?= csrfToken() ?>">
+                        <input type="hidden" name="id" value="<?= (int) $media['id'] ?>">
+                        <button type="submit" class="btn btn-link text-danger p-0 border-0 text-decoration-none">Delete</button>
+                    </form>
                 </div>
             </div>
         </div>
