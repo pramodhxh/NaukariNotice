@@ -77,7 +77,7 @@
     }
 
     function addHomepageSaveButtons() {
-        document.querySelectorAll('.home-update-item').forEach(item => {
+        document.querySelectorAll('.home-update-box[data-section="jobs"] .home-update-item').forEach(item => {
             if (item.querySelector('[data-save-url]')) return;
             const link = item.querySelector('.home-update-link');
             if (!link) return;
@@ -128,6 +128,11 @@
 
             filterRow.querySelectorAll('[data-filter]').forEach(item => item.classList.remove('is-active'));
             chip.classList.add('is-active');
+
+            if (chip.dataset.filter === 'private jobs') {
+                window.location.href = 'private-jobs.php';
+                return;
+            }
 
             const terms = chip.dataset.filter.toLowerCase().split(/\s+/).filter(Boolean);
             document.querySelectorAll('.home-update-item, .nn-deadline-item').forEach(item => {
