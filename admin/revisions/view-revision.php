@@ -108,22 +108,93 @@ function revisionComparable($value): string {
     return str_replace(["\r\n", "\r"], "\n", trim((string) ($value ?? '')));
 }
 
-function revisionDisplayValue($value): string {
+function revisionPlainText($value): string {
+    $text = html_entity_decode((string) ($value ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = trim(strip_tags($text));
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+}
+
+function revisionStructuredValue(array $data, string $field = ''): string {
+    if ($data === []) {
+        return '<span class="text-muted">No items</span>';
+    }
+
+    if ($field === 'vacancy_details' && isset($data['rows']) && is_array($data['rows'])) {
+        $items = [];
+        foreach ($data['rows'] as $index => $row) {
+            $cells = [];
+            foreach (($row['cells'] ?? []) as $cell) {
+                if (!empty($cell['hidden'])) {
+                    continue;
+                }
+                $text = trim(strip_tags((string) ($cell['text'] ?? '')));
+                if ($text !== '') {
+                    $cells[] = $text;
+                }
+            }
+            if ($cells !== []) {
+                $items[] = '<li><strong>Row ' . ((int) $index + 1) . ':</strong> '
+                    . implode(' | ', array_map('revisionPlainText', $cells))
+                    . '</li>';
+            }
+        }
+
+        if ($items === []) {
+            return '<span class="text-muted">Empty vacancy table</span>';
+        }
+
+        return '<div class="small text-muted mb-1">Structured vacancy table</div><ul class="mb-0 ps-3">'
+            . implode('', $items)
+            . '</ul>';
+    }
+
+    if ($field === 'custom_sections') {
+        $items = [];
+        foreach ($data as $section) {
+            if (!is_array($section)) {
+                continue;
+            }
+            $heading = revisionPlainText($section['heading'] ?? 'Additional Information');
+            $body = revisionPlainText($section['content'] ?? '');
+            $items[] = '<li><strong>' . $heading . '</strong>'
+                . ($body !== '' ? '<div style="white-space:pre-wrap">' . $body . '</div>' : '')
+                . '</li>';
+        }
+
+        return $items !== []
+            ? '<ul class="mb-0 ps-3">' . implode('', $items) . '</ul>'
+            : '<span class="text-muted">No custom sections</span>';
+    }
+
+    $items = [];
+    foreach ($data as $key => $item) {
+        $label = is_string($key) ? revisionFieldLabel($key) : 'Item ' . ((int) $key + 1);
+        $valueHtml = is_array($item)
+            ? revisionStructuredValue($item)
+            : revisionPlainText($item);
+        $items[] = '<li><strong>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8')
+            . ':</strong> ' . $valueHtml . '</li>';
+    }
+
+    return '<ul class="mb-0 ps-3">' . implode('', $items) . '</ul>';
+}
+
+function revisionDisplayValue($value, string $field = ''): string {
     if ($value === null || $value === '') {
         return '<span class="text-muted">Not filled</span>';
     }
 
-    $text = is_array($value)
-        ? (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-        : (string) $value;
+    if (is_array($value)) {
+        return revisionStructuredValue($value, $field);
+    }
 
     $decoded = is_string($value) ? json_decode($value, true) : null;
     if (is_array($decoded)) {
-        $text = (string) json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return revisionStructuredValue($decoded, $field);
     }
 
     return '<div style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto">'
-        . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+        . revisionPlainText($value)
         . '</div>';
 }
 
@@ -200,8 +271,8 @@ include '../includes/sidebar.php';
                             <?php foreach ($changes as $field => $values): ?>
                                 <tr>
                                     <th><?= htmlspecialchars(revisionFieldLabel((string) $field)) ?></th>
-                                    <td><?= revisionDisplayValue($values['saved']) ?></td>
-                                    <td><?= revisionDisplayValue($values['current']) ?></td>
+                                    <td><?= revisionDisplayValue($values['saved'], (string) $field) ?></td>
+                                    <td><?= revisionDisplayValue($values['current'], (string) $field) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
@@ -211,12 +282,7 @@ include '../includes/sidebar.php';
             </div>
         </div>
 
-        <details class="card">
-            <summary class="card-header" style="cursor:pointer">Technical details: complete saved snapshot</summary>
-            <div class="card-body">
-                <pre class="mb-0" style="white-space:pre-wrap;word-break:break-word;max-height:600px;overflow:auto"><?= htmlspecialchars((string) json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
-            </div>
-        </details>
+
     <?php endif; ?>
 </div>
 <?php include '../includes/footer.php'; ?>
