@@ -6,71 +6,76 @@ $newsResult = $conn->query("
     FROM breaking_news
     WHERE status = 1
     ORDER BY sort_order ASC, id DESC
-    LIMIT 5
+    LIMIT 4
 ");
 ?>
 
 <style>
 .nn-update-strip {
-    padding: 9px 0;
+    padding: 5px 0;
     background: #ffffff;
     border-top: 1px solid #eadde2;
     border-bottom: 1px solid #eadde2;
-    box-shadow: 0 2px 8px rgba(80, 0, 30, 0.06);
+    box-shadow: 0 2px 7px rgba(80, 0, 30, 0.05);
 }
 
-.nn-update-strip-inner {
-    display: flex;
-    align-items: stretch;
+.nn-update-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    overflow: hidden;
+    border-left: 1px solid #eadde2;
+    border-top: 1px solid #eadde2;
 }
 
 .nn-update-item {
-    position: relative;
     display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    flex: 1 1 0;
+    align-items: center;
     min-width: 0;
-    max-width: none;
+    gap: 7px;
     padding: 7px 12px;
     border-right: 1px solid #eadde2;
+    border-bottom: 1px solid #eadde2;
 }
 
-.nn-update-item:first-child {
-    border-left: 1px solid #eadde2;
+.nn-update-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: #e00000;
+    box-shadow: 0 0 0 rgba(224, 0, 0, 0.55);
+    animation: nnDotBlink 1.1s infinite;
 }
 
-.nn-new-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    margin-top: 2px;
-    padding: 2px 5px;
-    background: #ff1717;
-    color: #ffffff;
-    border-radius: 4px;
-    font-size: 8px;
-    line-height: 1.2;
-    font-weight: 800;
-    text-transform: uppercase;
-    box-shadow: 0 1px 3px rgba(180, 0, 0, 0.25);
+@keyframes nnDotBlink {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(224, 0, 0, 0.45);
+    }
+
+    50% {
+        opacity: 0.3;
+        transform: scale(0.72);
+        box-shadow: 0 0 0 4px rgba(224, 0, 0, 0);
+    }
 }
 
 .nn-update-link,
 .nn-update-text {
-    display: -webkit-box;
+    display: block;
+    min-width: 0;
     overflow: hidden;
     color: #171717;
-    font-size: 13px;
+    font-family: inherit;
+    font-size: 11px;
     font-weight: 500;
-    line-height: 1.45;
+    line-height: 1.2;
+    letter-spacing: 0;
     text-decoration: none;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .nn-update-link:hover,
@@ -80,75 +85,51 @@ $newsResult = $conn->query("
 }
 
 .nn-update-empty {
-    width: 100%;
-    padding: 7px 18px;
+    grid-column: 1 / -1;
+    padding: 8px 12px;
     color: #555555;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 11px;
     text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nn-update-dot {
+        animation: none;
+    }
 }
 
 @media (max-width: 767px) {
     .nn-update-strip {
-        padding: 5px 0;
+        padding: 3px 0;
     }
 
     .nn-update-strip .container {
         width: 100%;
         max-width: 100%;
-        padding-left: 5px;
-        padding-right: 5px;
+        padding-right: 4px;
+        padding-left: 4px;
     }
 
-    .nn-update-strip-inner {
-        display: grid;
+    .nn-update-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        overflow: visible;
-        gap: 0;
     }
 
     .nn-update-item {
-        width: auto;
-        max-width: none;
-        min-width: 0;
-        display: flex;
-        align-items: flex-start;
         gap: 4px;
-        padding: 6px 5px;
-        border-right: 1px solid #eadde2;
-        border-bottom: 1px solid #eadde2;
-        border-left: 0;
+        min-width: 0;
+        padding: 5px 4px;
     }
 
-    .nn-update-item:nth-child(2n) {
-        border-right: 0;
-    }
-
-    .nn-update-item:nth-last-child(-n+2) {
-        border-bottom: 0;
+    .nn-update-dot {
+        width: 5px;
+        height: 5px;
+        flex-basis: 5px;
     }
 
     .nn-update-link,
     .nn-update-text {
-        font-family: Inter, Roboto, Arial, sans-serif;
-        display: block;
-        overflow: visible;
         font-size: 8px;
-        line-height: 1.15;
-        font-weight: 500;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        word-break: normal;
-        -webkit-line-clamp: unset;
-    }
-
-    .nn-new-badge {
-        flex: 0 0 auto;
-        margin-top: 1px;
-        padding: 1px 3px;
-        border-radius: 2px;
-        font-size: 6px;
+        font-weight: 400;
         line-height: 1.1;
     }
 }
@@ -156,25 +137,25 @@ $newsResult = $conn->query("
 @media (max-width: 390px) {
     .nn-update-item {
         gap: 3px;
-        padding: 5px 4px;
+        padding: 4px 3px;
     }
 
     .nn-update-link,
     .nn-update-text {
-        font-family: Inter, Roboto, Arial, sans-serif;
-        font-size: 8px;
-        line-height: 1.2;
+        font-size: 7px;
     }
 
-    .nn-new-badge {
-        font-size: 5px;
+    .nn-update-dot {
+        width: 4px;
+        height: 4px;
+        flex-basis: 4px;
     }
 }
 </style>
 
 <div class="nn-update-strip" aria-label="Latest updates">
     <div class="container">
-        <div class="nn-update-strip-inner">
+        <div class="nn-update-grid">
 
             <?php if ($newsResult && $newsResult->num_rows > 0): ?>
 
@@ -189,7 +170,10 @@ $newsResult = $conn->query("
 
                         <div class="nn-update-item">
 
-                            <span class="nn-new-badge">NEW</span>
+                            <span
+                                class="nn-update-dot"
+                                aria-hidden="true"
+                            ></span>
 
                             <?php if ($newsLink !== ''): ?>
 
@@ -200,6 +184,11 @@ $newsResult = $conn->query("
                                         'UTF-8'
                                     ); ?>"
                                     class="nn-update-link"
+                                    title="<?php echo htmlspecialchars(
+                                        $newsText,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
@@ -212,7 +201,14 @@ $newsResult = $conn->query("
 
                             <?php else: ?>
 
-                                <span class="nn-update-text">
+                                <span
+                                    class="nn-update-text"
+                                    title="<?php echo htmlspecialchars(
+                                        $newsText,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>"
+                                >
                                     <?php echo htmlspecialchars(
                                         $newsText,
                                         ENT_QUOTES,
@@ -231,7 +227,7 @@ $newsResult = $conn->query("
             <?php else: ?>
 
                 <div class="nn-update-empty">
-                    Latest government jobs, results, admit cards and schemes.
+                    Latest government jobs, results and admit-card updates.
                 </div>
 
             <?php endif; ?>
