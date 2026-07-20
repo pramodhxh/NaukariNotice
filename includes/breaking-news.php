@@ -6,7 +6,7 @@ $newsResult = $conn->query("
     FROM breaking_news
     WHERE status = 1
     ORDER BY sort_order ASC, id DESC
-    LIMIT 10
+    LIMIT 5
 ");
 ?>
 
@@ -22,36 +22,19 @@ $newsResult = $conn->query("
 .nn-update-strip-inner {
     display: flex;
     align-items: stretch;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-behavior: smooth;
-    scrollbar-width: thin;
-    scrollbar-color: #a0003d #f4edf0;
-    -webkit-overflow-scrolling: touch;
-}
-
-.nn-update-strip-inner::-webkit-scrollbar {
-    height: 5px;
-}
-
-.nn-update-strip-inner::-webkit-scrollbar-track {
-    background: #f4edf0;
-}
-
-.nn-update-strip-inner::-webkit-scrollbar-thumb {
-    background: #a0003d;
-    border-radius: 20px;
+    width: 100%;
+    overflow: hidden;
 }
 
 .nn-update-item {
     position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 8px;
-    flex: 0 0 auto;
-    min-width: 210px;
-    max-width: 270px;
-    padding: 7px 18px;
+    gap: 6px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    padding: 7px 12px;
     border-right: 1px solid #eadde2;
 }
 
@@ -107,23 +90,76 @@ $newsResult = $conn->query("
 
 @media (max-width: 767px) {
     .nn-update-strip {
-        padding: 7px 0;
+        padding: 4px 0;
+    }
+
+    .nn-update-strip .container {
+        width: 100%;
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .nn-update-strip-inner {
+        display: flex;
+        width: 100%;
+        overflow: hidden;
     }
 
     .nn-update-item {
-        min-width: 180px;
-        max-width: 220px;
-        padding: 6px 12px;
+        flex: 1 1 20%;
+        width: 20%;
+        min-width: 0;
+        max-width: 20%;
+        gap: 3px;
+        padding: 5px 4px;
+        border-right: 1px solid #eadde2;
+    }
+
+    .nn-update-item:first-child {
+        border-left: 0;
+    }
+
+    .nn-update-item:last-child {
+        border-right: 0;
     }
 
     .nn-update-link,
     .nn-update-text {
-        font-size: 12px;
+        display: -webkit-box;
+        overflow: hidden;
+        font-size: 8px;
+        line-height: 1.3;
+        font-weight: 600;
+        overflow-wrap: normal;
+        word-break: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
     }
 
     .nn-new-badge {
+        flex: 0 0 auto;
         margin-top: 1px;
-        font-size: 8px;
+        padding: 1px 2px;
+        border-radius: 2px;
+        font-size: 6px;
+        line-height: 1.15;
+    }
+}
+
+@media (max-width: 390px) {
+    .nn-update-item {
+        gap: 2px;
+        padding: 4px 2px;
+    }
+
+    .nn-update-link,
+    .nn-update-text {
+        font-size: 7px;
+    }
+
+    .nn-new-badge {
+        font-size: 5px;
     }
 }
 </style>
