@@ -28,11 +28,42 @@ function verifyCsrf(): void {
 }
 
 function logAdminActivity(mysqli $conn, string $action, string $module='system', ?int $recordId=null, string $description=''): void {
-    $adminId = adminId();
-    $ip = substr((string)($_SERVER['REMOTE_ADDR'] ?? ''),0,45);
-    $agent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''),0,500);
-    $stmt=$conn->prepare('INSERT INTO admin_activity_logs (admin_id,action,module,record_id,description,ip_address,user_agent) VALUES (?,?,?,?,?,?,?)');
-    if ($stmt) { $stmt->bind_param('ississs',$adminId,$action,$module,$recordId,$description,$ip,$agent); $stmt->execute(); $stmt->close(); }
+    $stmt = null;
+
+    try {
+        $adminId = adminId();
+        $ip = substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+        $agent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+        $stmt = $conn->prepare(
+            'INSERT INTO admin_activity_logs
+                (admin_id, action, module, record_id, description, ip_address, user_agent)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        if (!$stmt) {
+            error_log('Admin activity logging unavailable: ' . $conn->error);
+            return;
+        }
+
+        $stmt->bind_param(
+            'ississs',
+            $adminId,
+            $action,
+            $module,
+            $recordId,
+            $description,
+            $ip,
+            $agent
+        );
+        $stmt->execute();
+    } catch (Throwable $exception) {
+        // Audit logging must never break the administrator's primary action.
+        error_log('Admin activity logging failed: ' . $exception->getMessage());
+    } finally {
+        if ($stmt instanceof mysqli_stmt) {
+            $stmt->close();
+        }
+    }
 }
 
 function cleanPosition($value): ?int {
@@ -55,8 +86,18 @@ function clearDuplicateJobPosition(mysqli $conn, string $column, ?int $position,
 }
 
 function redirectWithMessage(string $url, string $message, string $type='success'): void {
-    $sep=str_contains($url,'?')?'&':'?';
-    header('Location: '.$url.$sep.http_build_query(['message'=>$message,'type'=>$type])); exit;
+    $separator = str_contains($url, '?') ? '&' : '?';
+    $location = $url . $separator . http_build_query([
+        'message' => $message,
+        'type' => $type,
+    ]);
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
+    header('Location: ' . $location, true, 303);
+    exit;
 }
 
 function ensureMediaFilesTable(mysqli $conn): bool {
