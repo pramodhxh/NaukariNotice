@@ -86,106 +86,90 @@ $queryError = $conn->error;
         Important Government and Education Links
     </h1>
 
-    <div class="row" style="padding:20px;">
+    
+<ul style="
+    padding:20px 30px;
+    margin:0;
+">
 
-        <?php if ($result && $result->num_rows > 0): ?>
+<?php if ($result && $result->num_rows > 0): ?>
 
-            <?php while ($row = $result->fetch_assoc()): ?>
+    <?php while ($row = $result->fetch_assoc()): ?>
 
-                <?php
-                $importantLinkUrl = '';
-                $linkAttributes = '';
+        <?php
+        $importantLinkUrl = '';
+        $linkAttributes = '';
 
-                if (($row['source_type'] ?? '') === 'cms') {
-                    if (!empty($row['slug'])) {
-                        $importantLinkUrl = rtrim(SITE_URL, '/')
-                            . '/important-link/'
-                            . rawurlencode((string) $row['slug']);
-                    } else {
-                        $importantLinkUrl = rtrim(SITE_URL, '/')
-                            . '/content-details.php?id='
-                            . (int) $row['id'];
-                    }
-                } elseif (!empty($row['link_url'])) {
-                    $importantLinkUrl = (string) $row['link_url'];
-                    $linkAttributes = ' target="_blank" rel="noopener noreferrer"';
-                }
-                ?>
+        if (($row['source_type'] ?? '') === 'cms') {
+            if (!empty($row['slug'])) {
+                $importantLinkUrl = rtrim(SITE_URL, '/')
+                    . '/important-link/'
+                    . rawurlencode((string)$row['slug']);
+            } else {
+                $importantLinkUrl = rtrim(SITE_URL, '/')
+                    . '/content-details.php?id='
+                    . (int)$row['id'];
+            }
+        } elseif (!empty($row['link_url'])) {
+            $importantLinkUrl = $row['link_url'];
+            $linkAttributes = ' target="_blank" rel="noopener noreferrer"';
+        }
+        ?>
 
-                <div class="col-lg-4 col-md-6 mb-4">
+        <li style="margin-bottom:18px;line-height:1.6;">
 
-                    <div class="card shadow-sm border-0 h-100">
+            <?php if ($importantLinkUrl !== ''): ?>
 
-                        <div class="card-body text-center">
+                <a href="<?php echo htmlspecialchars($importantLinkUrl); ?>"
+                   <?php echo $linkAttributes; ?>
+                   style="
+                        color:#0000EE;
+                        font-size:16px;
+                        text-decoration:underline;
+                   "
+                   onmouseover="this.style.color='#cc0000';"
+                   onmouseout="this.style.color='#0000EE';">
 
-                            <h5 class="mb-3">
-                                <?php echo htmlspecialchars(
-                                    (string) $row['title'],
-                                    ENT_QUOTES,
-                                    'UTF-8'
-                                ); ?>
-                            </h5>
+                    <?php echo htmlspecialchars($row['title']); ?>
 
-                            <?php if (!empty($row['description'])): ?>
-                                <p class="text-muted">
-                                    <?php echo htmlspecialchars(
-                                        (string) $row['description'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ); ?>
-                                </p>
-                            <?php endif; ?>
+                </a>
 
-                            <?php if ($importantLinkUrl !== ''): ?>
-                                <a
-                                    href="<?php echo htmlspecialchars(
-                                        $importantLinkUrl,
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ); ?>"
-                                    <?php echo $linkAttributes; ?>
-                                    class="btn btn-primary"
-                                >
-                                    <?php echo (($row['source_type'] ?? '') === 'cms')
-                                        ? 'View Details'
-                                        : 'Visit Website'; ?>
-                                </a>
-                            <?php endif; ?>
+            <?php else: ?>
 
-                        </div>
+                <span style="font-size:16px;">
+                    <?php echo htmlspecialchars($row['title']); ?>
+                </span>
 
-                    </div>
-
-                </div>
-
-            <?php endwhile; ?>
-
-        <?php else: ?>
-
-            <div class="col-12">
-                <div class="alert alert-warning">
-                    No important links available.
-                </div>
-            </div>
-
-            <?php if ($queryError !== ''): ?>
-                <div class="col-12">
-                    <div class="alert alert-danger">
-                        Database query error:
-                        <?php echo htmlspecialchars(
-                            $queryError,
-                            ENT_QUOTES,
-                            'UTF-8'
-                        ); ?>
-                    </div>
-                </div>
             <?php endif; ?>
 
-        <?php endif; ?>
+            <?php if (!empty($row['description'])) { ?>
+                <br>
+                <small style="color:#555;">
+                    <?php echo htmlspecialchars($row['description']); ?>
+                </small>
+            <?php } ?>
 
-    </div>
+        </li>
 
-    <?php include 'includes/footer.php'; ?>
+    <?php endwhile; ?>
+
+<?php else: ?>
+
+    <li>No important links available.</li>
+
+    <?php if ($queryError !== '') { ?>
+        <li style="color:#b00020;">
+            Database query error:
+            <?php echo htmlspecialchars($queryError); ?>
+        </li>
+    <?php } ?>
+
+<?php endif; ?>
+
+</ul>
+
+<?php include 'includes/footer.php'; ?>
+
 
 </div>
 </div>
