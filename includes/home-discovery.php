@@ -110,17 +110,7 @@ $filterItems = [
                 <?php endif; ?>
             </article>
 
-            <aside class="nn-trust-card">
-                <span class="nn-eyebrow">Why use NaukariNotice</span>
-                <h3>Fast, verified job discovery</h3>
-                <ul>
-                    <li><i class="bi bi-patch-check-fill"></i><span><strong>Official links</strong>Notification and application sources</span></li>
-                    <li><i class="bi bi-clock-history"></i><span><strong>Daily updates</strong>New notices and module updates</span></li>
-                    <li><i class="bi bi-phone-fill"></i><span><strong>Mobile friendly</strong>Compact information-first layout</span></li>
-                    <li><i class="bi bi-bookmark-check-fill"></i><span><strong>Save locally</strong>No account required</span></li>
-                </ul>
-                <small>Last refreshed <?php echo htmlspecialchars(date('d M Y, h:i A'), ENT_QUOTES, 'UTF-8'); ?></small>
-            </aside>
+
         </div>
     </div>
 </section>
