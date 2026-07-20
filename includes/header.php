@@ -120,6 +120,9 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
 
+    <link rel="stylesheet"
+          href="<?php echo htmlspecialchars(assetUrl('css/compact-hero-trust.css'), ENT_QUOTES, 'UTF-8'); ?>">
+
     <!-- Homepage discovery, saved jobs and live search UI -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
