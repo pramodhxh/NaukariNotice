@@ -7,54 +7,90 @@ $jobId = (int) ($_GET['id'] ?? 0);
 $jobReady = ensureJobRevisionsTable($conn);
 $contentReady = ensureContentRevisionsTable($conn);
 $job = null;
-$rows = false;
+$revisions = [];
+$loadError = false;
 
-if ($jobId > 0) {
-    $jobStmt = $conn->prepare('SELECT id, title FROM jobs WHERE id = ? LIMIT 1');
-    if ($jobStmt) {
-        $jobStmt->bind_param('i', $jobId);
-        $jobStmt->execute();
-        $job = $jobStmt->get_result()->fetch_assoc();
-        $jobStmt->close();
-    }
-
-    if ($jobReady && $job) {
-        $stmt = $conn->prepare(
-            "SELECT 'job' AS revision_source, r.id, r.job_id AS source_id,
-                    'job' AS content_type, j.title AS content_title,
-                    r.admin_id, r.change_summary, r.created_at
-             FROM job_revisions r
-             LEFT JOIN jobs j ON j.id = r.job_id
-             WHERE r.job_id = ?
-             ORDER BY r.id DESC"
-        );
-        if ($stmt) {
-            $stmt->bind_param('i', $jobId);
-            $stmt->execute();
-            $rows = $stmt->get_result();
+try {
+    if ($jobId > 0) {
+        $jobStmt = $conn->prepare('SELECT id, title FROM jobs WHERE id = ? LIMIT 1');
+        if ($jobStmt) {
+            $jobStmt->bind_param('i', $jobId);
+            $jobStmt->execute();
+            $job = $jobStmt->get_result()->fetch_assoc();
+            $jobStmt->close();
         }
+
+        if ($jobReady && $job) {
+            $stmt = $conn->prepare(
+                "SELECT r.id, r.job_id AS source_id, j.title AS content_title,
+                        r.admin_id, r.change_summary, r.created_at
+                 FROM job_revisions r
+                 LEFT JOIN jobs j ON j.id = r.job_id
+                 WHERE r.job_id = ?
+                 ORDER BY r.id DESC"
+            );
+            if ($stmt) {
+                $stmt->bind_param('i', $jobId);
+                $stmt->execute();
+                $revisions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                $stmt->close();
+
+                foreach ($revisions as &$revision) {
+                    $revision['revision_source'] = 'job';
+                    $revision['content_type'] = 'job';
+                }
+                unset($revision);
+            }
+        }
+    } else {
+        if ($jobReady) {
+            $jobRows = $conn->query(
+                "SELECT r.id, r.job_id AS source_id,
+                        COALESCE(j.title, CONCAT('Deleted job #', r.job_id)) AS content_title,
+                        r.admin_id, r.change_summary, r.created_at
+                 FROM job_revisions r
+                 LEFT JOIN jobs j ON j.id = r.job_id
+                 ORDER BY r.id DESC
+                 LIMIT 250"
+            );
+
+            if ($jobRows instanceof mysqli_result) {
+                foreach ($jobRows->fetch_all(MYSQLI_ASSOC) as $revision) {
+                    $revision['revision_source'] = 'job';
+                    $revision['content_type'] = 'job';
+                    $revisions[] = $revision;
+                }
+            }
+        }
+
+        if ($contentReady) {
+            $contentRows = $conn->query(
+                'SELECT id, source_id, content_type, content_title,
+                        admin_id, change_summary, created_at
+                 FROM content_revisions
+                 ORDER BY id DESC
+                 LIMIT 250'
+            );
+
+            if ($contentRows instanceof mysqli_result) {
+                foreach ($contentRows->fetch_all(MYSQLI_ASSOC) as $revision) {
+                    $revision['revision_source'] = 'content';
+                    $revisions[] = $revision;
+                }
+            }
+        }
+
+        usort($revisions, static function (array $a, array $b): int {
+            $dateCompare = strcmp((string) $b['created_at'], (string) $a['created_at']);
+            return $dateCompare !== 0
+                ? $dateCompare
+                : ((int) $b['id'] <=> (int) $a['id']);
+        });
+        $revisions = array_slice($revisions, 0, 250);
     }
-} elseif ($jobReady && $contentReady) {
-    $rows = $conn->query(
-        "SELECT *
-         FROM (
-            SELECT 'job' AS revision_source, r.id, r.job_id AS source_id,
-                   'job' AS content_type,
-                   COALESCE(j.title, CONCAT('Deleted job #', r.job_id)) AS content_title,
-                   r.admin_id, r.change_summary, r.created_at
-            FROM job_revisions r
-            LEFT JOIN jobs j ON j.id = r.job_id
-
-            UNION ALL
-
-            SELECT 'content' AS revision_source, c.id, c.source_id,
-                   c.content_type, c.content_title,
-                   c.admin_id, c.change_summary, c.created_at
-            FROM content_revisions c
-         ) revisions
-         ORDER BY created_at DESC, id DESC
-         LIMIT 250"
-    );
+} catch (Throwable $exception) {
+    error_log('Loading content revisions failed: ' . $exception->getMessage());
+    $loadError = true;
 }
 
 $pageTitle = $jobId > 0 ? 'Job Revision History' : 'Content Revisions';
@@ -91,13 +127,13 @@ function revisionTypeLabel(string $type): string {
         <?php endif; ?>
     </div>
 
-    <?php if (!$jobReady || !$contentReady): ?>
-        <div class="alert alert-danger">The revision-history database could not be initialized.</div>
+    <?php if (!$jobReady || !$contentReady || $loadError): ?>
+        <div class="alert alert-danger">The revision history could not be loaded. Please check the server error log.</div>
     <?php elseif ($jobId > 0 && !$job): ?>
         <div class="alert alert-warning">
             Job not found. <a href="job-revisions.php" class="alert-link">View all content revisions</a>.
         </div>
-    <?php elseif (!($rows instanceof mysqli_result) || $rows->num_rows === 0): ?>
+    <?php elseif ($revisions === []): ?>
         <div class="alert alert-info mb-0">
             No revisions are available yet. A snapshot will be created the next time content is updated.
         </div>
@@ -115,7 +151,7 @@ function revisionTypeLabel(string $type): string {
                         </tr>
                     </thead>
                     <tbody>
-                    <?php while ($revision = $rows->fetch_assoc()): ?>
+                    <?php foreach ($revisions as $revision): ?>
                         <tr>
                             <td><?= htmlspecialchars((string) $revision['created_at']) ?></td>
                             <?php if ($jobId === 0): ?>
@@ -143,7 +179,7 @@ function revisionTypeLabel(string $type): string {
                                 <?php endif; ?>
                             </td>
                         </tr>
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
