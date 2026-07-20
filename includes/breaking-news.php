@@ -117,20 +117,20 @@ $newsResult = $conn->query("
     .nn-update-item {
         gap: 4px;
         min-width: 0;
-        padding: 5px 4px;
+        padding: 3px 3px;
     }
 
     .nn-update-dot {
-        width: 5px;
-        height: 5px;
-        flex-basis: 5px;
+        width: 4px;
+        height: 4px;
+        flex-basis: 4px;
     }
 
     .nn-update-link,
     .nn-update-text {
-        font-size: 8px;
+        font-size: 7px;
         font-weight: 400;
-        line-height: 1.1;
+        line-height: 1.05;
     }
 }
 
@@ -142,7 +142,7 @@ $newsResult = $conn->query("
 
     .nn-update-link,
     .nn-update-text {
-        font-size: 7px;
+        font-size: 6.5px;
     }
 
     .nn-update-dot {
