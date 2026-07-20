@@ -16,6 +16,7 @@
                 exam updates - all in one place.
             </p>
 
+            <div class="nn-hero-action-row">
             <div class="nn-hero-search-wrap">
             <form
                 action="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/search.php', ENT_QUOTES, 'UTF-8') ?>"
@@ -44,6 +45,17 @@
             <div id="nnSearchSuggestions" class="nn-search-suggestions" role="listbox" hidden></div>
             </div>
 
+            <aside class="nn-hero-trust-compact" aria-label="Why trust NaukariNotice">
+                <strong>Why trust NaukariNotice?</strong>
+                <div>
+                    <span title="Official notification and application sources"><i class="bi bi-patch-check-fill"></i>Official links</span>
+                    <span title="New notices and module updates"><i class="bi bi-clock-history"></i>Daily updates</span>
+                    <span title="Compact information-first layout"><i class="bi bi-phone-fill"></i>Mobile friendly</span>
+                    <span title="Save jobs without an account"><i class="bi bi-bookmark-check-fill"></i>Save locally</span>
+                </div>
+            </aside>
+            </div>
+
             <div class="nn-hero-shortcuts" aria-label="Popular sections">
                 <a href="jobs.php"><i class="bi bi-briefcase-fill"></i>Latest Jobs</a>
                 <a href="results.php"><i class="bi bi-trophy-fill"></i>Results</a>
@@ -53,11 +65,6 @@
                 <a href="private-jobs.php"><i class="bi bi-building-check"></i>Private Jobs</a>
             </div>
 
-            <div class="nn-hero-trust">
-                <span><i class="bi bi-check-circle-fill"></i> Official links</span>
-                <span><i class="bi bi-check-circle-fill"></i> Fast updates</span>
-                <span><i class="bi bi-check-circle-fill"></i> Mobile accessible</span>
-            </div>
         </div>
     </div>
 </section>
