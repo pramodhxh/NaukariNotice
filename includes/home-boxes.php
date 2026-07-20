@@ -658,9 +658,17 @@ function homeBoxItemUrl(array $section, array $row): array
                                     $target   = $linkData['target'];
                                     $title    = (string) ($row['title'] ?? '');
                                     $linkId   = md5($url . $title);
+                                    [$badgeLabel, $badgeClass] = homeBoxBadge($section, $row);
+                                    $searchText = strtolower(trim(implode(' ', [
+                                        $section['title'],
+                                        $title,
+                                        (string) ($row['department'] ?? ''),
+                                        (string) ($row['location'] ?? ''),
+                                        (string) ($row['qualification'] ?? ''),
+                                    ])));
                                     ?>
 
-                                    <li class="home-update-item">
+                                    <li class="home-update-item" data-search-text="<?php echo homeBoxEscape($searchText); ?>">
                                         <span class="home-update-bullet" aria-hidden="true">&bull;</span>
 
                                         <a
@@ -669,7 +677,18 @@ function homeBoxItemUrl(array $section, array $row): array
                                             class="box-link home-update-link"
                                             data-link-id="<?php echo homeBoxEscape($linkId); ?>"
                                         >
+                                            <?php if ($badgeLabel !== ''): ?>
+                                                <span class="nn-item-badge<?php echo $badgeClass; ?>"><?php echo homeBoxEscape($badgeLabel); ?></span>
+                                            <?php endif; ?>
                                             <?php echo homeBoxEscape($title); ?>
+                                            <?php if ($section['table'] === 'jobs' && (!empty($row['department']) || !empty($row['last_date']))): ?>
+                                                <small class="nn-job-meta">
+                                                    <?php echo homeBoxEscape((string) ($row['department'] ?? '')); ?>
+                                                    <?php if (!empty($row['last_date']) && $row['last_date'] !== '0000-00-00'): ?>
+                                                        • Last date <?php echo homeBoxEscape(date('d M Y', strtotime((string) $row['last_date']))); ?>
+                                                    <?php endif; ?>
+                                                </small>
+                                            <?php endif; ?>
                                         </a>
                                     </li>
 
