@@ -6,11 +6,12 @@ require_once '../../includes/admin-functions.php';
 $id = (int) ($_GET['id'] ?? 0);
 $source = (string) ($_GET['source'] ?? 'job');
 $revision = null;
+$current = null;
 
 if ($source === 'content' && ensureContentRevisionsTable($conn) && $id > 0) {
     $stmt = $conn->prepare(
-        "SELECT id, source_id AS job_id, content_title, content_type,
-                change_summary, created_at, snapshot
+        "SELECT id, source_table, source_id, source_id AS job_id,
+                content_title, content_type, change_summary, created_at, snapshot
          FROM content_revisions
          WHERE id = ?
          LIMIT 1"
@@ -28,17 +29,145 @@ if (isset($stmt) && $stmt) {
 }
 
 $snapshot = $revision ? json_decode((string) $revision['snapshot'], true) : null;
+
+if ($revision && is_array($snapshot)) {
+    if ($source === 'job') {
+        $currentStmt = $conn->prepare('SELECT * FROM jobs WHERE id = ? LIMIT 1');
+        $sourceId = (int) $revision['job_id'];
+    } else {
+        $allowedTables = ['manual_contents', 'syllabus'];
+        $sourceTable = (string) ($revision['source_table'] ?? '');
+        $sourceId = (int) ($revision['source_id'] ?? 0);
+        $currentStmt = in_array($sourceTable, $allowedTables, true)
+            ? $conn->prepare("SELECT * FROM `{$sourceTable}` WHERE id = ? LIMIT 1")
+            : false;
+    }
+
+    if ($currentStmt) {
+        $currentStmt->bind_param('i', $sourceId);
+        $currentStmt->execute();
+        $current = $currentStmt->get_result()->fetch_assoc();
+        $currentStmt->close();
+    }
+}
+
+function revisionFieldLabel(string $field): string {
+    $labels = [
+        'job_type' => 'Job Type',
+        'publication_status' => 'Publication Status',
+        'department' => 'Department',
+        'qualification' => 'Qualification',
+        'vacancies' => 'Total Vacancies',
+        'location' => 'Location',
+        'salary' => 'Salary',
+        'age_limit' => 'Age Limit',
+        'application_fee' => 'Application Fee',
+        'start_date' => 'Application Start Date',
+        'last_date' => 'Application Last Date',
+        'official_website' => 'Official Website',
+        'apply_link' => 'Apply Link',
+        'notification_link' => 'Notification Link',
+        'notification_pdf' => 'Notification PDF',
+        'short_info' => 'Short Information',
+        'short_description' => 'Short Description',
+        'important_dates_heading' => 'Important Dates Heading',
+        'important_dates_content' => 'Important Dates',
+        'exam_date' => 'Exam Date',
+        'admit_card_title' => 'Admit Card Title',
+        'admit_card_link' => 'Admit Card Link',
+        'syllabus_title' => 'Syllabus Title',
+        'syllabus_link' => 'Syllabus Link',
+        'syllabus_pdf' => 'Syllabus PDF',
+        'answer_key_title' => 'Answer Key Title',
+        'answer_key_link' => 'Answer Key Link',
+        'result_title' => 'Result Title',
+        'result_link_1' => 'Result Link 1',
+        'result_link_2' => 'Result Link 2',
+        'result_link_3' => 'Result Link 3',
+        'selection_process' => 'Selection Process',
+        'how_to_apply' => 'How to Apply',
+        'vacancy_details' => 'Vacancy Details',
+        'important_instructions' => 'Important Instructions',
+        'custom_sections' => 'Custom Sections',
+        'download_link' => 'Download Link',
+        'download_button_text' => 'Download Button Text',
+        'meta_description' => 'Meta Description',
+        'meta_keywords' => 'Meta Keywords',
+        'seo_title' => 'SEO Title',
+        'canonical_url' => 'Canonical URL',
+    ];
+
+    return $labels[$field] ?? ucwords(str_replace('_', ' ', $field));
+}
+
+function revisionComparable($value): string {
+    if (is_array($value)) {
+        return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    return str_replace(["\r\n", "\r"], "\n", trim((string) ($value ?? '')));
+}
+
+function revisionDisplayValue($value): string {
+    if ($value === null || $value === '') {
+        return '<span class="text-muted">Not filled</span>';
+    }
+
+    $text = is_array($value)
+        ? (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+        : (string) $value;
+
+    $decoded = is_string($value) ? json_decode($value, true) : null;
+    if (is_array($decoded)) {
+        $text = (string) json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    return '<div style="white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto">'
+        . htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+        . '</div>';
+}
+
+$ignoredFields = [
+    'id', 'legacy_id', 'category_id', 'created_at', 'updated_at', 'deleted_at',
+    'published_at', 'admit_card_updated_at', 'syllabus_updated_at',
+    'answer_key_updated_at', 'result_updated_at', 'latest_job_position',
+    'admit_card_position', 'result_position', 'answer_key_position',
+    'syllabus_position'
+];
+$changes = [];
+
+if (is_array($snapshot) && is_array($current)) {
+    foreach ($snapshot as $field => $savedValue) {
+        if (in_array($field, $ignoredFields, true)) {
+            continue;
+        }
+
+        $currentValue = $current[$field] ?? null;
+        if (revisionComparable($savedValue) !== revisionComparable($currentValue)) {
+            $changes[$field] = [
+                'saved' => $savedValue,
+                'current' => $currentValue,
+            ];
+        }
+    }
+}
+
+$contentTitle = (string) (
+    $revision['content_title']
+    ?? $snapshot['title']
+    ?? 'Revision'
+);
 $pageTitle = 'View Content Revision';
 include '../includes/header.php';
 include '../includes/sidebar.php';
 ?>
 <div class="container-fluid p-0">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h2 class="mb-1"><?= $source === 'content' ? 'Manual Content Revision' : 'Job Revision' ?></h2>
             <?php if ($revision): ?>
                 <div class="text-muted">
-                    <?= htmlspecialchars((string) ($revision['content_title'] ?? $revision['created_at'])) ?>
+                    <?= htmlspecialchars($contentTitle) ?>
                     · <?= htmlspecialchars((string) $revision['created_at']) ?>
                 </div>
             <?php endif; ?>
@@ -51,12 +180,43 @@ include '../includes/sidebar.php';
     <?php elseif (!is_array($snapshot)): ?>
         <div class="alert alert-danger">This revision snapshot is invalid.</div>
     <?php else: ?>
-        <div class="card">
-            <div class="card-header"><?= htmlspecialchars((string) ($revision['change_summary'] ?: 'Content updated')) ?></div>
+        <div class="card mb-4">
+            <div class="card-header">
+                <?= htmlspecialchars((string) ($revision['change_summary'] ?: 'Content updated')) ?>
+            </div>
             <div class="card-body">
-                <pre class="mb-0" style="white-space:pre-wrap;word-break:break-word"><?= htmlspecialchars((string) json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
+                <?php if (!is_array($current)): ?>
+                    <div class="alert alert-warning mb-0">The current content record is unavailable, so a comparison cannot be generated.</div>
+                <?php elseif ($changes === []): ?>
+                    <div class="alert alert-success mb-0">This saved revision has no content differences from the current version.</div>
+                <?php else: ?>
+                    <h5 class="mb-3">Changes compared with the current version</h5>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead>
+                                <tr><th style="width:18%">Field</th><th style="width:41%">Saved revision</th><th style="width:41%">Current version</th></tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($changes as $field => $values): ?>
+                                <tr>
+                                    <th><?= htmlspecialchars(revisionFieldLabel((string) $field)) ?></th>
+                                    <td><?= revisionDisplayValue($values['saved']) ?></td>
+                                    <td><?= revisionDisplayValue($values['current']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
             </div>
         </div>
+
+        <details class="card">
+            <summary class="card-header" style="cursor:pointer">Technical details: complete saved snapshot</summary>
+            <div class="card-body">
+                <pre class="mb-0" style="white-space:pre-wrap;word-break:break-word;max-height:600px;overflow:auto"><?= htmlspecialchars((string) json_encode($snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
+            </div>
+        </details>
     <?php endif; ?>
 </div>
 <?php include '../includes/footer.php'; ?>
