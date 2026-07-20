@@ -96,70 +96,60 @@ $newsResult = $conn->query("
     .nn-update-strip .container {
         width: 100%;
         max-width: 100%;
-        padding-left: 0;
-        padding-right: 0;
+        padding-left: 6px;
+        padding-right: 6px;
     }
 
     .nn-update-strip-inner {
         display: flex;
+        flex-direction: column;
         width: 100%;
-        overflow: hidden;
+        overflow: visible;
     }
 
     .nn-update-item {
-        flex: 1 1 20%;
-        width: 20%;
+        width: 100%;
+        max-width: 100%;
         min-width: 0;
-        max-width: 20%;
-        gap: 3px;
-        padding: 5px 4px;
-        border-right: 1px solid #eadde2;
-    }
-
-    .nn-update-item:first-child {
+        flex: 0 0 auto;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 5px 6px;
+        border-right: 0;
         border-left: 0;
+        border-bottom: 1px solid #eadde2;
     }
 
     .nn-update-item:last-child {
-        border-right: 0;
+        border-bottom: 0;
     }
 
     .nn-update-link,
     .nn-update-text {
-        display: -webkit-box;
-        overflow: hidden;
-        font-size: 8px;
-        line-height: 1.3;
+        display: block;
+        overflow: visible;
+        font-size: 11px;
+        line-height: 1.35;
         font-weight: 600;
-        overflow-wrap: normal;
+        white-space: normal;
+        overflow-wrap: anywhere;
         word-break: normal;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: unset;
     }
 
     .nn-new-badge {
-        flex: 0 0 auto;
         margin-top: 1px;
-        padding: 1px 2px;
-        border-radius: 2px;
-        font-size: 6px;
-        line-height: 1.15;
+        padding: 1px 4px;
+        border-radius: 3px;
+        font-size: 7px;
+        line-height: 1.2;
     }
 }
 
 @media (max-width: 390px) {
-    .nn-update-item {
-        gap: 2px;
-        padding: 4px 2px;
-    }
-
     .nn-update-link,
     .nn-update-text {
-        font-size: 7px;
-    }
-
-    .nn-new-badge {
-        font-size: 5px;
+        font-size: 10px;
     }
 }
 </style>
