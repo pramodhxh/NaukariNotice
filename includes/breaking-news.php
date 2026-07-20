@@ -1,119 +1,197 @@
 <?php
 include_once __DIR__ . '/db.php';
 
-$news_result = $conn->query("
+$newsResult = $conn->query("
     SELECT news, news_link
     FROM breaking_news
     WHERE status = 1
     ORDER BY sort_order ASC, id DESC
+    LIMIT 10
 ");
-
-$colors = [
-    '#ffff00',
-    '#00ffff',
-    '#00ff00',
-    '#ffffff',
-    '#ffb703',
-    '#90ee90',
-    '#ffcccb'
-];
-
-$i = 0;
 ?>
 
 <style>
-.breaking-glow-box{
-    background:linear-gradient(90deg,#7f1d1d,#dc2626,#991b1b);
-    color:white;
-    padding:4px 0;
-    border-bottom:2px solid #facc15;
+.nn-update-strip {
+    padding: 9px 0;
+    background: #ffffff;
+    border-top: 1px solid #eadde2;
+    border-bottom: 1px solid #eadde2;
+    box-shadow: 0 2px 8px rgba(80, 0, 30, 0.06);
 }
 
-.breaking-label{
-    font-weight:900;
-    min-width:36px;
-    font-size:0;
-    color:#fff;
-    text-shadow:0 0 5px #fff,0 0 10px #facc15;
+.nn-update-strip-inner {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #a0003d #f4edf0;
+    -webkit-overflow-scrolling: touch;
 }
 
-.live-fire{
-    display:inline-block;
-    font-size:20px;
-    animation:fireFlame .18s infinite alternate;
-    filter:
-        drop-shadow(0 0 5px #ff4500)
-        drop-shadow(0 0 10px #ff6600)
-        drop-shadow(0 0 18px #ffaa00);
+.nn-update-strip-inner::-webkit-scrollbar {
+    height: 5px;
 }
 
-@keyframes fireFlame{
-    0%{
-        transform:scale(1) rotate(-4deg);
+.nn-update-strip-inner::-webkit-scrollbar-track {
+    background: #f4edf0;
+}
+
+.nn-update-strip-inner::-webkit-scrollbar-thumb {
+    background: #a0003d;
+    border-radius: 20px;
+}
+
+.nn-update-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-width: 210px;
+    max-width: 270px;
+    padding: 7px 18px;
+    border-right: 1px solid #eadde2;
+}
+
+.nn-update-item:first-child {
+    border-left: 1px solid #eadde2;
+}
+
+.nn-new-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    margin-top: 2px;
+    padding: 2px 5px;
+    background: #ff1717;
+    color: #ffffff;
+    border-radius: 4px;
+    font-size: 9px;
+    line-height: 1.2;
+    font-weight: 800;
+    text-transform: uppercase;
+    box-shadow: 0 1px 3px rgba(180, 0, 0, 0.25);
+}
+
+.nn-update-link,
+.nn-update-text {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #171717;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.nn-update-link:hover,
+.nn-update-link:focus {
+    color: #a0003d;
+    text-decoration: underline;
+}
+
+.nn-update-empty {
+    width: 100%;
+    padding: 7px 18px;
+    color: #555555;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
+@media (max-width: 767px) {
+    .nn-update-strip {
+        padding: 7px 0;
     }
 
-    50%{
-        transform:scale(1.18) rotate(4deg);
+    .nn-update-item {
+        min-width: 180px;
+        max-width: 220px;
+        padding: 6px 12px;
     }
 
-    100%{
-        transform:scale(1.05) rotate(-2deg);
+    .nn-update-link,
+    .nn-update-text {
+        font-size: 12px;
     }
-}
 
-.breaking-link{
-    font-weight:700;
-    font-size:12px;
-    text-decoration:none;
-    margin-right:24px;
-    letter-spacing:.2px;
-}
-
-.breaking-link:hover{
-    text-decoration:underline;
-    filter:brightness(1.3);
+    .nn-new-badge {
+        margin-top: 1px;
+        font-size: 8px;
+    }
 }
 </style>
 
-<div class="breaking-glow-box">
-    <div class="container d-flex align-items-center">
+<div class="nn-update-strip" aria-label="Latest updates">
+    <div class="container">
+        <div class="nn-update-strip-inner">
 
-        <div class="breaking-label me-2" aria-label="Latest updates">
-            <span class="live-fire" aria-hidden="true">🔥</span>
+            <?php if ($newsResult && $newsResult->num_rows > 0): ?>
+
+                <?php while ($row = $newsResult->fetch_assoc()): ?>
+
+                    <?php
+                    $newsText = trim((string) ($row['news'] ?? ''));
+                    $newsLink = trim((string) ($row['news_link'] ?? ''));
+                    ?>
+
+                    <?php if ($newsText !== ''): ?>
+
+                        <div class="nn-update-item">
+
+                            <span class="nn-new-badge">NEW</span>
+
+                            <?php if ($newsLink !== ''): ?>
+
+                                <a
+                                    href="<?php echo htmlspecialchars(
+                                        $newsLink,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>"
+                                    class="nn-update-link"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <?php echo htmlspecialchars(
+                                        $newsText,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>
+                                </a>
+
+                            <?php else: ?>
+
+                                <span class="nn-update-text">
+                                    <?php echo htmlspecialchars(
+                                        $newsText,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>
+                                </span>
+
+                            <?php endif; ?>
+
+                        </div>
+
+                    <?php endif; ?>
+
+                <?php endwhile; ?>
+
+            <?php else: ?>
+
+                <div class="nn-update-empty">
+                    Latest government jobs, results, admit cards and schemes.
+                </div>
+
+            <?php endif; ?>
+
         </div>
-
-        <marquee
-            scrollamount="8"
-            class="flex-grow-1"
-            onmouseover="this.stop();"
-            onmouseout="this.start();">
-
-            <?php
-            if ($news_result && $news_result->num_rows > 0) {
-
-                while ($row = $news_result->fetch_assoc()) {
-
-                    $color = $colors[$i % count($colors)];
-
-                    if (!empty($row['news_link'])) {
-                        echo '<a href="' . htmlspecialchars($row['news_link']) . '" target="_blank" class="breaking-link" style="color:' . $color . ';">';
-                        echo htmlspecialchars($row['news']);
-                        echo '</a>';
-                    } else {
-                        echo '<span class="breaking-link" style="color:' . $color . ';">';
-                        echo htmlspecialchars($row['news']);
-                        echo '</span>';
-                    }
-
-                    $i++;
-                }
-
-            } else {
-                echo '<span class="breaking-link" style="color:#ffff00;">Welcome to NaukriNotice - Latest Jobs, Results and Admit Cards.</span>';
-            }
-            ?>
-
-        </marquee>
-
     </div>
 </div>
