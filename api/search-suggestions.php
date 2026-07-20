@@ -8,7 +8,8 @@ header('X-Content-Type-Options: nosniff');
 header('Cache-Control: public, max-age=60');
 
 $query = trim((string) ($_GET['q'] ?? ''));
-if (mb_strlen($query) < 2) {
+$queryLength = function_exists('mb_strlen') ? mb_strlen($query) : strlen($query);
+if ($queryLength < 2) {
     echo json_encode([]);
     exit;
 }
