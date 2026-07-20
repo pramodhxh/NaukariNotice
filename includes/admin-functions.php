@@ -58,4 +58,30 @@ function redirectWithMessage(string $url, string $message, string $type='success
     $sep=str_contains($url,'?')?'&':'?';
     header('Location: '.$url.$sep.http_build_query(['message'=>$message,'type'=>$type])); exit;
 }
+
+function ensureMediaFilesTable(mysqli $conn): bool {
+    $sql = "CREATE TABLE IF NOT EXISTS media_files (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        file_name VARCHAR(255) NOT NULL,
+        original_name VARCHAR(255) NOT NULL,
+        file_path VARCHAR(500) NOT NULL,
+        file_type ENUM('image','pdf') NOT NULL,
+        mime_type VARCHAR(100) NOT NULL,
+        file_size BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        alt_text VARCHAR(500) NOT NULL DEFAULT '',
+        uploaded_by INT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY idx_media_type_created (file_type, created_at),
+        KEY idx_media_uploaded_by (uploaded_by)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
+    if ($conn->query($sql)) {
+        return true;
+    }
+
+    error_log('Unable to initialize media_files table: ' . $conn->error);
+    return false;
+}
+
 ?>
