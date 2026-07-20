@@ -119,6 +119,10 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <!-- Mobile-only NaukriNotice v3 layer -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
+
+    <!-- Homepage discovery, saved jobs and live search UI -->
+    <link rel="stylesheet"
+          href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
      crossorigin="anonymous"></script>
 
