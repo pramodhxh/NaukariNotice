@@ -3,19 +3,38 @@ include '../../includes/auth.php';
 include '../../includes/db.php';
 require_once '../../includes/admin-functions.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: manage-media.php');
+$managerUrl = rtrim(SITE_URL, '/') . '/admin/media/manage-media.php';
+
+function mediaManagerRedirect(string $url, string $message = '', string $type = 'success'): void
+{
+    if ($message !== '') {
+        $separator = str_contains($url, '?') ? '&' : '?';
+        $url .= $separator . http_build_query([
+            'message' => $message,
+            'type' => $type,
+        ]);
+    }
+
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+
+    header('Location: ' . $url, true, 303);
     exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    mediaManagerRedirect($managerUrl);
 }
 
 verifyCsrf();
 
 if (!ensureMediaFilesTable($conn)) {
-    redirectWithMessage('manage-media.php', 'The media library database is unavailable.', 'danger');
+    mediaManagerRedirect($managerUrl, 'The media library database is unavailable.', 'danger');
 }
 
 if (empty($_FILES['media']) || $_FILES['media']['error'] !== UPLOAD_ERR_OK) {
-    redirectWithMessage('manage-media.php', 'Upload failed.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Upload failed.', 'danger');
 }
 
 $tmp = $_FILES['media']['tmp_name'];
@@ -23,7 +42,7 @@ $original = basename((string) $_FILES['media']['name']);
 $size = (int) $_FILES['media']['size'];
 
 if ($size <= 0 || $size > 10 * 1024 * 1024) {
-    redirectWithMessage('manage-media.php', 'Maximum file size is 10 MB.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Maximum file size is 10 MB.', 'danger');
 }
 
 $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
@@ -35,7 +54,7 @@ $allowed = [
 ];
 
 if (!isset($allowed[$mime])) {
-    redirectWithMessage('manage-media.php', 'Unsupported file type.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Unsupported file type.', 'danger');
 }
 
 [$type, $extension] = $allowed[$mime];
@@ -43,14 +62,14 @@ $subdirectory = $type === 'pdf' ? 'uploads/pdf' : 'uploads/images';
 $directory = dirname(__DIR__, 2) . '/' . $subdirectory;
 
 if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-    redirectWithMessage('manage-media.php', 'Could not create the upload directory.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Could not create the upload directory.', 'danger');
 }
 
 $name = date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $extension;
 $path = $directory . '/' . $name;
 
 if (!move_uploaded_file($tmp, $path)) {
-    redirectWithMessage('manage-media.php', 'Could not save uploaded file.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Could not save uploaded file.', 'danger');
 }
 
 $relativePath = $subdirectory . '/' . $name;
@@ -64,16 +83,16 @@ $stmt = $conn->prepare(
 
 if (!$stmt) {
     @unlink($path);
-    redirectWithMessage('manage-media.php', 'Could not prepare the media record.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Could not prepare the media record.', 'danger');
 }
 
 $stmt->bind_param('sssssisi', $name, $original, $relativePath, $type, $mime, $size, $altText, $adminId);
 
 if (!$stmt->execute()) {
     @unlink($path);
-    redirectWithMessage('manage-media.php', 'Could not save the media record.', 'danger');
+    mediaManagerRedirect($managerUrl, 'Could not save the media record.', 'danger');
 }
 
 $id = $conn->insert_id;
 logAdminActivity($conn, 'upload_media', 'media', $id, $original);
-redirectWithMessage('manage-media.php', 'File uploaded successfully.');
+mediaManagerRedirect($managerUrl, 'File uploaded successfully.');
