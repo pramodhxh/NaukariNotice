@@ -688,9 +688,9 @@ $socialItems = [
         <span>Results</span>
     </a>
 
-    <a href="<?php echo $baseUrl; ?>/admit-card.php">
-        <i class="bi bi-person-vcard-fill"></i>
-        <span>Admit</span>
+    <a href="<?php echo $baseUrl; ?>/private-jobs.php">
+        <i class="bi bi-building-check"></i>
+        <span>Private</span>
     </a>
 
     <a href="<?php echo $baseUrl; ?>/search.php">
@@ -716,6 +716,7 @@ $socialItems = [
 })();
 </script>
 
+<script src="<?php echo htmlspecialchars(assetUrl('js/home-ux.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

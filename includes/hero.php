@@ -16,6 +16,7 @@
                 exam updates - all in one place.
             </p>
 
+            <div class="nn-hero-search-wrap">
             <form
                 action="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/search.php', ENT_QUOTES, 'UTF-8') ?>"
                 method="GET"
@@ -27,6 +28,9 @@
                 <input
                     type="search"
                     name="q"
+                    id="nnHeroSearchInput"
+                    autocomplete="off"
+                    aria-controls="nnSearchSuggestions"
                     class="form-control"
                     placeholder="Search job, department, exam or qualification..."
                     aria-label="Search government jobs"
@@ -37,6 +41,8 @@
                     Search Jobs
                 </button>
             </form>
+            <div id="nnSearchSuggestions" class="nn-search-suggestions" role="listbox" hidden></div>
+            </div>
 
             <div class="nn-hero-shortcuts" aria-label="Popular sections">
                 <a href="jobs.php"><i class="bi bi-briefcase-fill"></i>Latest Jobs</a>
@@ -44,6 +50,7 @@
                 <a href="admit-card.php"><i class="bi bi-person-vcard-fill"></i>Admit Cards</a>
                 <a href="answer-keys.php"><i class="bi bi-key-fill"></i>Answer Keys</a>
                 <a href="syllabus.php"><i class="bi bi-journal-bookmark-fill"></i>Syllabus</a>
+                <a href="private-jobs.php"><i class="bi bi-building-check"></i>Private Jobs</a>
             </div>
 
             <div class="nn-hero-trust">
