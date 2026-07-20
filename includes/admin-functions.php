@@ -153,6 +153,86 @@ function saveJobRevision(mysqli $conn, int $jobId, array $snapshot, string $summ
     }
 }
 
+function ensureContentRevisionsTable(mysqli $conn): bool {
+    $sql = "CREATE TABLE IF NOT EXISTS content_revisions (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        source_table VARCHAR(64) NOT NULL,
+        source_id INT NOT NULL,
+        content_type VARCHAR(64) NOT NULL,
+        content_title VARCHAR(255) NOT NULL,
+        admin_id INT NULL,
+        snapshot LONGTEXT NOT NULL,
+        change_summary VARCHAR(255) NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY idx_content_revision_source (source_table, source_id, created_at),
+        KEY idx_content_revision_type (content_type, created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
+    try {
+        return $conn->query($sql) === true;
+    } catch (Throwable $exception) {
+        error_log('Unable to initialize content_revisions table: ' . $exception->getMessage());
+        return false;
+    }
+}
+
+function saveContentRevision(
+    mysqli $conn,
+    string $sourceTable,
+    int $sourceId,
+    string $contentType,
+    string $title,
+    array $snapshot,
+    string $summary = 'Content updated'
+): void {
+    $allowedTables = ['manual_contents', 'syllabus'];
+
+    if (
+        $sourceId <= 0
+        || !in_array($sourceTable, $allowedTables, true)
+        || !ensureContentRevisionsTable($conn)
+    ) {
+        return;
+    }
+
+    try {
+        $json = json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($json === false) {
+            throw new RuntimeException('Could not encode the content snapshot.');
+        }
+
+        $adminId = adminId();
+        $contentType = substr(trim($contentType), 0, 64);
+        $title = substr(trim($title), 0, 255);
+        $summary = substr(trim($summary), 0, 255);
+        $stmt = $conn->prepare(
+            'INSERT INTO content_revisions
+                (source_table, source_id, content_type, content_title, admin_id, snapshot, change_summary)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        if (!$stmt) {
+            throw new RuntimeException($conn->error);
+        }
+
+        $stmt->bind_param(
+            'sississ',
+            $sourceTable,
+            $sourceId,
+            $contentType,
+            $title,
+            $adminId,
+            $json,
+            $summary
+        );
+        $stmt->execute();
+        $stmt->close();
+    } catch (Throwable $exception) {
+        error_log('Saving content revision failed: ' . $exception->getMessage());
+    }
+}
+
 function ensureMediaFilesTable(mysqli $conn): bool {
     $sql = "CREATE TABLE IF NOT EXISTS media_files (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
