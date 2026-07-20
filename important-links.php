@@ -10,56 +10,157 @@ $seoBreadcrumbs = [
 ];
 
 include 'includes/header.php';
-include 'includes/topbar.php';
+?>
+
+<div class="site-shell">
+
+<?php
 include 'includes/navbar.php';
+include 'includes/breaking-news.php';
 
 $result = $conn->query("
     SELECT *
-    FROM important_links
-    WHERE status=1
-    ORDER BY title ASC
+    FROM (
+        SELECT
+            mc.id,
+            CONVERT(mc.title USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(mc.slug USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS slug,
+            CONVERT('' USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS description,
+            NULL AS link_url,
+            CONVERT('cms' USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS source_type,
+            COALESCE(
+                mc.updated_at,
+                mc.published_at,
+                mc.created_at
+            ) AS sort_date
+        FROM manual_contents mc
+        WHERE mc.content_type = 'important_link'
+          AND mc.publication_status = 'published'
+
+        UNION ALL
+
+        SELECT
+            il.id,
+            CONVERT(il.title USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS title,
+            NULL AS slug,
+            CONVERT(il.description USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS description,
+            CONVERT(il.link_url USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS link_url,
+            CONVERT('manual' USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS source_type,
+            il.id AS sort_date
+        FROM important_links il
+        WHERE il.status = 1
+    ) ordered_items
+    ORDER BY sort_date DESC, id DESC
 ");
+
+$queryError = $conn->error;
 ?>
 
-<div class="container my-5">
+<section style="padding:30px 0;background:#f5f5f5;">
+<div class="container" style="max-width:1300px;">
 
-    <h1 class="mb-4 text-center">Important Government and Education Links</h1>
+<div style="
+    background:#fff;
+    border:2px solid #f2a100;
+    border-radius:3px;
+    overflow:hidden;
+">
 
-    <div class="row">
+    <h1 style="
+        background:#a0003d;
+        color:white;
+        text-align:center;
+        font-size:26px;
+        font-weight:700;
+        padding:10px;
+        margin:0;
+    ">
+        Important Government and Education Links
+    </h1>
 
-        <?php if($result && $result->num_rows > 0){ ?>
+    <div class="row" style="padding:20px;">
 
-            <?php while($row = $result->fetch_assoc()){ ?>
+        <?php if ($result && $result->num_rows > 0): ?>
 
-            <div class="col-lg-4 col-md-6 mb-4">
+            <?php while ($row = $result->fetch_assoc()): ?>
 
-                <div class="card shadow-sm border-0 h-100">
+                <?php
+                $importantLinkUrl = '';
+                $linkAttributes = '';
 
-                    <div class="card-body text-center">
+                if (($row['source_type'] ?? '') === 'cms') {
+                    if (!empty($row['slug'])) {
+                        $importantLinkUrl = rtrim(SITE_URL, '/')
+                            . '/important-link/'
+                            . rawurlencode((string) $row['slug']);
+                    } else {
+                        $importantLinkUrl = rtrim(SITE_URL, '/')
+                            . '/content-details.php?id='
+                            . (int) $row['id'];
+                    }
+                } elseif (!empty($row['link_url'])) {
+                    $importantLinkUrl = (string) $row['link_url'];
+                    $linkAttributes = ' target="_blank" rel="noopener noreferrer"';
+                }
+                ?>
 
-                        <h5 class="mb-3">
-                            <?php echo htmlspecialchars($row['title']); ?>
-                        </h5>
+                <div class="col-lg-4 col-md-6 mb-4">
 
-                        <p class="text-muted">
-                            <?php echo htmlspecialchars($row['description']); ?>
-                        </p>
+                    <div class="card shadow-sm border-0 h-100">
 
-                        <a href="<?php echo htmlspecialchars($row['link_url']); ?>"
-                           target="_blank"
-                           class="btn btn-primary">
-                            Visit Website
-                        </a>
+                        <div class="card-body text-center">
+
+                            <h5 class="mb-3">
+                                <?php echo htmlspecialchars(
+                                    (string) $row['title'],
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ); ?>
+                            </h5>
+
+                            <?php if (!empty($row['description'])): ?>
+                                <p class="text-muted">
+                                    <?php echo htmlspecialchars(
+                                        (string) $row['description'],
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>
+                                </p>
+                            <?php endif; ?>
+
+                            <?php if ($importantLinkUrl !== ''): ?>
+                                <a
+                                    href="<?php echo htmlspecialchars(
+                                        $importantLinkUrl,
+                                        ENT_QUOTES,
+                                        'UTF-8'
+                                    ); ?>"
+                                    <?php echo $linkAttributes; ?>
+                                    class="btn btn-primary"
+                                >
+                                    <?php echo (($row['source_type'] ?? '') === 'cms')
+                                        ? 'View Details'
+                                        : 'Visit Website'; ?>
+                                </a>
+                            <?php endif; ?>
+
+                        </div>
 
                     </div>
 
                 </div>
 
-            </div>
+            <?php endwhile; ?>
 
-            <?php } ?>
-
-        <?php } else { ?>
+        <?php else: ?>
 
             <div class="col-12">
                 <div class="alert alert-warning">
@@ -67,10 +168,27 @@ $result = $conn->query("
                 </div>
             </div>
 
-        <?php } ?>
+            <?php if ($queryError !== ''): ?>
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        Database query error:
+                        <?php echo htmlspecialchars(
+                            $queryError,
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ); ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+        <?php endif; ?>
 
     </div>
 
-</div>
+    <?php include 'includes/footer.php'; ?>
 
-<?php include 'includes/footer.php'; ?>
+</div>
+</div>
+</section>
+
+</div>
