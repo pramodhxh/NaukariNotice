@@ -115,6 +115,82 @@ if (
 
         observer.observe(manualContentForm, { childList: true, subtree: true });
     }
+
+    const jobForm = document.getElementById('jobEditorForm');
+    if (jobForm) {
+        const rawImport = localStorage.getItem('nn_ai_job_import');
+        if (rawImport) {
+            try {
+                const imported = JSON.parse(rawImport);
+                const ageMs = Date.now() - Number(imported.created_at || 0);
+                if (ageMs >= 0 && ageMs < 30 * 60 * 1000 && imported.fields) {
+                    const fields = imported.fields;
+                    const fillEmptyOnly = imported.fill_empty_only !== false;
+                    const fieldMap = {
+                        job_type: imported.job_type || 'government',
+                        title: fields.title,
+                        department: fields.department,
+                        short_info: fields.short_info,
+                        qualification: fields.qualification,
+                        vacancies: fields.vacancies,
+                        location: fields.location,
+                        salary: fields.salary,
+                        important_dates_content: fields.important_dates_content,
+                        application_fee: fields.application_fee,
+                        age_limit: fields.age_limit,
+                        how_to_apply: fields.how_to_apply,
+                        selection_process: fields.selection_process,
+                        important_instructions: fields.important_instructions,
+                        start_date: fields.start_date,
+                        last_date: fields.last_date,
+                        exam_date: fields.exam_date,
+                        official_website: fields.official_website,
+                        apply_link: fields.apply_link,
+                        notification_link: fields.notification_link || imported.source_url
+                    };
+
+                    let filled = 0;
+                    Object.entries(fieldMap).forEach(([name, value]) => {
+                        if (value === undefined || value === null || String(value).trim() === '') return;
+                        const input = jobForm.querySelector(`[name="${CSS.escape(name)}"]`);
+                        if (!input) return;
+                        if (fillEmptyOnly && String(input.value || '').trim() !== '') return;
+                        input.value = String(value);
+                        input.dispatchEvent(new Event('input', {bubbles: true}));
+                        input.dispatchEvent(new Event('change', {bubbles: true}));
+                        filled++;
+                    });
+
+                    const vacancyRows = Array.isArray(fields.vacancy_rows) ? fields.vacancy_rows : [];
+                    if (vacancyRows.length && document.getElementById('addCustomSection')) {
+                        document.getElementById('addCustomSection').click();
+                        const rows = document.querySelectorAll('#customSectionsContainer .custom-section-row');
+                        const row = rows[rows.length - 1];
+                        if (row) {
+                            const heading = row.querySelector('[name="custom_section_heading[]"]');
+                            const content = row.querySelector('[name="custom_section_content[]"]');
+                            if (heading) heading.value = 'AI Extracted Vacancy Details — Verify Before Publishing';
+                            if (content) {
+                                content.value = vacancyRows.map(item => [item.post_name, item.total, item.category, item.eligibility].filter(Boolean).join(' | ')).join('\n');
+                            }
+                        }
+                    }
+
+                    const notice = document.createElement('div');
+                    notice.className = 'alert alert-success alert-dismissible fade show';
+                    notice.innerHTML = `<strong>AI import applied:</strong> ${filled} fields were filled from the notification. Verify every value before saving or publishing.<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>`;
+                    jobForm.parentNode.insertBefore(notice, jobForm);
+                    localStorage.removeItem('nn_ai_job_import');
+                    window.scrollTo({top: 0, behavior: 'smooth'});
+                } else {
+                    localStorage.removeItem('nn_ai_job_import');
+                }
+            } catch (error) {
+                console.error('AI job import could not be applied.', error);
+                localStorage.removeItem('nn_ai_job_import');
+            }
+        }
+    }
 })();
 </script>
 </body>
