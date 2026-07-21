@@ -5,6 +5,7 @@ if (!defined('SITE_URL')) {
 
 $verifiedSocialProfiles = [
     'https://www.facebook.com/profile.php?id=61591909117618',
+    'https://www.youtube.com/@naukarinotice',
 ];
 
 $verifiedSocialProfiles = array_values(array_filter(
