@@ -9,6 +9,5 @@ Disallow: /includes/
 Disallow: /uploads/temp/
 Disallow: /vendor/
 
-# Dynamic sitemap
-
+# Submit the sitemap index; it references all content-specific sitemaps.
 Sitemap: https://www.naukarinotice.in/sitemap.xml
