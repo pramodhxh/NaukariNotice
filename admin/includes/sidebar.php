@@ -9,31 +9,16 @@ function adminSidebarActive(string $needle, string $currentPath): string
 function adminSidebarOpen(array $needles, string $currentPath): bool
 {
     foreach ($needles as $needle) {
-        if (str_contains($currentPath, $needle)) {
-            return true;
-        }
+        if (str_contains($currentPath, $needle)) return true;
     }
-
     return false;
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$cmsOpen = adminSidebarOpen([
-    '/admin/content/'
-], $currentPath);
-$contentOpen = adminSidebarOpen([
-    '/admin/categories/',
-    '/admin/breaking-news/'
-], $currentPath);
-$homepageOpen = adminSidebarOpen([
-    '/admin/homepage-order.php',
-    '/admin/homepage-order-drag.php'
-], $currentPath);
-$managementOpen = adminSidebarOpen([
-    '/admin/media/',
-    '/admin/activity-logs.php',
-    '/admin/revisions/'
-], $currentPath);
+$cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
+$contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
+$homepageOpen = adminSidebarOpen(['/admin/homepage-order.php', '/admin/homepage-order-drag.php'], $currentPath);
+$managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php', '/admin/revisions/'], $currentPath);
 ?>
 
 <aside class="admin-sidebar" id="adminSidebar">
@@ -47,31 +32,17 @@ $managementOpen = adminSidebarOpen([
 
     <nav>
         <div class="side-section-label">Overview</div>
-
-        <a
-            class="side-link<?= adminSidebarActive('/admin/dashboard.php', $currentPath) ?>"
-            href="<?= SITE_URL ?>/admin/dashboard.php"
-        >
-            <i class="bi bi-grid-1x2"></i>
-            Dashboard
+        <a class="side-link<?= adminSidebarActive('/admin/dashboard.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/dashboard.php">
+            <i class="bi bi-grid-1x2"></i> Dashboard
         </a>
 
         <div class="side-section-label">Publishing</div>
-
-        <button
-            class="side-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#jobsMenu"
-            aria-expanded="<?= $jobsOpen ? 'true' : 'false' ?>"
-        >
-            <i class="bi bi-briefcase"></i>
-            Jobs
-            <i class="bi bi-chevron-down ms-auto"></i>
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#jobsMenu" aria-expanded="<?= $jobsOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-briefcase"></i> Jobs <i class="bi bi-chevron-down ms-auto"></i>
         </button>
 
         <div class="collapse side-sub<?= $jobsOpen ? ' show' : '' ?>" id="jobsMenu">
-            <a class="side-link<?= adminSidebarActive('/admin/jobs/import-notification.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/import-notification.php"><i class="bi bi-stars me-1"></i> AI Notification Import</a>
+            <a class="side-link<?= adminSidebarActive('/admin/jobs/import-notification.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/import-notification.php"><i class="bi bi-file-earmark-search me-1"></i> Free Notification Import</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=government">Add Government Job</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=government">Government Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private">Add Private Job</a>
@@ -82,84 +53,35 @@ $managementOpen = adminSidebarOpen([
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?trash=1">Trash</a>
         </div>
 
-        <button
-            class="side-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#cmsMenu"
-            aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>"
-        >
-            <i class="bi bi-file-earmark-richtext"></i>
-            Content
-            <i class="bi bi-chevron-down ms-auto"></i>
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#cmsMenu" aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-file-earmark-richtext"></i> Content <i class="bi bi-chevron-down ms-auto"></i>
         </button>
-
         <div class="collapse side-sub<?= $cmsOpen ? ' show' : '' ?>" id="cmsMenu">
-            <a
-                class="side-link<?= adminSidebarActive('/admin/content/add-content.php', $currentPath) ?>"
-                href="<?= SITE_URL ?>/admin/content/add-content.php"
-            >
-                Add Content
-            </a>
-
-            <a
-                class="side-link<?= adminSidebarActive('/admin/content/manage-content.php', $currentPath) ?>"
-                href="<?= SITE_URL ?>/admin/content/manage-content.php"
-            >
-                Manage Content
-            </a>
+            <a class="side-link<?= adminSidebarActive('/admin/content/add-content.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/content/add-content.php">Add Content</a>
+            <a class="side-link<?= adminSidebarActive('/admin/content/manage-content.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/content/manage-content.php">Manage Content</a>
         </div>
 
-        <button
-            class="side-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#contentMenu"
-            aria-expanded="<?= $contentOpen ? 'true' : 'false' ?>"
-        >
-            <i class="bi bi-folder2-open"></i>
-            Other Content
-            <i class="bi bi-chevron-down ms-auto"></i>
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#contentMenu" aria-expanded="<?= $contentOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-folder2-open"></i> Other Content <i class="bi bi-chevron-down ms-auto"></i>
         </button>
-
         <div class="collapse side-sub<?= $contentOpen ? ' show' : '' ?>" id="contentMenu">
             <a class="side-link" href="<?= SITE_URL ?>/admin/categories/manage-categories.php">Categories</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/breaking-news/manage-news.php">Breaking News</a>
         </div>
 
         <div class="side-section-label">Homepage</div>
-
-        <button
-            class="side-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#homepageMenu"
-            aria-expanded="<?= $homepageOpen ? 'true' : 'false' ?>"
-        >
-            <i class="bi bi-house-gear"></i>
-            Homepage Manager
-            <i class="bi bi-chevron-down ms-auto"></i>
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#homepageMenu" aria-expanded="<?= $homepageOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-house-gear"></i> Homepage Manager <i class="bi bi-chevron-down ms-auto"></i>
         </button>
-
         <div class="collapse side-sub<?= $homepageOpen ? ' show' : '' ?>" id="homepageMenu">
             <a class="side-link" href="<?= SITE_URL ?>/admin/homepage-order-drag.php">Priority Manager</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/homepage-order.php">Numeric Order</a>
         </div>
 
         <div class="side-section-label">Management</div>
-
-        <button
-            class="side-toggle"
-            type="button"
-            data-bs-toggle="collapse"
-            data-bs-target="#managementMenu"
-            aria-expanded="<?= $managementOpen ? 'true' : 'false' ?>"
-        >
-            <i class="bi bi-tools"></i>
-            Administration
-            <i class="bi bi-chevron-down ms-auto"></i>
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#managementMenu" aria-expanded="<?= $managementOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-tools"></i> Administration <i class="bi bi-chevron-down ms-auto"></i>
         </button>
-
         <div class="collapse side-sub<?= $managementOpen ? ' show' : '' ?>" id="managementMenu">
             <a class="side-link" href="<?= SITE_URL ?>/admin/media/manage-media.php">Image / PDF Manager</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/activity-logs.php">Activity Logs</a>
@@ -167,11 +89,7 @@ $managementOpen = adminSidebarOpen([
         </div>
 
         <div class="side-section-label">Account</div>
-
-        <a class="side-link text-warning" href="<?= SITE_URL ?>/admin/logout.php">
-            <i class="bi bi-box-arrow-right"></i>
-            Logout
-        </a>
+        <a class="side-link text-warning" href="<?= SITE_URL ?>/admin/logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
     </nav>
 </aside>
 
@@ -180,20 +98,11 @@ $managementOpen = adminSidebarOpen([
 <main class="admin-main">
     <header class="admin-topbar">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <button
-                class="btn btn-outline-secondary mobile-sidebar-btn"
-                type="button"
-                id="sidebarToggle"
-                aria-label="Open sidebar"
-            >
+            <button class="btn btn-outline-secondary mobile-sidebar-btn" type="button" id="sidebarToggle" aria-label="Open sidebar">
                 <i class="bi bi-list"></i>
             </button>
-
-            <div class="admin-page-title">
-                <?= htmlspecialchars($pageTitle ?? 'Admin Panel', ENT_QUOTES, 'UTF-8') ?>
-            </div>
+            <div class="admin-page-title"><?= htmlspecialchars($pageTitle ?? 'Admin Panel', ENT_QUOTES, 'UTF-8') ?></div>
         </div>
-
         <div class="admin-user">
             <i class="bi bi-person-circle"></i>
             <span><?= htmlspecialchars($adminDisplayName ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></span>
