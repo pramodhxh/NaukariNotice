@@ -49,6 +49,7 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <base href="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/', ENT_QUOTES, 'UTF-8'); ?>">
 
     <?php require_once __DIR__ . '/seo.php'; ?>
+    <?php require_once __DIR__ . '/organization-social-schema.php'; ?>
 
     <?php if (defined('GOOGLE_SITE_VERIFICATION') && trim((string) GOOGLE_SITE_VERIFICATION) !== '') { ?>
     <meta name="google-site-verification"
