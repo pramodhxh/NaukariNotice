@@ -1,3 +1,42 @@
+<?php
+/*
+ * Notify IndexNow only after a successful published POST has completed.
+ * This runs after the database work and never interrupts the admin workflow.
+ */
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' &&
+    ($publicationStatus ?? '') === 'published' &&
+    ($messageType ?? 'success') !== 'danger' &&
+    !empty($slug) &&
+    defined('SITE_URL')
+) {
+    require_once dirname(__DIR__, 2) . '/includes/search-engine-notify.php';
+
+    $publicPath = '';
+    if (!empty($contentType)) {
+        $manualRoutes = [
+            'result' => 'result',
+            'admit_card' => 'admit-card',
+            'answer_key' => 'answer-key',
+            'syllabus' => 'syllabus',
+            'admission' => 'admission',
+            'scholarship' => 'scholarship',
+            'scheme' => 'scheme',
+            'important_link' => 'important-link',
+        ];
+        $route = $manualRoutes[(string) $contentType] ?? '';
+        if ($route !== '') {
+            $publicPath = '/' . $route . '/' . rawurlencode((string) $slug);
+        }
+    } else {
+        $publicPath = '/job/' . rawurlencode((string) $slug);
+    }
+
+    if ($publicPath !== '') {
+        nnNotifyIndexNow([rtrim((string) SITE_URL, '/') . $publicPath]);
+    }
+}
+?>
     </div>
 </main>
 
