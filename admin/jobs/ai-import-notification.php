@@ -40,7 +40,7 @@ function npDownload(string $url): array
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_TIMEOUT => 35,
-        CURLOPT_USERAGENT => 'NaukariNotice-Free-Notification-Parser/1.0',
+        CURLOPT_USERAGENT => 'NaukariNotice-Free-Notification-Parser/1.1',
         CURLOPT_RETURNTRANSFER => false,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use (&$headers): int {
@@ -126,10 +126,8 @@ function npExtractPdfText(string $pdf): string
                 if (trim($text) !== '') return npNormalizeText($text);
             }
         }
-
         if (function_exists('shell_exec')) {
-            $command = 'pdftotext -layout ' . escapeshellarg($tmpPdf) . ' ' . escapeshellarg($tmpTxt) . ' 2>&1';
-            @shell_exec($command);
+            @shell_exec('pdftotext -layout ' . escapeshellarg($tmpPdf) . ' ' . escapeshellarg($tmpTxt) . ' 2>&1');
             if (is_file($tmpTxt)) {
                 $text = (string) file_get_contents($tmpTxt);
                 if (trim($text) !== '') return npNormalizeText($text);
@@ -139,8 +137,7 @@ function npExtractPdfText(string $pdf): string
         @unlink($tmpPdf);
         @unlink($tmpTxt);
     }
-
-    throw new RuntimeException('This server cannot extract text from PDFs yet. HTML notification pages work now. For PDF support, install Poppler pdftotext or smalot/pdfparser. Scanned PDFs still require manual entry.');
+    throw new RuntimeException('Server-side PDF extraction is unavailable. Upload the PDF from this page to use the browser PDF reader.');
 }
 
 function npLines(string $text): array
@@ -186,10 +183,9 @@ function npFindTitle(array $lines): string
 {
     $candidates = array_slice($lines, 0, 80);
     foreach ($candidates as $line) {
-        $lower = strtolower($line);
         if (strlen($line) < 12 || strlen($line) > 190) continue;
         if (preg_match('/\b(recruitment|vacancy|notification|advertisement|online form|engagement|appointment|bharti)\b/i', $line)) return $line;
-        if (str_contains($lower, 'applications are invited')) return $line;
+        if (str_contains(strtolower($line), 'applications are invited')) return $line;
     }
     foreach ($candidates as $line) {
         if (strlen($line) >= 18 && strlen($line) <= 150 && preg_match('/[A-Za-z]/', $line)) return $line;
@@ -211,8 +207,10 @@ function npFindDepartment(array $lines): string
 function npClassifyLinks(array $links, string $sourceUrl): array
 {
     $result = ['notification_link' => $sourceUrl, 'official_website' => '', 'apply_link' => ''];
-    $parts = parse_url($sourceUrl);
-    $result['official_website'] = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
+    if ($sourceUrl !== '' && filter_var($sourceUrl, FILTER_VALIDATE_URL)) {
+        $parts = parse_url($sourceUrl);
+        $result['official_website'] = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
+    }
     foreach ($links as $link) {
         $label = strtolower((string) ($link['label'] ?? ''));
         $url = (string) ($link['url'] ?? '');
@@ -227,21 +225,38 @@ $input = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($input)) npReply(400, ['success' => false, 'message' => 'Invalid request.']);
 
 $url = trim((string) ($input['url'] ?? ''));
-if (!npPublicHttpsUrl($url)) npReply(422, ['success' => false, 'message' => 'Use a public HTTPS notification URL.']);
+$providedText = trim((string) ($input['extracted_text'] ?? ''));
+$sourceName = trim((string) ($input['source_name'] ?? ''));
+
+if ($providedText === '' && !npPublicHttpsUrl($url)) {
+    npReply(422, ['success' => false, 'message' => 'Use a public HTTPS notification URL or upload a readable PDF.']);
+}
+if ($providedText !== '' && strlen($providedText) > 2_000_000) {
+    npReply(413, ['success' => false, 'message' => 'Extracted PDF text is too large. Use a PDF under 20 MB.']);
+}
 
 try {
-    [$document, $contentType] = npDownload($url);
-    $path = strtolower((string) parse_url($url, PHP_URL_PATH));
-    $isPdf = str_contains($contentType, 'application/pdf') || str_ends_with($path, '.pdf');
     $links = [];
-    if ($isPdf) {
-        $text = npExtractPdfText($document);
+    $parserMode = 'free-rule-parser';
+    if ($providedText !== '') {
+        $text = npNormalizeText($providedText);
+        $parserMode = 'browser-pdfjs-rule-parser';
     } else {
-        [$text, $links] = npHtmlToTextAndLinks($document, $url);
+        [$document, $contentType] = npDownload($url);
+        $path = strtolower((string) parse_url($url, PHP_URL_PATH));
+        $isPdf = str_contains($contentType, 'application/pdf') || str_ends_with($path, '.pdf');
+        if ($isPdf) {
+            $text = npExtractPdfText($document);
+            $parserMode = 'server-pdf-rule-parser';
+        } else {
+            [$text, $links] = npHtmlToTextAndLinks($document, $url);
+        }
     }
 
     $lines = npLines($text);
-    if (count($lines) < 5) throw new RuntimeException('Not enough readable notification text was found.');
+    if (count($lines) < 5) {
+        throw new RuntimeException('Not enough readable text was found. This may be a scanned/image-only PDF.');
+    }
 
     $dates = npKeywordLines($lines, ['last date','closing date','application begin','start date','exam date','fee payment','correction','admit card'], 0, 1, 18);
     $fees = npKeywordLines($lines, ['application fee','examination fee','processing fee','general/obc','sc/st','fee payable'], 0, 2, 16);
@@ -262,12 +277,11 @@ try {
     $lastDate = npFirstMatch($dates, ['/(?:last|closing)\s+date[^0-9]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i']);
     $examDate = npFirstMatch($dates, ['/exam(?:ination)?\s+date[^0-9]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i']);
 
-    $qualificationText = implode("\n", $eligibility);
     $fields = [
         'title' => $title,
         'department' => $department,
         'short_info' => trim(($department !== '' ? $department . ' has released ' : '') . ($title !== '' ? $title . '. ' : '') . 'Candidates should verify all details from the official notification before applying.'),
-        'qualification' => $qualificationText,
+        'qualification' => implode("\n", $eligibility),
         'vacancies' => $vacancies,
         'location' => '',
         'salary' => implode("\n", npKeywordLines($lines, ['pay scale','salary','remuneration','level in pay matrix'], 0, 1, 8)),
@@ -293,7 +307,8 @@ try {
     npReply(200, [
         'success' => true,
         'fields' => $fields,
-        'parser' => 'free-rule-parser',
+        'parser' => $parserMode,
+        'source_name' => $sourceName,
         'confidence' => $confidence,
         'message' => 'Free extraction completed. Review every field before publishing.',
     ]);
