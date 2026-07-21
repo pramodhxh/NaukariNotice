@@ -47,18 +47,123 @@ if (
 (() => {
     'use strict';
 
+    const normalizeLines = text => String(text || '')
+        .replace(/\r\n?/g, '\n')
+        .split(/\n+/)
+        .map(line => line.replace(/\s+/g, ' ').trim().replace(/^[\-|•●▪\s]+|[\-|•●▪\s]+$/g, ''))
+        .filter(line => line && line.length <= 600)
+        .filter((line, index, all) => all.indexOf(line) === index);
+
+    const keywordLines = (lines, keywords, after = 1, limit = 18) => {
+        const found = [];
+        lines.forEach((line, index) => {
+            if (found.length >= limit) return;
+            const lower = line.toLowerCase();
+            if (!keywords.some(keyword => lower.includes(keyword))) return;
+            for (let i = index; i <= Math.min(lines.length - 1, index + after) && found.length < limit; i++) {
+                if (!found.includes(lines[i])) found.push(lines[i]);
+            }
+        });
+        return found;
+    };
+
+    const firstMatch = (lines, patterns) => {
+        for (const line of lines) {
+            for (const pattern of patterns) {
+                const match = line.match(pattern);
+                if (match) return String(match[1] || match[0]).trim();
+            }
+        }
+        return '';
+    };
+
+    const parsePdfTextLocally = payload => {
+        const lines = normalizeLines(payload.extracted_text);
+        if (lines.length < 5) {
+            throw new Error('Not enough readable text was found. This may be a scanned/image-only PDF.');
+        }
+
+        const dates = keywordLines(lines, ['last date','closing date','application begin','start date','exam date','fee payment','correction','admit card'], 1, 18);
+        const fees = keywordLines(lines, ['application fee','examination fee','processing fee','general/obc','sc/st','fee payable'], 2, 16);
+        const age = keywordLines(lines, ['age limit','minimum age','maximum age','age relaxation','upper age'], 2, 18);
+        const eligibility = keywordLines(lines, ['qualification','educational qualification','eligibility','degree','diploma','class 10','class 12','graduation'], 2, 18);
+        const howTo = keywordLines(lines, ['how to apply','mode of application','apply online','application process','steps to apply'], 3, 18);
+        const selection = keywordLines(lines, ['selection process','selection procedure','written examination','interview','skill test','merit list'], 2, 14);
+        const instructions = keywordLines(lines, ['important instruction','documents required','candidates are advised','before applying'], 2, 12);
+        const salary = keywordLines(lines, ['pay scale','salary','remuneration','level in pay matrix'], 1, 8);
+
+        let title = '';
+        for (const line of lines.slice(0, 80)) {
+            if (line.length >= 12 && line.length <= 190 && /\b(recruitment|vacancy|notification|advertisement|online form|engagement|appointment|bharti)\b/i.test(line)) {
+                title = line;
+                break;
+            }
+        }
+        if (!title) title = lines.slice(0, 80).find(line => line.length >= 18 && line.length <= 150 && /[A-Za-z]/.test(line)) || '';
+
+        const departmentKeywords = ['ministry','department','commission','board','corporation','university','railway','bank','authority','court','police','army','navy','government of'];
+        const department = lines.slice(0, 60).find(line => line.length >= 5 && line.length <= 160 && departmentKeywords.some(keyword => line.toLowerCase().includes(keyword))) || '';
+
+        const vacancies = firstMatch(lines, [
+            /(?:total\s+(?:posts?|vacancies)|number\s+of\s+vacancies)\s*[:\-]?\s*(\d{1,7})/i,
+            /(\d{1,7})\s+(?:posts?|vacancies)/i
+        ]);
+        const startDate = firstMatch(dates, [/application\s+(?:begin|start)[^0-9]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i]);
+        const lastDate = firstMatch(dates, [/(?:last|closing)\s+date[^0-9]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i]);
+        const examDate = firstMatch(dates, [/exam(?:ination)?\s+date[^0-9]*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/i]);
+
+        const fields = {
+            title,
+            department,
+            short_info: `${department ? department + ' has released ' : ''}${title ? title + '. ' : ''}Candidates should verify all details from the official notification before applying.`.trim(),
+            qualification: eligibility.join('\n'),
+            vacancies,
+            location: '',
+            salary: salary.join('\n'),
+            important_dates_content: dates.join('\n'),
+            application_fee: fees.join('\n'),
+            age_limit: [...new Set([...age, ...eligibility])].join('\n'),
+            how_to_apply: howTo.join('\n'),
+            selection_process: selection.join('\n'),
+            important_instructions: instructions.join('\n'),
+            start_date: startDate,
+            last_date: lastDate,
+            exam_date: examDate,
+            official_website: '',
+            apply_link: '',
+            notification_link: '',
+            vacancy_rows: []
+        };
+
+        const filled = Object.entries(fields).filter(([key, value]) => key !== 'vacancy_rows' && String(value || '').trim() !== '').length;
+        return {
+            success: true,
+            fields,
+            parser: 'browser-pdfjs-local-rule-parser',
+            source_name: payload.source_name || '',
+            confidence: Math.min(100, 20 + (filled * 6)),
+            message: 'Local PDF extraction completed. Review every field before publishing.'
+        };
+    };
+
     const originalFetch = window.fetch.bind(window);
-    window.fetch = (input, init = {}) => {
+    window.fetch = async (input, init = {}) => {
         const target = typeof input === 'string' ? input : String(input?.url || '');
         if (target.includes('ai-import-notification.php') && typeof init.body === 'string') {
             try {
                 const payload = JSON.parse(init.body);
-                if (typeof payload.extracted_text === 'string' && payload.extracted_text.length > 350000) {
-                    payload.extracted_text = payload.extracted_text.slice(0, 350000);
-                    init = {...init, body: JSON.stringify(payload)};
+                if (typeof payload.extracted_text === 'string' && payload.extracted_text.trim() !== '') {
+                    const result = parsePdfTextLocally(payload);
+                    return new Response(JSON.stringify(result), {
+                        status: 200,
+                        headers: {'Content-Type': 'application/json; charset=UTF-8'}
+                    });
                 }
             } catch (error) {
-                console.warn('Could not reduce notification parser payload.', error);
+                return new Response(JSON.stringify({success: false, message: error.message || 'Local PDF parsing failed.'}), {
+                    status: 422,
+                    headers: {'Content-Type': 'application/json; charset=UTF-8'}
+                });
             }
         }
         return originalFetch(input, init);
@@ -72,7 +177,7 @@ if (
         } catch (error) {
             const text = await backup.text();
             if (text.trim() === '') {
-                throw new Error('The parser server returned an empty response. The PDF text may be too large or PHP may have stopped unexpectedly. Please try again after refreshing the page.');
+                throw new Error('The parser server returned an empty response. Please try a direct HTML notification URL or upload the PDF instead.');
             }
             throw new Error('The parser returned an invalid response: ' + text.trim().slice(0, 240));
         }
