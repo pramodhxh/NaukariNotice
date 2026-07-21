@@ -71,6 +71,7 @@ $managementOpen = adminSidebarOpen([
         </button>
 
         <div class="collapse side-sub<?= $jobsOpen ? ' show' : '' ?>" id="jobsMenu">
+            <a class="side-link<?= adminSidebarActive('/admin/jobs/import-notification.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/import-notification.php"><i class="bi bi-stars me-1"></i> AI Notification Import</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=government">Add Government Job</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=government">Government Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private">Add Private Job</a>
