@@ -42,6 +42,45 @@ if (
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+<?php if (str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', '/admin/jobs/import-notification.php')): ?>
+<script>
+(() => {
+    'use strict';
+
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+        const target = typeof input === 'string' ? input : String(input?.url || '');
+        if (target.includes('ai-import-notification.php') && typeof init.body === 'string') {
+            try {
+                const payload = JSON.parse(init.body);
+                if (typeof payload.extracted_text === 'string' && payload.extracted_text.length > 350000) {
+                    payload.extracted_text = payload.extracted_text.slice(0, 350000);
+                    init = {...init, body: JSON.stringify(payload)};
+                }
+            } catch (error) {
+                console.warn('Could not reduce notification parser payload.', error);
+            }
+        }
+        return originalFetch(input, init);
+    };
+
+    const originalResponseJson = Response.prototype.json;
+    Response.prototype.json = async function () {
+        const backup = this.clone();
+        try {
+            return await originalResponseJson.call(this);
+        } catch (error) {
+            const text = await backup.text();
+            if (text.trim() === '') {
+                throw new Error('The parser server returned an empty response. The PDF text may be too large or PHP may have stopped unexpectedly. Please try again after refreshing the page.');
+            }
+            throw new Error('The parser returned an invalid response: ' + text.trim().slice(0, 240));
+        }
+    };
+})();
+</script>
+<?php endif; ?>
+
 <script>
 (() => {
     'use strict';
