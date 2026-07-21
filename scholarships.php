@@ -18,60 +18,47 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
-$result = $conn->query("
-    SELECT *
-    FROM (
-        SELECT
-            mc.id,
-            CONVERT(mc.title USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS title,
-            CONVERT(COALESCE(mc.department, '') USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS department,
-            CONVERT(
-                CASE
-                    WHEN mc.slug IS NOT NULL AND mc.slug <> ''
-                    THEN CONCAT('scholarship/', mc.slug)
-                    ELSE CONCAT('content-details.php?id=', mc.id)
-                END
-                USING utf8mb4
-            ) COLLATE utf8mb4_unicode_ci AS scholarship_link,
-            COALESCE(
-                mc.updated_at,
-                mc.published_at,
-                mc.created_at
-            ) AS sort_date,
-            CONVERT('cms' USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS source_type
-        FROM manual_contents mc
-        WHERE mc.content_type = 'scholarship'
-          AND mc.publication_status = 'published'
+$scholarships = [];
 
-        UNION ALL
-
-        SELECT
-            s.id,
-            CONVERT(s.title USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS title,
-            CONVERT(COALESCE(s.department, '') USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS department,
-            CONVERT(COALESCE(s.scholarship_link, '') USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS scholarship_link,
-            NULL AS sort_date,
-            CONVERT('legacy' USING utf8mb4)
-                COLLATE utf8mb4_unicode_ci AS source_type
-        FROM scholarships s
-        WHERE NOT EXISTS (
-            SELECT 1
-            FROM manual_contents mc
-            WHERE mc.content_type = 'scholarship'
-              AND mc.legacy_id = s.id
-        )
-    ) combined_scholarships
-    ORDER BY sort_date DESC, id DESC
+$cmsResult = $conn->query("
+    SELECT id, title, department, slug, updated_at, created_at
+    FROM manual_contents
+    WHERE content_type = 'scholarship'
+      AND publication_status = 'published'
+    ORDER BY updated_at DESC, id DESC
 ");
 
-if ($result === false) {
-    error_log('Scholarships query failed: ' . $conn->error);
+if ($cmsResult) {
+    while ($row = $cmsResult->fetch_assoc()) {
+        $slug = trim((string) ($row['slug'] ?? ''));
+        $row['scholarship_link'] = $slug !== ''
+            ? 'scholarship/' . rawurlencode($slug)
+            : 'content-details.php?id=' . (int) $row['id'];
+        $row['source_type'] = 'cms';
+        $scholarships[] = $row;
+    }
+} else {
+    error_log('Manual scholarships query failed: ' . $conn->error);
+}
+
+$legacyResult = $conn->query("SELECT * FROM scholarships ORDER BY id DESC");
+
+if ($legacyResult) {
+    $existingTitles = [];
+    foreach ($scholarships as $item) {
+        $existingTitles[mb_strtolower(trim((string) ($item['title'] ?? '')), 'UTF-8')] = true;
+    }
+
+    while ($row = $legacyResult->fetch_assoc()) {
+        $titleKey = mb_strtolower(trim((string) ($row['title'] ?? '')), 'UTF-8');
+        if ($titleKey !== '' && isset($existingTitles[$titleKey])) {
+            continue;
+        }
+        $row['source_type'] = 'legacy';
+        $scholarships[] = $row;
+    }
+} else {
+    error_log('Legacy scholarships query failed: ' . $conn->error);
 }
 ?>
 
@@ -102,9 +89,9 @@ if ($result === false) {
         margin:0;
     ">
 
-        <?php if($result && $result->num_rows > 0){ ?>
+        <?php if(!empty($scholarships)){ ?>
 
-            <?php while($row = $result->fetch_assoc()){ ?>
+            <?php foreach($scholarships as $row){ ?>
 
                 <li style="
                     margin-bottom:18px;
@@ -113,7 +100,7 @@ if ($result === false) {
 
                     <?php if(!empty($row['scholarship_link'])) { ?>
 
-                        <a href="<?php echo htmlspecialchars($row['scholarship_link']); ?>"
+                        <a href="<?php echo htmlspecialchars((string) $row['scholarship_link'], ENT_QUOTES, 'UTF-8'); ?>"
                            <?php if (($row['source_type'] ?? '') !== 'cms'): ?>
                                target="_blank" rel="noopener noreferrer"
                            <?php endif; ?>
@@ -125,14 +112,14 @@ if ($result === false) {
                            onmouseover="this.style.color='#cc0000';"
                            onmouseout="this.style.color='#0000EE';">
 
-                            <?php echo htmlspecialchars($row['title']); ?>
+                            <?php echo htmlspecialchars((string) ($row['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
 
                         </a>
 
                     <?php } else { ?>
 
                         <span style="font-size:16px;">
-                            <?php echo htmlspecialchars($row['title']); ?>
+                            <?php echo htmlspecialchars((string) ($row['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>
                         </span>
 
                     <?php } ?>
@@ -140,7 +127,7 @@ if ($result === false) {
                     <?php if(!empty($row['department'])) { ?>
                         <br>
                         <small style="color:#555;">
-                            <?php echo htmlspecialchars($row['department']); ?>
+                            <?php echo htmlspecialchars((string) $row['department'], ENT_QUOTES, 'UTF-8'); ?>
                         </small>
                     <?php } ?>
 
