@@ -15,16 +15,10 @@ include 'includes/navbar.php';
 <div class="ir-panel mb-3"><div class="ir-panel-head"><h2>1. Upload, Zoom and Position</h2></div><div class="ir-panel-body">
 <div id="irUploadShell"><label class="ir-upload" id="irDrop"><input type="file" id="irFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><i class="bi bi-cloud-arrow-up"></i><strong>Choose or drop an image</strong><small>JPG, PNG or WEBP · Maximum 25 MB</small></label></div>
 <div class="ir-upload-preview d-none" id="irUploadPreviewBox">
-<div class="ir-upload-preview-head"><strong><i class="bi bi-check-circle-fill text-success me-1"></i>Image Preview</strong><button type="button" class="btn btn-sm btn-outline-primary" id="irChangeImage"><i class="bi bi-arrow-repeat me-1"></i>Change</button></div>
-<div class="ir-inline-preview">
+<div class="ir-upload-preview-head"><strong><i class="bi bi-check-circle-fill text-success me-1"></i>Live Image Preview</strong><button type="button" class="btn btn-sm btn-outline-primary" id="irChangeImage"><i class="bi bi-arrow-repeat me-1"></i>Change</button></div>
 <div class="ir-canvas-wrap" id="irDirectEditor"><div class="ir-empty" id="irEmpty"><i class="bi bi-image"></i>Preparing image editor…</div><canvas id="irCanvas" class="d-none"></canvas><div id="irCropFrame" class="ir-crop-frame d-none"></div></div>
-<img id="irOutputPreview" class="d-none" alt="Resized image preview">
-<div id="irPreviewHint" class="ir-preview-hint d-none">Preparing resized preview…</div>
-</div>
-<img id="irOriginalPreview" class="d-none" alt="Uploaded original image preview" aria-hidden="true">
-<div class="ir-preview-switch" role="group" aria-label="Preview type"><button type="button" class="btn btn-sm btn-primary active" id="irShowOriginal">Edit Original</button><button type="button" class="btn btn-sm btn-outline-primary" id="irShowResized" disabled>Resized</button></div>
-<div class="ir-inline-zoom"><label class="ir-label" for="irZoom"><i class="bi bi-zoom-in me-1"></i>Zoom and drag image to set position</label><div class="ir-range-row"><i class="bi bi-zoom-out"></i><input type="range" class="form-range" id="irZoom" min="100" max="400" value="100"><i class="bi bi-zoom-in"></i></div><div class="ir-help"><i class="bi bi-arrows-move me-1"></i>Drag the image directly inside the preview to adjust its position.</div></div>
-<div class="ir-preview-meta"><span><small>File</small><strong id="irUploadFileName">—</strong></span><span><small>Original</small><strong id="irOriginalSize">—</strong></span><span><small>Original dimensions</small><strong id="irOriginalDim">—</strong></span><span><small>Resized</small><strong id="irOutputSize">—</strong></span><span><small>Output dimensions</small><strong id="irOutputDim">—</strong></span></div>
+<div class="ir-inline-zoom"><label class="ir-label" for="irZoom"><i class="bi bi-zoom-in me-1"></i>Zoom and position</label><div class="ir-range-row"><i class="bi bi-zoom-out"></i><input type="range" class="form-range" id="irZoom" min="100" max="400" value="100"><i class="bi bi-zoom-in"></i></div><div class="ir-help"><i class="bi bi-arrows-move me-1"></i>Drag the image inside the rectangle. The visible area inside the white rectangle is exactly what will be downloaded.</div></div>
+<div class="ir-preview-meta"><span><small>File</small><strong id="irUploadFileName">—</strong></span><span><small>Original</small><strong id="irOriginalSize">—</strong></span><span><small>Original dimensions</small><strong id="irOriginalDim">—</strong></span><span><small>Output size</small><strong id="irOutputSize">—</strong></span><span><small>Output dimensions</small><strong id="irOutputDim">—</strong></span></div>
 <div id="irStatus" class="ir-kb-status text-muted mt-2">Upload an image to begin.</div>
 <div class="ir-actions mt-2"><button type="button" class="btn btn-primary" id="irProcess"><i class="bi bi-arrow-repeat me-1"></i>Refresh Preview</button><button type="button" class="btn btn-success" id="irDownload" disabled><i class="bi bi-download me-1"></i>Download</button><button type="button" class="btn btn-outline-secondary" id="irReset">Reset</button></div>
 </div>
@@ -39,7 +33,7 @@ include 'includes/navbar.php';
 </div></div></div>
 </div>
 
-<img id="irCompareOriginal" class="d-none" alt="Original image" aria-hidden="true"><div id="irOriginalHint" class="d-none"></div><span id="irCompareOriginalSize" class="d-none">—</span><span id="irCompareOriginalDim" class="d-none">—</span>
+<img id="irOriginalPreview" class="d-none" alt="Uploaded original image preview" aria-hidden="true"><img id="irOutputPreview" class="d-none" alt="Resized image preview" aria-hidden="true"><div id="irPreviewHint" class="d-none"></div><img id="irCompareOriginal" class="d-none" alt="Original image" aria-hidden="true"><div id="irOriginalHint" class="d-none"></div><span id="irCompareOriginalSize" class="d-none">—</span><span id="irCompareOriginalDim" class="d-none">—</span>
 <section class="ir-faq"><h2 class="h4 fw-bold mb-3">Frequently Asked Questions</h2><div class="accordion" id="irFaq"><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq1">Is my photograph uploaded to NaukariNotice?</button></h3><div id="irFaq1" class="accordion-collapse collapse show" data-bs-parent="#irFaq"><div class="accordion-body">No. Resizing, cropping and compression happen locally inside your browser.</div></div></div><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq2">Can the tool make an image exactly 20 KB or 50 KB?</button></h3><div id="irFaq2" class="accordion-collapse collapse" data-bs-parent="#irFaq"><div class="accordion-body">For JPG output, the tool finds the best quality at or below your selected maximum whenever possible.</div></div></div></div></section>
 </div></main>
 <script src="<?= htmlspecialchars(assetUrl('js/image-resizer.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
@@ -56,22 +50,6 @@ include 'includes/navbar.php';
   const height = document.getElementById('irHeight');
   const format = document.getElementById('irFormat');
   const target = document.getElementById('irTargetKb');
-  const editor = document.getElementById('irDirectEditor');
-  const resized = document.getElementById('irOutputPreview');
-  const showOriginal = document.getElementById('irShowOriginal');
-  const showResized = document.getElementById('irShowResized');
-
-  const selectPreview = mode => {
-    const useResized = mode === 'resized' && resized.src;
-    editor.classList.toggle('d-none', useResized);
-    resized.classList.toggle('d-none', !useResized);
-    showOriginal.classList.toggle('btn-primary', !useResized);
-    showOriginal.classList.toggle('btn-outline-primary', useResized);
-    showOriginal.classList.toggle('active', !useResized);
-    showResized.classList.toggle('btn-primary', useResized);
-    showResized.classList.toggle('btn-outline-primary', !useResized);
-    showResized.classList.toggle('active', useResized);
-  };
 
   const updateSummary = () => {
     const formatLabel = format.value === 'image/png' ? 'PNG' : 'JPG';
@@ -82,22 +60,13 @@ include 'includes/navbar.php';
     if (!fileInput.files?.length) return;
     uploadShell.classList.add('d-none');
     previewBox.classList.remove('d-none');
-    showResized.disabled = true;
-    selectPreview('original');
     bootstrap.Collapse.getOrCreateInstance(settingsCollapse, {toggle:false}).show();
   });
 
-  resized.addEventListener('load', () => {
-    showResized.disabled = false;
-  });
-  showOriginal.addEventListener('click', () => selectPreview('original'));
-  showResized.addEventListener('click', () => selectPreview('resized'));
   changeButton.addEventListener('click', () => fileInput.click());
   resetButton.addEventListener('click', () => {
     uploadShell.classList.remove('d-none');
     previewBox.classList.add('d-none');
-    showResized.disabled = true;
-    selectPreview('original');
     bootstrap.Collapse.getOrCreateInstance(settingsCollapse, {toggle:false}).hide();
   });
 
