@@ -4,7 +4,9 @@ Options -Indexes -MultiViews
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^sitemap\.xml$ sitemap.php [L,NC]
+    # Sitemap index and split sitemaps.
+    RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
+    RewriteRule ^(static|jobs|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
 
     # Consolidate obsolete/empty aliases onto the maintained public pages.
     RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
@@ -74,10 +76,3 @@ Options -Indexes -MultiViews
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>
-
-# BEGIN NaukriNotice Sitemap
-<IfModule mod_rewrite.c>
-RewriteEngine On
-RewriteRule ^sitemap\.xml$ sitemap.php [L,NC]
-</IfModule>
-# END NaukriNotice Sitemap
