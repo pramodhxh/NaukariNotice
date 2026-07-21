@@ -20,9 +20,59 @@ include 'includes/breaking-news.php';
 
 $result = $conn->query("
     SELECT *
-    FROM scholarships
-    ORDER BY id DESC
+    FROM (
+        SELECT
+            mc.id,
+            CONVERT(mc.title USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(COALESCE(mc.department, '') USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS department,
+            CONVERT(
+                CASE
+                    WHEN mc.slug IS NOT NULL AND mc.slug <> ''
+                    THEN CONCAT('scholarship/', mc.slug)
+                    ELSE CONCAT('content-details.php?id=', mc.id)
+                END
+                USING utf8mb4
+            ) COLLATE utf8mb4_unicode_ci AS scholarship_link,
+            COALESCE(
+                mc.updated_at,
+                mc.published_at,
+                mc.created_at
+            ) AS sort_date,
+            CONVERT('cms' USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS source_type
+        FROM manual_contents mc
+        WHERE mc.content_type = 'scholarship'
+          AND mc.publication_status = 'published'
+
+        UNION ALL
+
+        SELECT
+            s.id,
+            CONVERT(s.title USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS title,
+            CONVERT(COALESCE(s.department, '') USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS department,
+            CONVERT(COALESCE(s.scholarship_link, '') USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS scholarship_link,
+            NULL AS sort_date,
+            CONVERT('legacy' USING utf8mb4)
+                COLLATE utf8mb4_unicode_ci AS source_type
+        FROM scholarships s
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM manual_contents mc
+            WHERE mc.content_type = 'scholarship'
+              AND mc.legacy_id = s.id
+        )
+    ) combined_scholarships
+    ORDER BY sort_date DESC, id DESC
 ");
+
+if ($result === false) {
+    error_log('Scholarships query failed: ' . $conn->error);
+}
 ?>
 
 <section style="padding:30px 0;background:#f5f5f5;">
@@ -35,7 +85,6 @@ $result = $conn->query("
     overflow:hidden;
 ">
 
-    <!-- Heading -->
     <h1 style="
         background:#a0003d;
         color:white;
@@ -48,7 +97,6 @@ $result = $conn->query("
         Latest Scholarships in India
     </h1>
 
-    <!-- Scholarship List -->
     <ul style="
         padding:20px 30px;
         margin:0;
@@ -66,7 +114,9 @@ $result = $conn->query("
                     <?php if(!empty($row['scholarship_link'])) { ?>
 
                         <a href="<?php echo htmlspecialchars($row['scholarship_link']); ?>"
-                           target="_blank"
+                           <?php if (($row['source_type'] ?? '') !== 'cms'): ?>
+                               target="_blank" rel="noopener noreferrer"
+                           <?php endif; ?>
                            style="
                                 color:#0000EE;
                                 font-size:16px;
@@ -87,7 +137,7 @@ $result = $conn->query("
 
                     <?php } ?>
 
-                    <?php if(isset($row['department']) && !empty($row['department'])) { ?>
+                    <?php if(!empty($row['department'])) { ?>
                         <br>
                         <small style="color:#555;">
                             <?php echo htmlspecialchars($row['department']); ?>
@@ -110,5 +160,3 @@ $result = $conn->query("
 
 </div>
 </section>
-
-
