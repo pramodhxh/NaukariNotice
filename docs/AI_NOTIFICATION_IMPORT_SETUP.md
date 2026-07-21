@@ -1,35 +1,40 @@
-# AI Notification URL Import Setup
+# Free Notification URL Import
 
 The admin page is available at:
 
 `/admin/jobs/import-notification.php`
 
-## Required server configuration
+## Cost
 
-Define the OpenAI API key outside Git, preferably in the private production configuration file or hosting environment:
+This importer does not use OpenAI, Ollama, or any paid API. No API key is required.
 
-```php
-define('OPENAI_API_KEY', 'your-project-api-key');
+## Supported sources
+
+- Normal public HTML recruitment notification pages work directly.
+- Text-based PDF files work when the server provides either:
+  - Poppler `pdftotext`, or
+  - the optional PHP package `smalot/pdfparser`.
+- Scanned or image-only PDFs are not OCR-processed and require manual entry.
+
+## Optional PDF setup
+
+On a server where Composer is available:
+
+```bash
+composer require smalot/pdfparser
 ```
 
-Optional model override:
-
-```php
-define('OPENAI_JOB_IMPORT_MODEL', 'gpt-5-mini');
-```
-
-Environment variables with the same names are also supported.
-
-Never commit the API key to GitHub.
+Alternatively, install Poppler so the `pdftotext` command is available to PHP.
 
 ## Workflow
 
-1. Open **Jobs → AI Notification Import**.
+1. Open **Jobs → Free Notification Import**.
 2. Paste the final direct official PDF or HTML notification URL.
 3. Click **Extract Notification**.
-4. The system opens Add Job and fills suggested fields.
-5. Verify all dates, eligibility, vacancy totals, fees and links.
-6. Save as draft, preview, or publish using the existing workflow.
+4. The rule-based parser identifies likely dates, fees, eligibility, age limits, application steps, links, department and vacancy count.
+5. The system opens Add Job and fills suggested fields.
+6. Verify all details against the official notification.
+7. Save as draft, preview, or publish using the existing workflow.
 
 ## Limits and safety
 
@@ -37,4 +42,5 @@ Never commit the API key to GitHub.
 - Redirecting links are rejected; paste the final direct URL.
 - Maximum notification size is 20 MB.
 - The importer never publishes automatically.
-- API or extraction failures do not change the database.
+- Extraction failures do not change the database.
+- A confidence score is displayed, but it is not a guarantee of accuracy.
