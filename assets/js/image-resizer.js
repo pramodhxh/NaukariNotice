@@ -21,8 +21,16 @@
   const resetBtn = $('irReset');
   const downloadBtn = $('irDownload');
   const outputPreview = $('irOutputPreview');
+  const previewHint = $('irPreviewHint');
+  const originalHint = $('irOriginalHint');
+  const originalPreview = $('irOriginalPreview');
+  const compareOriginal = $('irCompareOriginal');
+  const uploadPreviewBox = $('irUploadPreviewBox');
+  const uploadFileName = $('irUploadFileName');
   const originalSize = $('irOriginalSize');
   const originalDim = $('irOriginalDim');
+  const compareOriginalSize = $('irCompareOriginalSize');
+  const compareOriginalDim = $('irCompareOriginalDim');
   const outputSize = $('irOutputSize');
   const outputDim = $('irOutputDim');
 
@@ -37,6 +45,8 @@
   let dragX = 0;
   let dragY = 0;
   let sourceRatio = 1;
+  let liveTimer = null;
+  let processing = false;
 
   const formatBytes = bytes => {
     if (!Number.isFinite(bytes)) return '—';
@@ -56,10 +66,7 @@
     let w = canvas.clientWidth - padding * 2;
     let h = w / ratio;
     const maxH = canvas.clientHeight - padding * 2;
-    if (h > maxH) {
-      h = maxH;
-      w = h * ratio;
-    }
+    if (h > maxH) { h = maxH; w = h * ratio; }
     return {x: (canvas.clientWidth - w) / 2, y: (canvas.clientHeight - h) / 2, w, h};
   };
 
@@ -76,6 +83,7 @@
     offsetY = canvas.clientHeight / 2;
     zoomInput.value = '100';
     draw();
+    scheduleLivePreview();
   };
 
   const clampPosition = () => {
@@ -83,12 +91,8 @@
     const rect = cropRect();
     const drawnW = image.naturalWidth * scale;
     const drawnH = image.naturalHeight * scale;
-    const leftLimit = rect.x + rect.w - drawnW / 2;
-    const rightLimit = rect.x + drawnW / 2;
-    const topLimit = rect.y + rect.h - drawnH / 2;
-    const bottomLimit = rect.y + drawnH / 2;
-    offsetX = Math.min(rightLimit, Math.max(leftLimit, offsetX));
-    offsetY = Math.min(bottomLimit, Math.max(topLimit, offsetY));
+    offsetX = Math.min(rect.x + drawnW / 2, Math.max(rect.x + rect.w - drawnW / 2, offsetX));
+    offsetY = Math.min(rect.y + drawnH / 2, Math.max(rect.y + rect.h - drawnH / 2, offsetY));
   };
 
   const draw = () => {
@@ -116,27 +120,29 @@
 
   const loadFile = file => {
     if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
-      showStatus('Please choose a JPG, PNG or WEBP image.', 'error');
-      return;
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      showStatus('Image must be 25 MB or smaller.', 'error');
-      return;
-    }
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) return showStatus('Please choose a JPG, PNG or WEBP image.', 'error');
+    if (file.size > 25 * 1024 * 1024) return showStatus('Image must be 25 MB or smaller.', 'error');
+
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       image = img;
       sourceRatio = img.naturalWidth / img.naturalHeight;
-      originalSize.textContent = formatBytes(file.size);
-      originalDim.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+      const sizeText = formatBytes(file.size);
+      const dimText = `${img.naturalWidth} × ${img.naturalHeight} px`;
+      originalSize.textContent = compareOriginalSize.textContent = sizeText;
+      originalDim.textContent = compareOriginalDim.textContent = dimText;
+      uploadFileName.textContent = file.name;
+      originalPreview.src = compareOriginal.src = imageUrl;
+      uploadPreviewBox.classList.remove('d-none');
+      compareOriginal.classList.remove('d-none');
+      originalHint.classList.add('d-none');
       emptyState.classList.add('d-none');
       canvas.classList.remove('d-none');
       cropFrame.classList.remove('d-none');
       fitImage();
-      showStatus('Image loaded. Drag to reposition and use zoom if needed.');
+      showStatus('Image loaded. The resized preview updates automatically.', 'success');
     };
     img.onerror = () => showStatus('This image could not be opened.', 'error');
     img.src = imageUrl;
@@ -178,20 +184,17 @@
     for (let i = 0; i < 9; i++) {
       const mid = (low + high) / 2;
       const blob = await toBlob(canvasEl, type, mid);
-      if (blob.size <= targetBytes) {
-        best = blob;
-        low = mid;
-      } else {
-        high = mid;
-      }
+      if (blob.size <= targetBytes) { best = blob; low = mid; } else { high = mid; }
     }
     return best;
   };
 
-  const processImage = async () => {
+  const processImage = async (silent = false) => {
+    if (!image || processing) return;
+    processing = true;
     try {
       processBtn.disabled = true;
-      showStatus('Processing image…');
+      if (!silent) showStatus('Refreshing preview…');
       const out = outputCanvas();
       const type = formatInput.value;
       const targetKb = Math.max(0, Number(targetKbInput.value || 0));
@@ -202,21 +205,28 @@
       outputUrl = URL.createObjectURL(blob);
       outputPreview.src = outputUrl;
       outputPreview.classList.remove('d-none');
+      previewHint.classList.add('d-none');
       downloadBtn.disabled = false;
       outputSize.textContent = formatBytes(blob.size);
       outputDim.textContent = `${out.width} × ${out.height} px`;
-      const targetNote = targetKb && type === 'image/jpeg'
-        ? (blob.size <= targetKb * 1024 ? ` Target under ${targetKb} KB achieved.` : ` Could not reach ${targetKb} KB without reducing dimensions further.`)
-        : '';
-      showStatus('Image is ready.' + targetNote, blob.size <= (targetKb || Infinity) * 1024 ? 'success' : '');
+      const achieved = !targetKb || type === 'image/png' || blob.size <= targetKb * 1024;
+      showStatus(achieved ? 'Live preview ready.' : `Preview ready, but ${targetKb} KB could not be reached without smaller dimensions.`, achieved ? 'success' : '');
     } catch (error) {
       showStatus(error.message || String(error), 'error');
     } finally {
+      processing = false;
       processBtn.disabled = false;
     }
   };
 
+  function scheduleLivePreview(delay = 350) {
+    clearTimeout(liveTimer);
+    if (!image) return;
+    liveTimer = setTimeout(() => processImage(true), delay);
+  }
+
   const resetAll = () => {
+    clearTimeout(liveTimer);
     image = null;
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     if (outputUrl) URL.revokeObjectURL(outputUrl);
@@ -226,21 +236,27 @@
     canvas.classList.add('d-none');
     cropFrame.classList.add('d-none');
     emptyState.classList.remove('d-none');
+    uploadPreviewBox.classList.add('d-none');
+    compareOriginal.classList.add('d-none');
     outputPreview.classList.add('d-none');
+    originalHint.classList.remove('d-none');
+    previewHint.classList.remove('d-none');
+    originalPreview.removeAttribute('src');
+    compareOriginal.removeAttribute('src');
     outputPreview.removeAttribute('src');
     downloadBtn.disabled = true;
-    originalSize.textContent = originalDim.textContent = outputSize.textContent = outputDim.textContent = '—';
+    originalSize.textContent = originalDim.textContent = compareOriginalSize.textContent = compareOriginalDim.textContent = outputSize.textContent = outputDim.textContent = '—';
     showStatus('Upload an image to begin.');
   };
 
   fileInput.addEventListener('change', event => loadFile(event.target.files[0]));
-  ['dragenter','dragover'].forEach(name => dropZone.addEventListener(name, event => {event.preventDefault(); dropZone.classList.add('dragover');}));
-  ['dragleave','drop'].forEach(name => dropZone.addEventListener(name, event => {event.preventDefault(); dropZone.classList.remove('dragover');}));
+  ['dragenter','dragover'].forEach(name => dropZone.addEventListener(name, event => { event.preventDefault(); dropZone.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(name => dropZone.addEventListener(name, event => { event.preventDefault(); dropZone.classList.remove('dragover'); }));
   dropZone.addEventListener('drop', event => loadFile(event.dataTransfer.files[0]));
 
   canvas.addEventListener('pointerdown', event => { if (!image) return; dragging = true; dragX = event.clientX - offsetX; dragY = event.clientY - offsetY; canvas.setPointerCapture(event.pointerId); });
-  canvas.addEventListener('pointermove', event => { if (!dragging) return; offsetX = event.clientX - dragX; offsetY = event.clientY - dragY; draw(); });
-  canvas.addEventListener('pointerup', () => dragging = false);
+  canvas.addEventListener('pointermove', event => { if (!dragging) return; offsetX = event.clientX - dragX; offsetY = event.clientY - dragY; draw(); scheduleLivePreview(220); });
+  canvas.addEventListener('pointerup', () => { dragging = false; scheduleLivePreview(100); });
   canvas.addEventListener('pointercancel', () => dragging = false);
 
   zoomInput.addEventListener('input', () => {
@@ -249,6 +265,7 @@
     const minimum = Math.max(rect.w / image.naturalWidth, rect.h / image.naturalHeight);
     scale = minimum * (Number(zoomInput.value) / 100);
     draw();
+    scheduleLivePreview(220);
   });
 
   preset.addEventListener('change', () => {
@@ -267,20 +284,28 @@
   }));
 
   widthInput.addEventListener('input', () => {
+    preset.value = 'custom';
+    document.querySelectorAll('.ir-preset').forEach(el => el.classList.remove('active'));
     if (lockRatio.checked && sourceRatio) heightInput.value = Math.max(1, Math.round(Number(widthInput.value || 1) / sourceRatio));
     if (image) fitImage();
   });
   heightInput.addEventListener('input', () => {
+    preset.value = 'custom';
+    document.querySelectorAll('.ir-preset').forEach(el => el.classList.remove('active'));
     if (lockRatio.checked && sourceRatio) widthInput.value = Math.max(1, Math.round(Number(heightInput.value || 1) * sourceRatio));
     if (image) fitImage();
   });
+  qualityInput.addEventListener('input', () => scheduleLivePreview());
+  targetKbInput.addEventListener('input', () => scheduleLivePreview());
   formatInput.addEventListener('change', () => {
     const isPng = formatInput.value === 'image/png';
     targetKbInput.disabled = isPng;
     qualityInput.disabled = isPng;
-    showStatus(isPng ? 'PNG preserves transparency but exact target-KB compression is unavailable.' : 'JPG is recommended for most government portals.');
+    showStatus(isPng ? 'PNG preserves transparency; target-KB compression is unavailable.' : 'JPG is recommended for most government portals.');
+    scheduleLivePreview(100);
   });
-  processBtn.addEventListener('click', processImage);
+
+  processBtn.addEventListener('click', () => processImage(false));
   resetBtn.addEventListener('click', resetAll);
   downloadBtn.addEventListener('click', () => {
     if (!outputBlob || !outputUrl) return;
@@ -292,6 +317,7 @@
     link.click();
     link.remove();
   });
-  window.addEventListener('resize', () => image ? draw() : updateCropFrame());
+
+  window.addEventListener('resize', () => { if (image) { draw(); scheduleLivePreview(); } else updateCropFrame(); });
   resetAll();
 })();
