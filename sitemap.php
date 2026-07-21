@@ -51,6 +51,30 @@ function smPrintUrlset(array $urls): void
     echo '</urlset>';
 }
 
+function smLatestDatabaseDate(mysqli $conn, string $table, array $dateColumns, array $conditions = []): string
+{
+    if (!smTableExists($conn, $table)) return '';
+
+    $dateColumn = '';
+    foreach ($dateColumns as $candidate) {
+        if (smColumnExists($conn, $table, $candidate)) {
+            $dateColumn = $candidate;
+            break;
+        }
+    }
+    if ($dateColumn === '') return '';
+
+    $safeTable = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
+    $sql = "SELECT MAX(`{$dateColumn}`) AS latest_date FROM `{$safeTable}`";
+    if ($conditions !== []) {
+        $sql .= ' WHERE ' . implode(' AND ', $conditions);
+    }
+    $result = $conn->query($sql);
+    if (!$result instanceof mysqli_result) return '';
+    $row = $result->fetch_assoc();
+    return smDate($row['latest_date'] ?? '');
+}
+
 $baseUrl = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : 'https://www.naukarinotice.in';
 $type = strtolower(trim((string) ($_GET['type'] ?? 'index')));
 
@@ -65,15 +89,68 @@ $manualRoutes = [
     'important_link' => 'important-link',
 ];
 
+$typeMap = [
+    'results' => 'result',
+    'admit-cards' => 'admit_card',
+    'answer-keys' => 'answer_key',
+    'syllabus' => 'syllabus',
+    'admissions' => 'admission',
+    'scholarships' => 'scholarship',
+    'schemes' => 'scheme',
+    'important-links' => 'important_link',
+];
+
 $sitemapTypes = ['static', 'jobs', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
 
 if ($type === 'index') {
+    $staticFiles = [
+        '/index.php', '/jobs.php', '/private-jobs.php', '/results.php', '/admit-card.php',
+        '/answer-keys.php', '/syllabus.php', '/admissions.php', '/scholarships.php',
+        '/schemes.php', '/important-links.php', '/contact-us.php', '/about-us.php',
+        '/privacy-policy.php', '/disclaimer.php', '/terms-and-conditions.php',
+        '/editorial-policy.php', '/why-trust-us.php', '/dmca-policy.php',
+    ];
+    $latestStaticTimestamp = 0;
+    foreach ($staticFiles as $relativeFile) {
+        $file = __DIR__ . $relativeFile;
+        if (is_file($file)) $latestStaticTimestamp = max($latestStaticTimestamp, (int) filemtime($file));
+    }
+
+    $indexLastmods = [
+        'static' => $latestStaticTimestamp > 0 ? date('c', $latestStaticTimestamp) : '',
+        'jobs' => smLatestDatabaseDate(
+            $conn,
+            'jobs',
+            ['updated_at', 'published_at', 'created_at', 'post_update'],
+            array_values(array_filter([
+                smColumnExists($conn, 'jobs', 'publication_status') ? "publication_status = 'published'" : null,
+                smColumnExists($conn, 'jobs', 'deleted_at') ? 'deleted_at IS NULL' : null,
+            ]))
+        ),
+    ];
+
+    foreach ($typeMap as $sitemapName => $contentType) {
+        $conditions = ["content_type = '" . $conn->real_escape_string($contentType) . "'"];
+        if (smColumnExists($conn, 'manual_contents', 'publication_status')) {
+            $conditions[] = "publication_status = 'published'";
+        }
+        $indexLastmods[$sitemapName] = smLatestDatabaseDate(
+            $conn,
+            'manual_contents',
+            ['updated_at', 'published_at', 'created_at'],
+            $conditions
+        );
+    }
+
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
     echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
     foreach ($sitemapTypes as $name) {
         echo "  <sitemap>\n";
         echo '    <loc>' . smEscape($baseUrl . '/' . $name . '-sitemap.xml') . "</loc>\n";
-        echo '    <lastmod>' . smEscape(date('c')) . "</lastmod>\n";
+        $lastmod = $indexLastmods[$name] ?? '';
+        if ($lastmod !== '') {
+            echo '    <lastmod>' . smEscape($lastmod) . "</lastmod>\n";
+        }
         echo "  </sitemap>\n";
     }
     echo '</sitemapindex>';
@@ -127,17 +204,6 @@ if ($type === 'jobs' && smTableExists($conn, 'jobs')) {
     smPrintUrlset($urls);
     exit;
 }
-
-$typeMap = [
-    'results' => 'result',
-    'admit-cards' => 'admit_card',
-    'answer-keys' => 'answer_key',
-    'syllabus' => 'syllabus',
-    'admissions' => 'admission',
-    'scholarships' => 'scholarship',
-    'schemes' => 'scheme',
-    'important-links' => 'important_link',
-];
 
 $contentType = $typeMap[$type] ?? '';
 if ($contentType !== '' && smTableExists($conn, 'manual_contents')) {
