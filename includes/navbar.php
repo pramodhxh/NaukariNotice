@@ -12,6 +12,7 @@ $navigationItems = [
     ['href' => 'scholarships.php', 'label' => 'Scholarships', 'icon' => 'bi-award-fill'],
     ['href' => 'schemes.php', 'label' => 'Schemes', 'icon' => 'bi-building-fill'],
     ['href' => 'private-jobs.php', 'label' => 'Private Jobs', 'icon' => 'bi-building-check'],
+    ['href' => 'tools/image-resizer', 'page' => 'image-resizer.php', 'label' => 'Image Resizer', 'icon' => 'bi-aspect-ratio-fill'],
 ];
 ?>
 
@@ -37,7 +38,7 @@ $navigationItems = [
             <div class="nav-menu">
                 <?php foreach ($navigationItems as $item): ?>
                     <?php
-                    $itemPage = basename($item['href']);
+                    $itemPage = $item['page'] ?? basename($item['href']);
                     $isActive = $current_page === $itemPage
                         || ($current_page === '' && $itemPage === 'index.php');
                     ?>
