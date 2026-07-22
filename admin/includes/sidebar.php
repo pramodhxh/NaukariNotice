@@ -15,6 +15,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
+$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
 $homepageOpen = adminSidebarOpen(['/admin/homepage-order.php', '/admin/homepage-order-drag.php'], $currentPath);
@@ -51,6 +52,14 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=draft">Draft Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=published">Published Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?trash=1">Trash</a>
+        </div>
+
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mockTestsMenu" aria-expanded="<?= $mockTestsOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-ui-checks-grid"></i> Mock Tests <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
+        <div class="collapse side-sub<?= $mockTestsOpen ? ' show' : '' ?>" id="mockTestsMenu">
+            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php">Add Mock Test</a>
+            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/manage-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/manage-tests.php">Manage Mock Tests</a>
         </div>
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#cmsMenu" aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>">
