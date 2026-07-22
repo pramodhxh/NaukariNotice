@@ -60,6 +60,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
         <div class="collapse side-sub<?= $mockTestsOpen ? ' show' : '' ?>" id="mockTestsMenu">
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php">Add Mock Test</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/manage-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/manage-tests.php">Manage Mock Tests</a>
+            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/seed-computer-proficiency.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/seed-computer-proficiency.php"><i class="bi bi-pc-display me-1"></i> Add 100 Computer Questions</a>
         </div>
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#cmsMenu" aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>">
