@@ -11,6 +11,10 @@ Options -Indexes -MultiViews
     # Public browser tools.
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
 
+    # Mock tests.
+    RewriteRule ^mock-tests/?$ mock-tests.php [L,QSA,NC]
+    RewriteRule ^mock-test/([^/]+)/?$ mock-test.php?slug=$1 [L,QSA,NC]
+
     # Consolidate obsolete/empty aliases onto the maintained public pages.
     RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
     RewriteRule ^contact\.php$ /contact-us.php [R=301,L,NC]
