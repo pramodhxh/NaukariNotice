@@ -12,6 +12,7 @@ $navigationItems = [
     ['href' => 'scholarships.php', 'label' => 'Scholarships', 'icon' => 'bi-award-fill'],
     ['href' => 'schemes.php', 'label' => 'Schemes', 'icon' => 'bi-building-fill'],
     ['href' => 'private-jobs.php', 'label' => 'Private Jobs', 'icon' => 'bi-building-check'],
+    ['href' => 'mock-tests', 'page' => 'mock-tests.php', 'label' => 'Mock Tests', 'icon' => 'bi-ui-checks-grid'],
     ['href' => 'tools/image-resizer', 'page' => 'image-resizer.php', 'label' => 'Image Resizer', 'icon' => 'bi-aspect-ratio-fill'],
 ];
 ?>
