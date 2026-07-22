@@ -1,7 +1,7 @@
 <?php
 require_once 'includes/config.php';
-$pageTitle = 'Government Form Photo & Signature Resizer';
-$metaDescription = 'Resize, crop and compress passport photos, signatures and documents for government job application portals. Free browser-based image tool with target KB compression.';
+$pageTitle = 'Naukari Notice Image Resizer';
+$metaDescription = 'Resize, crop and compress passport photos, signatures and documents for government job application portals with the free Naukari Notice Image Resizer.';
 $canonicalUrl = rtrim(SITE_URL, '/') . '/tools/image-resizer';
 include 'includes/header.php';
 include 'includes/topbar.php';
@@ -10,9 +10,9 @@ include 'includes/navbar.php';
 <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('css/image-resizer.css'), ENT_QUOTES, 'UTF-8') ?>">
 
 <main class="ir-page"><div class="container">
-<section class="ir-hero"><h1><i class="bi bi-aspect-ratio me-2"></i>Government Form Image Resizer</h1><p>Crop, resize and compress your photograph, signature, thumb impression or handwritten declaration for online government application portals.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Your image is processed only in your browser and is never uploaded to our server.</div></section>
+<section class="ir-hero ir-hero-compact"><h1><i class="bi bi-aspect-ratio me-2"></i>Naukari Notice Image Resizer</h1><p>Resize, crop and compress photos, signatures and documents for government application portals.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Processed privately in your browser.</div></section>
 
-<div class="ir-panel mb-3"><div class="ir-panel-head"><h2>Upload, Zoom and Resize</h2></div><div class="ir-panel-body">
+<div class="ir-panel ir-panel-compact mb-3"><div class="ir-panel-head"><h2>Upload, Zoom and Resize</h2></div><div class="ir-panel-body">
 <div id="irUploadShell"><label class="ir-upload" id="irDrop"><input type="file" id="irFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><i class="bi bi-cloud-arrow-up"></i><strong>Choose or drop an image</strong><small>JPG, PNG or WEBP · Maximum 25 MB</small></label></div>
 <div class="ir-upload-preview d-none" id="irUploadPreviewBox">
 <div class="ir-upload-preview-head"><strong><i class="bi bi-check-circle-fill text-success me-1"></i>Live Image Preview</strong><button type="button" class="btn btn-sm btn-outline-primary" id="irChangeImage"><i class="bi bi-arrow-repeat me-1"></i>Change</button></div>
