@@ -4,13 +4,12 @@ $pageTitle = 'Naukari Notice Image Resizer';
 $metaDescription = 'Resize, crop and compress passport photos, signatures and documents for government job application portals with the free Naukari Notice Image Resizer.';
 $canonicalUrl = rtrim(SITE_URL, '/') . '/tools/image-resizer';
 include 'includes/header.php';
-include 'includes/topbar.php';
 include 'includes/navbar.php';
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('css/image-resizer.css'), ENT_QUOTES, 'UTF-8') ?>">
 
 <main class="ir-page"><div class="container">
-<section class="ir-hero ir-hero-compact"><h1><i class="bi bi-aspect-ratio me-2"></i>Naukari Notice Image Resizer</h1><p>Resize, crop and compress photos, signatures and documents for government application portals.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Processed privately in your browser.</div></section>
+<section class="ir-hero ir-hero-compact"><h1><i class="bi bi-aspect-ratio me-2"></i>Naukari <span style="color:#ff3b30">Notice</span> Image Resizer</h1><p>Resize, crop and compress photos, signatures and documents for government application portals.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Processed privately in your browser.</div></section>
 
 <div class="ir-panel ir-panel-compact mb-3"><div class="ir-panel-head"><h2>Upload, Zoom and Resize</h2></div><div class="ir-panel-body">
 <div id="irUploadShell"><label class="ir-upload" id="irDrop"><input type="file" id="irFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><i class="bi bi-cloud-arrow-up"></i><strong>Choose or drop an image</strong><small>JPG, PNG or WEBP · Maximum 25 MB</small></label></div>
