@@ -135,11 +135,12 @@ include __DIR__ . '/includes/header.php';
                 </section>
             <?php endif; ?>
 
-            <div class="nn-news-content-grid">
+            <?php $hasLatestNews = $latest && $latest->num_rows > 0; ?>
+            <div class="nn-news-content-grid"<?= $hasLatestNews ? '' : ' style="grid-template-columns:1fr"' ?>>
+                <?php if ($hasLatestNews): ?>
                 <section>
                     <div class="nn-news-section-title"><h2>Latest News</h2></div>
-                    <?php if ($latest && $latest->num_rows): ?>
-                        <div class="nn-news-card-grid">
+                    <div class="nn-news-card-grid">
                             <?php while ($post = $latest->fetch_assoc()): ?>
                                 <article class="nn-news-card">
                                     <a class="nn-news-card-media" href="<?= nnNewsEscape(nnNewsPostUrl($post)) ?>">
@@ -157,13 +158,11 @@ include __DIR__ . '/includes/header.php';
                                     <footer><span><i class="bi bi-hand-thumbs-up"></i><?= (int) $post['like_count'] ?></span><span><i class="bi bi-chat"></i><?= (int) $post['comment_count'] ?></span></footer>
                                 </article>
                             <?php endwhile; ?>
-                        </div>
-                    <?php else: ?>
-                        <div class="nn-news-empty compact"><p>No published stories are available in this category yet.</p></div>
-                    <?php endif; ?>
+                    </div>
                 </section>
+                <?php endif; ?>
 
-                <aside class="nn-news-sidebar">
+                <aside class="nn-news-sidebar"<?= $hasLatestNews ? '' : ' style="width:min(100%,355px);justify-self:end"' ?>>
                     <?php
                     $ranked = $conn->query($trendingSql);
                     $rank = 0;
