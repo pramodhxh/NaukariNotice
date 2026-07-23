@@ -96,7 +96,6 @@ $navigationItems = [
 
     const latestPublished = Number(badge.dataset.latest || 0);
     const storageKey = 'nnNewsLastSeenPublishedAt';
-    const isNewsPage = false;
     const onNewsPage = <?= $nnNewsIsCurrentPage ? 'true' : 'false' ?>;
     const markAsSeen = () => {
         try { localStorage.setItem(storageKey, String(latestPublished)); } catch (error) {}
