@@ -63,7 +63,6 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/import-questions.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/import-questions.php"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import Questions</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Mock Test</a>
-            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/seed-computer-proficiency.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/seed-computer-proficiency.php"><i class="bi bi-pc-display me-1"></i> Add 100 Computer Questions</a>
         </div>
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#cmsMenu" aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>">
