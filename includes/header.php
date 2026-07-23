@@ -127,6 +127,9 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <!-- Homepage discovery, saved jobs and live search UI -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
+    <!-- NN News public and homepage cards -->
+    <link rel="stylesheet"
+          href="<?php echo htmlspecialchars(assetUrl('css/nn-news.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <script defer src="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/includes/footer-youtube-link.js?v=1', ENT_QUOTES, 'UTF-8'); ?>"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
          crossorigin="anonymous"></script>

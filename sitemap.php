@@ -100,7 +100,7 @@ $typeMap = [
     'important-links' => 'important_link',
 ];
 
-$sitemapTypes = ['static', 'jobs', 'mock-tests', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
+$sitemapTypes = ['static', 'jobs', 'mock-tests', 'nn-news', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
 
 if ($type === 'index') {
     $staticFiles = [
@@ -135,6 +135,15 @@ if ($type === 'index') {
                 smColumnExists($conn, 'mock_tests', 'publication_status') ? "publication_status = 'published'" : null,
                 smColumnExists($conn, 'mock_tests', 'start_at') ? '(start_at IS NULL OR start_at <= NOW())' : null,
                 smColumnExists($conn, 'mock_tests', 'expire_at') ? '(expire_at IS NULL OR expire_at >= NOW())' : null,
+            ]))
+        ),
+        'nn-news' => smLatestDatabaseDate(
+            $conn,
+            'nn_news_posts',
+            ['updated_at', 'published_at', 'created_at'],
+            array_values(array_filter([
+                smColumnExists($conn, 'nn_news_posts', 'publication_status') ? "publication_status = 'published'" : null,
+                smColumnExists($conn, 'nn_news_posts', 'published_at') ? 'published_at IS NOT NULL AND published_at <= NOW()' : null,
             ]))
         ),
     ];
@@ -240,6 +249,32 @@ if ($type === 'mock-tests') {
             while ($test = $result->fetch_assoc()) {
                 $dateValue = $test['updated_at'] ?? $test['published_at'] ?? $test['created_at'] ?? '';
                 $addUrl($baseUrl . '/mock-test/' . rawurlencode((string) $test['slug']), smDate($dateValue));
+            }
+        }
+    }
+    smPrintUrlset($urls);
+    exit;
+}
+
+if ($type === 'nn-news') {
+    $listingFile = __DIR__ . '/nn-news.php';
+    $addUrl($baseUrl . '/nn-news', is_file($listingFile) ? date('c', filemtime($listingFile)) : '');
+
+    if (smTableExists($conn, 'nn_news_posts')) {
+        $select = ['id', 'slug'];
+        foreach (['updated_at', 'published_at', 'created_at'] as $column) {
+            if (smColumnExists($conn, 'nn_news_posts', $column)) $select[] = $column;
+        }
+        $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+        if (smColumnExists($conn, 'nn_news_posts', 'publication_status')) $conditions[] = "publication_status = 'published'";
+        if (smColumnExists($conn, 'nn_news_posts', 'published_at')) $conditions[] = 'published_at IS NOT NULL AND published_at <= NOW()';
+
+        $sql = 'SELECT ' . implode(', ', array_unique($select)) . ' FROM nn_news_posts WHERE ' . implode(' AND ', $conditions) . ' ORDER BY id DESC';
+        $result = $conn->query($sql);
+        if ($result instanceof mysqli_result) {
+            while ($post = $result->fetch_assoc()) {
+                $dateValue = $post['updated_at'] ?? $post['published_at'] ?? $post['created_at'] ?? '';
+                $addUrl($baseUrl . '/nn-news/' . rawurlencode((string) $post['slug']), smDate($dateValue));
             }
         }
     }

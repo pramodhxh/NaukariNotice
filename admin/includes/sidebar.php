@@ -16,6 +16,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
 $mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/'], $currentPath);
+$nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
 $homepageOpen = adminSidebarOpen(['/admin/homepage-order.php', '/admin/homepage-order-drag.php'], $currentPath);
@@ -63,6 +64,15 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/import-questions.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/import-questions.php"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import Questions</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Mock Test</a>
+        </div>
+
+        <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#nnNewsMenu" aria-expanded="<?= $nnNewsOpen ? 'true' : 'false' ?>">
+            <i class="bi bi-newspaper"></i> NN News <i class="bi bi-chevron-down ms-auto"></i>
+        </button>
+        <div class="collapse side-sub<?= $nnNewsOpen ? ' show' : '' ?>" id="nnNewsMenu">
+            <a class="side-link<?= adminSidebarActive('/admin/nn-news/edit-post.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/nn-news/edit-post.php"><i class="bi bi-plus-circle me-1"></i> Add News</a>
+            <a class="side-link<?= adminSidebarActive('/admin/nn-news/manage-posts.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/nn-news/manage-posts.php"><i class="bi bi-card-list me-1"></i> Manage News</a>
+            <a class="side-link<?= adminSidebarActive('/admin/nn-news/comments.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/nn-news/comments.php"><i class="bi bi-chat-left-text me-1"></i> Moderate Comments</a>
         </div>
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#cmsMenu" aria-expanded="<?= $cmsOpen ? 'true' : 'false' ?>">
