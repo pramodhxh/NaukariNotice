@@ -11,7 +11,7 @@ if (empty($_SESSION['nn_news_admin_csrf'])) $_SESSION['nn_news_admin_csrf'] = bi
 $adminCsrf = (string) $_SESSION['nn_news_admin_csrf'];
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $post = [
-    'category_id'=>0,'title'=>'','slug'=>'','excerpt'=>'','content'=>'','featured_image'=>'','featured_image_alt'=>'',
+    'category_id'=>0,'title'=>'','slug'=>'','excerpt'=>'','content'=>'','featured_image'=>'','featured_image_alt'=>'','gallery_images'=>'[]',
     'video_type'=>'none','video_url'=>'','author_name'=>'NaukariNotice Editorial Team','seo_title'=>'','seo_description'=>'',
     'publication_status'=>'draft','is_featured'=>0,'allow_comments'=>1,'published_at'=>''
 ];
@@ -45,6 +45,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($_POST['remove_image'])) $featuredImage = '';
         $newImage = nnNewsUpload($_FILES['featured_image'] ?? [], 'image');
         if ($newImage !== '') $featuredImage = $newImage;
+        $gallery = json_decode((string) ($post['gallery_images'] ?? '[]'), true);
+        if (!is_array($gallery)) $gallery = [];
+        if (isset($_POST['remove_gallery'])) $gallery = [];
+        if (isset($_FILES['gallery_images']['name']) && is_array($_FILES['gallery_images']['name'])) {
+            foreach ($_FILES['gallery_images']['name'] as $index => $name) {
+                if ((string) $name === '') continue;
+                $galleryFile = [
+                    'name' => $name,
+                    'type' => $_FILES['gallery_images']['type'][$index] ?? '',
+                    'tmp_name' => $_FILES['gallery_images']['tmp_name'][$index] ?? '',
+                    'error' => $_FILES['gallery_images']['error'][$index] ?? UPLOAD_ERR_NO_FILE,
+                    'size' => $_FILES['gallery_images']['size'][$index] ?? 0,
+                ];
+                $uploadedGalleryImage = nnNewsUpload($galleryFile, 'image');
+                if ($uploadedGalleryImage !== '') $gallery[] = $uploadedGalleryImage;
+            }
+        }
+        $galleryJson = json_encode(array_values(array_unique($gallery)), JSON_UNESCAPED_SLASHES);
         if ($videoType === 'upload') {
             $newVideo = nnNewsUpload($_FILES['video_file'] ?? [], 'video');
             if ($newVideo !== '') $videoUrl = $newVideo;
@@ -62,11 +80,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $clear->bind_param('i', $id); $clear->execute();
         }
         if ($id > 0) {
-            $stmt = $conn->prepare("UPDATE nn_news_posts SET category_id=NULLIF(?,0),title=?,slug=?,excerpt=?,content=?,featured_image=?,featured_image_alt=?,video_type=?,video_url=?,author_name=?,seo_title=?,seo_description=?,publication_status=?,is_featured=?,allow_comments=?,published_at=? WHERE id=?");
-            $stmt->bind_param('issssssssssssiisi', $categoryId,$title,$slug,$excerpt,$content,$featuredImage,$imageAlt,$videoType,$videoUrl,$author,$seoTitleValue,$seoDescriptionValue,$status,$isFeatured,$allowComments,$publishedAt,$id);
+            $stmt = $conn->prepare("UPDATE nn_news_posts SET category_id=NULLIF(?,0),title=?,slug=?,excerpt=?,content=?,featured_image=?,featured_image_alt=?,gallery_images=?,video_type=?,video_url=?,author_name=?,seo_title=?,seo_description=?,publication_status=?,is_featured=?,allow_comments=?,published_at=? WHERE id=?");
+            $stmt->bind_param('isssssssssssssiisi', $categoryId,$title,$slug,$excerpt,$content,$featuredImage,$imageAlt,$galleryJson,$videoType,$videoUrl,$author,$seoTitleValue,$seoDescriptionValue,$status,$isFeatured,$allowComments,$publishedAt,$id);
         } else {
-            $stmt = $conn->prepare("INSERT INTO nn_news_posts (category_id,title,slug,excerpt,content,featured_image,featured_image_alt,video_type,video_url,author_name,seo_title,seo_description,publication_status,is_featured,allow_comments,published_at) VALUES (NULLIF(?,0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-            $stmt->bind_param('issssssssssssiis', $categoryId,$title,$slug,$excerpt,$content,$featuredImage,$imageAlt,$videoType,$videoUrl,$author,$seoTitleValue,$seoDescriptionValue,$status,$isFeatured,$allowComments,$publishedAt);
+            $stmt = $conn->prepare("INSERT INTO nn_news_posts (category_id,title,slug,excerpt,content,featured_image,featured_image_alt,gallery_images,video_type,video_url,author_name,seo_title,seo_description,publication_status,is_featured,allow_comments,published_at) VALUES (NULLIF(?,0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt->bind_param('isssssssssssssiis', $categoryId,$title,$slug,$excerpt,$content,$featuredImage,$imageAlt,$galleryJson,$videoType,$videoUrl,$author,$seoTitleValue,$seoDescriptionValue,$status,$isFeatured,$allowComments,$publishedAt);
         }
         $stmt->execute();
         if ($id === 0) $id = (int) $stmt->insert_id;
@@ -100,6 +118,7 @@ include '../includes/sidebar.php';
 <div class="nne-card"><h3>Featured image and video</h3><div class="row g-3">
 <div class="col-md-6"><label class="form-label fw-semibold">Featured image (JPG, PNG or WebP; max 5 MB)</label><input class="form-control" type="file" name="featured_image" accept=".jpg,.jpeg,.png,.webp"><?php if($post['featured_image']):?><div class="mt-2"><img src="../../<?= nnNewsEscape($post['featured_image']) ?>" style="max-width:220px;max-height:120px;object-fit:cover"><label class="d-block mt-1"><input type="checkbox" name="remove_image"> Remove current image</label></div><?php endif;?></div>
 <div class="col-md-6"><label class="form-label fw-semibold">Image alt text</label><input class="form-control" name="featured_image_alt" value="<?= nnNewsEscape($post['featured_image_alt']) ?>"></div>
+<div class="col-12"><label class="form-label fw-semibold">Additional article images (multiple selection; 5 MB each)</label><input class="form-control" type="file" name="gallery_images[]" accept=".jpg,.jpeg,.png,.webp" multiple><?php $existingGallery=json_decode((string)($post['gallery_images']??'[]'),true);if(is_array($existingGallery)&&$existingGallery):?><div class="d-flex gap-2 flex-wrap mt-2"><?php foreach($existingGallery as $galleryImage):?><img src="../../<?= nnNewsEscape($galleryImage) ?>" style="width:100px;height:65px;object-fit:cover;border-radius:6px"><?php endforeach;?></div><label class="d-block mt-1"><input type="checkbox" name="remove_gallery"> Remove all current additional images</label><?php endif;?></div>
 <div class="col-md-4"><label class="form-label fw-semibold">Video type</label><select class="form-select" name="video_type" id="nneVideoType"><option value="none">No video</option><option value="youtube" <?= $post['video_type']==='youtube'?'selected':'' ?>>YouTube link</option><option value="upload" <?= $post['video_type']==='upload'?'selected':'' ?>>Upload short video</option></select></div>
 <div class="col-md-8" id="nneVideoUrl"><label class="form-label fw-semibold">YouTube URL / current uploaded video</label><input class="form-control" name="video_url" value="<?= nnNewsEscape($post['video_url']) ?>"></div>
 <div class="col-12" id="nneVideoUpload"><label class="form-label fw-semibold">MP4 or WebM video (max 20 MB)</label><input class="form-control" type="file" name="video_file" accept=".mp4,.webm"></div>
