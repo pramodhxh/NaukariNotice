@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS nn_news_posts (
     content LONGTEXT NOT NULL,
     featured_image VARCHAR(255) NULL,
     featured_image_alt VARCHAR(255) NULL,
+    gallery_images LONGTEXT NULL,
     video_type ENUM('none','upload','youtube') NOT NULL DEFAULT 'none',
     video_url VARCHAR(500) NULL,
     author_name VARCHAR(120) NOT NULL DEFAULT 'NaukariNotice Editorial Team',
