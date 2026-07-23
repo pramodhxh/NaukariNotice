@@ -7,7 +7,7 @@ require_once __DIR__ . '/includes/nn-news-functions.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 
-function nnNewsJson(bool $ok, string $message, array $extra = []): never
+function nnNewsJson(bool $ok, string $message, array $extra = []): void
 {
     http_response_code($ok ? 200 : 422);
     echo json_encode(['ok' => $ok, 'message' => $message] + $extra, JSON_UNESCAPED_UNICODE);
