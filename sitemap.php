@@ -100,7 +100,7 @@ $typeMap = [
     'important-links' => 'important_link',
 ];
 
-$sitemapTypes = ['static', 'jobs', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
+$sitemapTypes = ['static', 'jobs', 'mock-tests', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
 
 if ($type === 'index') {
     $staticFiles = [
@@ -108,7 +108,7 @@ if ($type === 'index') {
         '/answer-keys.php', '/syllabus.php', '/admissions.php', '/scholarships.php',
         '/schemes.php', '/important-links.php', '/contact-us.php', '/about-us.php',
         '/privacy-policy.php', '/disclaimer.php', '/terms-and-conditions.php',
-        '/editorial-policy.php', '/why-trust-us.php', '/dmca-policy.php',
+        '/editorial-policy.php', '/why-trust-us.php', '/dmca-policy.php', '/image-resizer.php',
     ];
     $latestStaticTimestamp = 0;
     foreach ($staticFiles as $relativeFile) {
@@ -125,6 +125,16 @@ if ($type === 'index') {
             array_values(array_filter([
                 smColumnExists($conn, 'jobs', 'publication_status') ? "publication_status = 'published'" : null,
                 smColumnExists($conn, 'jobs', 'deleted_at') ? 'deleted_at IS NULL' : null,
+            ]))
+        ),
+        'mock-tests' => smLatestDatabaseDate(
+            $conn,
+            'mock_tests',
+            ['updated_at', 'published_at', 'created_at'],
+            array_values(array_filter([
+                smColumnExists($conn, 'mock_tests', 'publication_status') ? "publication_status = 'published'" : null,
+                smColumnExists($conn, 'mock_tests', 'start_at') ? '(start_at IS NULL OR start_at <= NOW())' : null,
+                smColumnExists($conn, 'mock_tests', 'expire_at') ? '(expire_at IS NULL OR expire_at >= NOW())' : null,
             ]))
         ),
     ];
@@ -179,6 +189,10 @@ if ($type === 'static') {
         if ($path !== '/' && !is_file($file)) continue;
         $addUrl($baseUrl . $path, is_file($file) ? date('c', filemtime($file)) : '');
     }
+    $imageResizerFile = __DIR__ . '/image-resizer.php';
+    if (is_file($imageResizerFile)) {
+        $addUrl($baseUrl . '/tools/image-resizer', date('c', filemtime($imageResizerFile)));
+    }
     smPrintUrlset($urls);
     exit;
 }
@@ -199,6 +213,34 @@ if ($type === 'jobs' && smTableExists($conn, 'jobs')) {
         while ($job = $result->fetch_assoc()) {
             $dateValue = $job['updated_at'] ?? $job['published_at'] ?? $job['created_at'] ?? $job['post_update'] ?? '';
             $addUrl(jobPublicUrl($job, 'jobs'), smDate($dateValue));
+        }
+    }
+    smPrintUrlset($urls);
+    exit;
+}
+
+if ($type === 'mock-tests') {
+    $listingFile = __DIR__ . '/mock-tests.php';
+    $addUrl($baseUrl . '/mock-tests', is_file($listingFile) ? date('c', filemtime($listingFile)) : '');
+
+    if (smTableExists($conn, 'mock_tests')) {
+        $select = ['id', 'slug'];
+        foreach (['updated_at', 'published_at', 'created_at'] as $column) {
+            if (smColumnExists($conn, 'mock_tests', $column)) $select[] = $column;
+        }
+        $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+        if (smColumnExists($conn, 'mock_tests', 'publication_status')) $conditions[] = "publication_status = 'published'";
+        elseif (smColumnExists($conn, 'mock_tests', 'status')) $conditions[] = "status = 'published'";
+        if (smColumnExists($conn, 'mock_tests', 'start_at')) $conditions[] = '(start_at IS NULL OR start_at <= NOW())';
+        if (smColumnExists($conn, 'mock_tests', 'expire_at')) $conditions[] = '(expire_at IS NULL OR expire_at >= NOW())';
+
+        $sql = 'SELECT ' . implode(', ', array_unique($select)) . ' FROM mock_tests WHERE ' . implode(' AND ', $conditions) . ' ORDER BY id DESC';
+        $result = $conn->query($sql);
+        if ($result instanceof mysqli_result) {
+            while ($test = $result->fetch_assoc()) {
+                $dateValue = $test['updated_at'] ?? $test['published_at'] ?? $test['created_at'] ?? '';
+                $addUrl($baseUrl . '/mock-test/' . rawurlencode((string) $test['slug']), smDate($dateValue));
+            }
         }
     }
     smPrintUrlset($urls);
