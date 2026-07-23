@@ -1,10 +1,34 @@
 <?php
 declare(strict_types=1);
 
+// NN News publication dates are entered and displayed in Indian Standard Time.
+// Keep MySQL NOW() aligned with those values without changing the rest of the portal.
+date_default_timezone_set('Asia/Kolkata');
+if (isset($conn) && $conn instanceof mysqli) {
+    $conn->query("SET time_zone = '+05:30'");
+}
+
 if (!function_exists('nnNewsEscape')) {
     function nnNewsEscape(?string $value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('nnNewsRequestSlug')) {
+    function nnNewsRequestSlug(): string
+    {
+        $slug = trim(rawurldecode((string) ($_GET['slug'] ?? '')));
+        if ($slug !== '') {
+            return trim($slug, '/');
+        }
+
+        $requestPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (preg_match('#/nn-news/([^/]+)/?$#i', $requestPath, $match)) {
+            return trim(rawurldecode((string) $match[1]), '/');
+        }
+
+        return '';
     }
 }
 
