@@ -133,6 +133,20 @@ include __DIR__ . '/includes/header.php';
 
                 <div class="nn-news-article-content"><?= (string) $post['content'] ?></div>
 
+                <?php
+                $galleryImages = json_decode((string) ($post['gallery_images'] ?? '[]'), true);
+                if (!is_array($galleryImages)) $galleryImages = [];
+                ?>
+                <?php if ($galleryImages): ?>
+                    <div class="nn-news-gallery">
+                        <?php foreach ($galleryImages as $galleryImage): ?>
+                            <a href="<?= nnNewsEscape(nnNewsImageUrl((string) $galleryImage)) ?>" target="_blank" rel="noopener">
+                                <img src="<?= nnNewsEscape(nnNewsImageUrl((string) $galleryImage)) ?>" alt="<?= nnNewsEscape($post['title']) ?>">
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
                 <div class="nn-news-actions">
                     <button class="nn-news-like-button<?= $liked ? ' liked' : '' ?>" data-post-id="<?= $postId ?>" data-csrf="<?= nnNewsEscape(nnNewsCsrfToken()) ?>">
                         <i class="bi bi-hand-thumbs-up-fill"></i>
