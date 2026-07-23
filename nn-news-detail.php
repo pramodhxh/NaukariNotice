@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/nn-news-functions.php';
 
-$slug = trim((string) ($_GET['slug'] ?? ''));
+$slug = nnNewsRequestSlug();
 if ($slug === '' || !nnNewsReady($conn)) {
     http_response_code(404);
     $pageTitle = 'News not found';
