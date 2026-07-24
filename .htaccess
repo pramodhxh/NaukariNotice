@@ -4,6 +4,9 @@ Options -Indexes -MultiViews
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Permanently retire the old staging area, even if a leftover folder exists.
+    RewriteRule ^staging(?:/.*)?$ - [R=410,L,NC]
+
     # Sitemap index and split sitemaps.
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^(static|jobs|mock-tests|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
