@@ -7,13 +7,44 @@ $homeNews = $conn->query("
     FROM nn_news_posts p
     LEFT JOIN nn_news_categories c ON c.id=p.category_id
     WHERE p.publication_status='published' AND p.published_at<=NOW()
-    ORDER BY p.is_featured DESC,p.published_at DESC LIMIT 4
+    ORDER BY p.published_at DESC, p.id DESC LIMIT 8
 ");
 if (!$homeNews || !$homeNews->num_rows) return;
 ?>
+<style>
+/* Homepage NN News: one-row, touch-friendly horizontal carousel */
+.nn-news-home-grid{
+    display:flex!important;
+    grid-template-columns:none!important;
+    gap:12px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:2px 2px 12px;
+    scroll-snap-type:x proximity;
+    overscroll-behavior-inline:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+}
+.nn-news-home-grid article{
+    flex:0 0 clamp(300px,42vw,520px);
+    min-width:300px;
+    scroll-snap-align:start;
+}
+@media(max-width:575px){
+    .nn-news-home-grid{
+        margin-right:-12px;
+        padding-right:12px;
+    }
+    .nn-news-home-grid article{
+        flex-basis:86vw;
+        min-width:280px;
+        grid-template-columns:115px 1fr!important;
+    }
+}
+</style>
 <section class="container nn-news-home">
     <div class="nn-news-home-head"><div><span>NN</span><h2>Latest News</h2></div><a href="<?= nnNewsEscape(nnNewsBaseUrl().'/nn-news') ?>">View all news <i class="bi bi-arrow-right"></i></a></div>
-    <div class="nn-news-home-grid">
+    <div class="nn-news-home-grid" aria-label="Latest NN News">
         <?php while($post=$homeNews->fetch_assoc()): ?>
         <article>
             <a class="nn-news-home-media" href="<?= nnNewsEscape(nnNewsPostUrl($post)) ?>">
