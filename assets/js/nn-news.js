@@ -82,4 +82,22 @@
       }
     });
   });
+
+  // Replace the character-limited premium quote with complete article sentences.
+  const summaryQuote = document.querySelector('.nn-news-summary-quote');
+  const articleParagraphs = document.querySelectorAll('.nn-news-article-content p');
+  if (summaryQuote && articleParagraphs.length) {
+    const sourceParagraph = Array.from(articleParagraphs)
+      .map(paragraph => paragraph.textContent.replace(/\s+/g, ' ').trim())
+      .find(text => text.length >= 80);
+
+    if (sourceParagraph) {
+      const completeSentences = sourceParagraph.match(/[^.!?।]+[.!?।]+/g);
+      const replacement = completeSentences && completeSentences.length
+        ? completeSentences.slice(0, 2).join(' ').trim()
+        : sourceParagraph;
+
+      summaryQuote.textContent = `“${replacement}”`;
+    }
+  }
 })();
