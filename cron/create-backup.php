@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once dirname(__DIR__) . '/includes/db.php';
 require_once dirname(__DIR__) . '/includes/backup-manager.php';
+require_once dirname(__DIR__) . '/includes/backup-policy.php';
 
 $type = strtolower((string) ($argv[1] ?? 'database'));
 if (!in_array($type, ['full', 'database', 'files'], true)) {
@@ -21,8 +22,14 @@ if (!in_array($type, ['full', 'database', 'files'], true)) {
 }
 
 try {
+    $settings = nnBackupPolicyLoad();
     $result = nnBackupCreate($conn, $type, 'scheduled');
+    if (!empty($settings['verify_after_creation'])) nnBackupVerifyFile($result['file']);
+    $cleanup = nnBackupRunCleanup($settings);
     fwrite(STDOUT, "Backup created: {$result['file']}\n");
+    if (!empty($cleanup['deleted'])) {
+        fwrite(STDOUT, 'Cleanup removed ' . count($cleanup['deleted']) . ' backup(s) and freed ' . nnBackupHumanSize((int) $cleanup['freed_bytes']) . ".\n");
+    }
     exit(0);
 } catch (Throwable $e) {
     fwrite(STDERR, "Backup failed: {$e->getMessage()}\n");
