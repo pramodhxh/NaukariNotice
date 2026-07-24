@@ -14,14 +14,47 @@ function rssEscape(string $value): string
     return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 }
 
+function rssTableExists(mysqli $conn, string $table): bool
+{
+    $safe = $conn->real_escape_string($table);
+    $result = $conn->query("SHOW TABLES LIKE '{$safe}'");
+    return $result instanceof mysqli_result && $result->num_rows > 0;
+}
+
+function rssColumnExists(mysqli $conn, string $table, string $column): bool
+{
+    $table = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
+    $safe = $conn->real_escape_string($column);
+    $result = $conn->query("SHOW COLUMNS FROM `{$table}` LIKE '{$safe}'");
+    return $result instanceof mysqli_result && $result->num_rows > 0;
+}
+
 $baseUrl = rtrim(defined('SITE_URL') ? SITE_URL : 'https://www.naukarinotice.in', '/');
 $items = [];
 
-$jobs = $conn->query("SELECT id, title, slug, short_info, updated_at, published_at, created_at FROM jobs WHERE slug IS NOT NULL AND TRIM(slug) <> '' AND publication_status = 'published' AND deleted_at IS NULL ORDER BY COALESCE(updated_at, published_at, created_at) DESC LIMIT 30");
-if ($jobs instanceof mysqli_result) {
-    while ($row = $jobs->fetch_assoc()) {
-        $date = $row['updated_at'] ?: ($row['published_at'] ?: $row['created_at']);
-        $items[] = ['title' => $row['title'], 'link' => jobPublicUrl($row, 'jobs'), 'description' => $row['short_info'] ?? '', 'date' => $date, 'type' => 'Job'];
+if (rssTableExists($conn, 'jobs')) {
+    $select = ['id', 'title', 'slug'];
+    foreach (['short_info', 'description', 'updated_at', 'published_at', 'created_at', 'post_update', 'post_date'] as $column) {
+        if (rssColumnExists($conn, 'jobs', $column)) $select[] = $column;
+    }
+    $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+    if (rssColumnExists($conn, 'jobs', 'publication_status')) $conditions[] = "publication_status = 'published'";
+    elseif (rssColumnExists($conn, 'jobs', 'status')) $conditions[] = "status = 'published'";
+    if (rssColumnExists($conn, 'jobs', 'deleted_at')) $conditions[] = 'deleted_at IS NULL';
+
+    $dateColumns = array_values(array_filter(['updated_at', 'published_at', 'created_at', 'post_update', 'post_date'], static fn(string $column): bool => in_array($column, $select, true)));
+    $orderBy = $dateColumns ? 'COALESCE(' . implode(', ', $dateColumns) . ') DESC' : 'id DESC';
+    $sql = 'SELECT ' . implode(', ', array_unique($select)) . ' FROM jobs WHERE ' . implode(' AND ', $conditions) . ' ORDER BY ' . $orderBy . ' LIMIT 30';
+    $jobs = $conn->query($sql);
+    if ($jobs instanceof mysqli_result) {
+        while ($row = $jobs->fetch_assoc()) {
+            $date = '';
+            foreach ($dateColumns as $column) {
+                if (!empty($row[$column])) { $date = (string) $row[$column]; break; }
+            }
+            $description = (string) ($row['short_info'] ?? $row['description'] ?? '');
+            $items[] = ['title' => $row['title'], 'link' => jobPublicUrl($row, 'jobs'), 'description' => $description, 'date' => $date, 'type' => 'Job'];
+        }
     }
 }
 
@@ -47,10 +80,10 @@ echo '<lastBuildDate>' . gmdate(DATE_RSS) . '</lastBuildDate>' . "\n";
 foreach ($items as $item) {
     $timestamp = strtotime((string) $item['date']);
     echo '<item>' . "\n";
-    echo '<title>' . rssEscape($item['title']) . '</title>' . "\n";
-    echo '<link>' . rssEscape($item['link']) . '</link>' . "\n";
-    echo '<guid isPermaLink="true">' . rssEscape($item['link']) . '</guid>' . "\n";
-    echo '<category>' . rssEscape($item['type']) . '</category>' . "\n";
+    echo '<title>' . rssEscape((string) $item['title']) . '</title>' . "\n";
+    echo '<link>' . rssEscape((string) $item['link']) . '</link>' . "\n";
+    echo '<guid isPermaLink="true">' . rssEscape((string) $item['link']) . '</guid>' . "\n";
+    echo '<category>' . rssEscape((string) $item['type']) . '</category>' . "\n";
     if ($timestamp !== false) echo '<pubDate>' . gmdate(DATE_RSS, $timestamp) . '</pubDate>' . "\n";
     echo '<description>' . rssEscape(strip_tags((string) $item['description'])) . '</description>' . "\n";
     echo '</item>' . "\n";
