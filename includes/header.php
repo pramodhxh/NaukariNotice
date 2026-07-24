@@ -82,11 +82,13 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     </script>
     <?php } ?>
 
-
     <link rel="icon"
           type="image/png"
           sizes="32x32"
           href="<?php echo htmlspecialchars(assetUrl('images/favicon.png'), ENT_QUOTES, 'UTF-8'); ?>">
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="//pagead2.googlesyndication.com">
 
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -96,14 +98,16 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet">
 
-    <!-- Google Font -->
+    <!-- Google Font: load without blocking first paint -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect"
           href="https://fonts.gstatic.com"
           crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet">
+          rel="stylesheet"
+          media="print"
+          onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
     <!-- Main Website CSS -->
     <link rel="stylesheet"
@@ -119,7 +123,8 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
 
     <!-- Mobile-only NaukriNotice v3 layer -->
     <link rel="stylesheet"
-          href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
+          href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>"
+          media="(max-width: 991.98px)">
 
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/compact-hero-trust.css'), ENT_QUOTES, 'UTF-8'); ?>">
