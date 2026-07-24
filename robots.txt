@@ -9,6 +9,7 @@ Disallow: /includes/
 Disallow: /uploads/temp/
 Disallow: /vendor/
 
-# Main sitemap index and the time-sensitive Google News sitemap
+# Main sitemap index and specialized discovery sitemaps
 Sitemap: https://www.naukarinotice.in/sitemap.xml
 Sitemap: https://www.naukarinotice.in/google-news-sitemap.xml
+Sitemap: https://www.naukarinotice.in/image-sitemap.xml
