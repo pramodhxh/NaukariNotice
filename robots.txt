@@ -9,5 +9,6 @@ Disallow: /includes/
 Disallow: /uploads/temp/
 Disallow: /vendor/
 
-# Submit the sitemap index; it references all content-specific sitemaps.
+# Main sitemap index and the time-sensitive Google News sitemap
 Sitemap: https://www.naukarinotice.in/sitemap.xml
+Sitemap: https://www.naukarinotice.in/google-news-sitemap.xml
