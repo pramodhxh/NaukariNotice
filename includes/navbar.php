@@ -48,6 +48,11 @@ $navigationItems = [
     <img
         src="assets/images/top-banner.png"
         alt="NaukariNotice - Government Jobs, Results and Admit Cards"
+        width="1200"
+        height="50"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
     >
 </div>
 
@@ -56,7 +61,7 @@ $navigationItems = [
         <div class="nav-inner">
 
             <a href="index.php" class="brand" aria-label="NaukariNotice home">
-                <img src="assets/images/logo.png" class="navbar-logo" alt="NaukariNotice Logo">
+                <img src="assets/images/logo.png" class="navbar-logo" alt="NaukariNotice Logo" width="180" height="117" loading="eager" decoding="async">
                 <span class="brand-text">
                     <strong><span class="brand-white">Naukari</span><span class="brand-red">Notice</span></strong>
                     <small>Government Job Portal</small>
