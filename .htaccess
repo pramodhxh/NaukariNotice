@@ -8,6 +8,9 @@ Options -Indexes -MultiViews
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^(static|jobs|mock-tests|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
     RewriteRule ^google-news-sitemap\.xml$ google-news-sitemap.php [L,NC]
+    RewriteRule ^image-sitemap\.xml$ image-sitemap.php [L,NC]
+    RewriteRule ^rss\.xml$ rss.php [L,NC]
+    RewriteRule ^site-map/?$ site-map.php [L,QSA,NC]
 
     # Public browser tools.
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
