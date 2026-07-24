@@ -2,16 +2,9 @@
 /**
  * NaukariNotice Central SEO Engine
  *
- * Usage:
- * 1. Include this file before the public header:
- *      require_once __DIR__ . '/seo.php';
- *
- * 2. Optionally set values before including the header:
- *      $seoTitle = 'Page title';
- *      $seoDescription = 'Page description';
- *      $seoCanonical = SITE_URL . '/page.php';
- *      $seoImage = SITE_URL . '/assets/images/logo.png';
- *      $seoRobots = 'index,follow';
+ * Set any of these variables before including the public header:
+ * $seoTitle, $seoDescription, $seoCanonical, $seoImage, $seoRobots,
+ * $seoType, $seoBreadcrumbs and $seoAdditionalSchemas.
  */
 
 if (!function_exists('seoEscape')) {
@@ -35,25 +28,16 @@ if (!function_exists('seoLimitText')) {
     function seoLimitText($value, int $limit = 160): string
     {
         $value = seoNormalizeText($value);
+        if ($value === '') return '';
 
-        if ($value === '') {
-            return '';
-        }
-
-        if (function_exists('mb_strlen') && mb_strlen($value, 'UTF-8') <= $limit) {
-            return $value;
-        }
-
-        if (!function_exists('mb_strlen') && strlen($value) <= $limit) {
-            return $value;
-        }
+        if (function_exists('mb_strlen') && mb_strlen($value, 'UTF-8') <= $limit) return $value;
+        if (!function_exists('mb_strlen') && strlen($value) <= $limit) return $value;
 
         $short = function_exists('mb_substr')
             ? mb_substr($value, 0, $limit - 1, 'UTF-8')
             : substr($value, 0, $limit - 1);
 
         $short = preg_replace('/\s+\S*$/u', '', $short);
-
         return rtrim($short, " \t\n\r\0\x0B,.-") . '…';
     }
 }
@@ -62,80 +46,55 @@ if (!function_exists('seoAbsoluteUrl')) {
     function seoAbsoluteUrl($url): string
     {
         $url = trim((string) $url);
+        if ($url === '') return '';
+        if (preg_match('~^https?://~i', $url)) return $url;
 
-        if ($url === '') {
-            return '';
-        }
-
-        if (preg_match('~^https?://~i', $url)) {
-            return $url;
-        }
-
-        $baseUrl = defined('SITE_URL')
-            ? rtrim((string) SITE_URL, '/')
-            : '';
-
-        if ($baseUrl === '') {
-            return $url;
-        }
-
-        return $baseUrl . '/' . ltrim($url, '/');
+        $baseUrl = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : '';
+        return $baseUrl === '' ? $url : $baseUrl . '/' . ltrim($url, '/');
     }
 }
 
 if (!function_exists('seoCurrentUrl')) {
     function seoCurrentUrl(): string
     {
-        $baseUrl = defined('SITE_URL')
-            ? rtrim((string) SITE_URL, '/')
-            : '';
-
+        $baseUrl = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : '';
         $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
         $requestPath = strtok($requestUri, '?');
 
-        if ($baseUrl !== '') {
-            return $baseUrl . '/' . ltrim((string) $requestPath, '/');
-        }
+        if ($baseUrl !== '') return $baseUrl . '/' . ltrim((string) $requestPath, '/');
 
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            ? 'https'
-            : 'http';
-
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? '';
+        return $host !== '' ? $scheme . '://' . $host . $requestPath : $requestPath;
+    }
+}
 
-        return $host !== ''
-            ? $scheme . '://' . $host . $requestPath
-            : $requestPath;
+if (!function_exists('seoSchemaJson')) {
+    function seoSchemaJson(array $schema): string
+    {
+        return (string) json_encode(
+            $schema,
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+            | JSON_HEX_TAG
+            | JSON_HEX_AMP
+            | JSON_HEX_APOS
+            | JSON_HEX_QUOT
+        );
     }
 }
 
 $seoSiteName = $seoSiteName ?? 'Naukari Notice';
-
-$seoDefaultTitle = $seoDefaultTitle
-    ?? 'Naukari Notice – Latest Government Jobs, Results and Admit Cards';
-
+$seoDefaultTitle = $seoDefaultTitle ?? 'Naukari Notice – Latest Government Jobs, Results and Admit Cards';
 $seoDefaultDescription = $seoDefaultDescription
     ?? 'Get the latest government job notifications, online forms, results, admit cards, answer keys, syllabus, admissions, scholarships and schemes.';
-
 $seoDefaultImage = $seoDefaultImage
-    ?? (defined('SITE_URL')
-        ? rtrim((string) SITE_URL, '/') . '/assets/images/logo.png'
-        : '/assets/images/logo.png');
+    ?? (defined('SITE_URL') ? rtrim((string) SITE_URL, '/') . '/assets/images/logo.png' : '/assets/images/logo.png');
 
 $seoTitle = seoNormalizeText($seoTitle ?? $seoDefaultTitle);
-$seoDescription = seoLimitText(
-    $seoDescription ?? $seoDefaultDescription,
-    160
-);
-
-$seoCanonical = seoAbsoluteUrl(
-    $seoCanonical ?? seoCurrentUrl()
-);
-
-$seoImage = seoAbsoluteUrl(
-    $seoImage ?? $seoDefaultImage
-);
-
+$seoDescription = seoLimitText($seoDescription ?? $seoDefaultDescription, 160);
+$seoCanonical = seoAbsoluteUrl($seoCanonical ?? seoCurrentUrl());
+$seoImage = seoAbsoluteUrl($seoImage ?? $seoDefaultImage);
 $seoRobots = trim((string) ($seoRobots ?? 'index,follow'));
 
 $seoHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
@@ -147,34 +106,20 @@ $seoIsNonProduction =
     str_contains($seoHost, '.test') ||
     str_contains($seoHost, '.local');
 
-if ($seoIsNonProduction) {
-    $seoRobots = 'noindex,nofollow,noarchive';
-}
+if ($seoIsNonProduction) $seoRobots = 'noindex,nofollow,noarchive';
+
 $seoType = trim((string) ($seoType ?? 'website'));
 $seoLocale = trim((string) ($seoLocale ?? 'en_IN'));
 
-if ($seoTitle === '') {
-    $seoTitle = $seoDefaultTitle;
-}
-
-if ($seoDescription === '') {
-    $seoDescription = seoLimitText($seoDefaultDescription, 160);
-}
-
-if ($seoCanonical === '') {
-    $seoCanonical = seoCurrentUrl();
-}
-
-if ($seoImage === '') {
-    $seoImage = seoAbsoluteUrl($seoDefaultImage);
-}
+if ($seoTitle === '') $seoTitle = $seoDefaultTitle;
+if ($seoDescription === '') $seoDescription = seoLimitText($seoDefaultDescription, 160);
+if ($seoCanonical === '') $seoCanonical = seoCurrentUrl();
+if ($seoImage === '') $seoImage = seoAbsoluteUrl($seoDefaultImage);
 ?>
 <title><?php echo seoEscape($seoTitle); ?></title>
-
 <meta name="description" content="<?php echo seoEscape($seoDescription); ?>">
 <meta name="robots" content="<?php echo seoEscape($seoRobots); ?>">
 <meta name="googlebot" content="<?php echo seoEscape($seoRobots); ?>">
-
 <link rel="canonical" href="<?php echo seoEscape($seoCanonical); ?>">
 
 <meta property="og:locale" content="<?php echo seoEscape($seoLocale); ?>">
@@ -192,30 +137,56 @@ if ($seoImage === '') {
 <meta name="twitter:image" content="<?php echo seoEscape($seoImage); ?>">
 
 <?php
-/* NaukriNotice SEO structured data v3.1 */
+$siteRoot = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : '';
 $seoSchemaGraph = [];
 
-$seoSchemaGraph[] = [
+$verifiedSocialProfiles = [
+    'https://www.facebook.com/profile.php?id=61591909117618',
+    'https://www.youtube.com/@naukarinotice',
+    'https://t.me/naukarinotice',
+    'https://x.com/naukarinotice'
+];
+$verifiedSocialProfiles = array_values(array_filter(
+    $verifiedSocialProfiles,
+    static fn($url) => filter_var($url, FILTER_VALIDATE_URL)
+));
+
+$organizationSchema = [
     '@type' => 'Organization',
-    '@id' => rtrim((string) SITE_URL, '/') . '/#organization',
+    '@id' => $siteRoot . '/#organization',
     'name' => $seoSiteName,
-    'url' => rtrim((string) SITE_URL, '/') . '/',
+    'alternateName' => 'NaukariNotice.in',
+    'url' => $siteRoot . '/',
     'logo' => [
         '@type' => 'ImageObject',
-        'url' => seoAbsoluteUrl($seoDefaultImage)
+        '@id' => $siteRoot . '/#logo',
+        'url' => seoAbsoluteUrl($seoDefaultImage),
+        'contentUrl' => seoAbsoluteUrl($seoDefaultImage)
     ]
 ];
+if ($verifiedSocialProfiles !== []) $organizationSchema['sameAs'] = $verifiedSocialProfiles;
+$seoSchemaGraph[] = $organizationSchema;
 
-$seoSchemaGraph[] = [
+$websiteSchema = [
     '@type' => 'WebSite',
-    '@id' => rtrim((string) SITE_URL, '/') . '/#website',
-    'url' => rtrim((string) SITE_URL, '/') . '/',
+    '@id' => $siteRoot . '/#website',
+    'url' => $siteRoot . '/',
     'name' => $seoSiteName,
-    'publisher' => [
-        '@id' => rtrim((string) SITE_URL, '/') . '/#organization'
-    ],
-    'inLanguage' => 'en-IN'
+    'alternateName' => 'NaukariNotice.in',
+    'publisher' => ['@id' => $siteRoot . '/#organization'],
+    'inLanguage' => ['en-IN', 'hi-IN']
 ];
+
+/* SearchAction is added only when the site search endpoint is available. */
+$websiteSchema['potentialAction'] = [
+    '@type' => 'SearchAction',
+    'target' => [
+        '@type' => 'EntryPoint',
+        'urlTemplate' => $siteRoot . '/search.php?q={search_term_string}'
+    ],
+    'query-input' => 'required name=search_term_string'
+];
+$seoSchemaGraph[] = $websiteSchema;
 
 if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs) > 1) {
     $breadcrumbItems = [];
@@ -224,10 +195,7 @@ if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs
     foreach ($seoBreadcrumbs as $breadcrumb) {
         $name = trim((string) ($breadcrumb['name'] ?? ''));
         $url = seoAbsoluteUrl((string) ($breadcrumb['url'] ?? ''));
-
-        if ($name === '' || $url === '') {
-            continue;
-        }
+        if ($name === '' || $url === '') continue;
 
         $breadcrumbItems[] = [
             '@type' => 'ListItem',
@@ -246,21 +214,21 @@ if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs
     }
 }
 
+/* Pages can supply JobPosting, NewsArticle, FAQPage or other valid schemas. */
+if (isset($seoAdditionalSchemas) && is_array($seoAdditionalSchemas)) {
+    foreach ($seoAdditionalSchemas as $additionalSchema) {
+        if (!is_array($additionalSchema) || $additionalSchema === []) continue;
+        unset($additionalSchema['@context']);
+        $seoSchemaGraph[] = $additionalSchema;
+    }
+}
+
 if ($seoSchemaGraph !== []) {
     echo '<script type="application/ld+json">'
-        . json_encode(
-            [
-                '@context' => 'https://schema.org',
-                '@graph' => $seoSchemaGraph
-            ],
-            JSON_UNESCAPED_UNICODE
-            | JSON_UNESCAPED_SLASHES
-            | JSON_HEX_TAG
-            | JSON_HEX_AMP
-            | JSON_HEX_APOS
-            | JSON_HEX_QUOT
-        )
+        . seoSchemaJson([
+            '@context' => 'https://schema.org',
+            '@graph' => $seoSchemaGraph
+        ])
         . '</script>';
 }
 ?>
-
