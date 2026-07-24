@@ -218,9 +218,35 @@
         });
     }
 
+    function setupFooterSocialLinks() {
+        const socialLinks = {
+            twitter: 'https://x.com/naukarinotice',
+            telegram: 'https://t.me/naukarinotice'
+        };
+
+        Object.entries(socialLinks).forEach(([network, url]) => {
+            const disabledItem = document.querySelector('.nn-footer-v3__social--disabled.nn-footer-v3__social--' + network);
+            if (!disabledItem) return;
+
+            const link = document.createElement('a');
+            link.className = disabledItem.className.replace('nn-footer-v3__social--disabled', '').trim();
+            link.href = url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.setAttribute('aria-label', network === 'twitter' ? 'X' : 'Telegram');
+            link.innerHTML = disabledItem.innerHTML;
+
+            const label = link.querySelector('span');
+            if (label && network === 'twitter') label.textContent = 'X';
+
+            disabledItem.replaceWith(link);
+        });
+    }
+
     addHomepageSaveButtons();
     renderSaved();
     syncSaveButtons();
     setupSuggestions();
+    setupFooterSocialLinks();
     document.documentElement.classList.add('nn-ui-ready');
 })();
