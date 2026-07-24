@@ -35,6 +35,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
     <nav>
         <div class="side-section-label">Overview</div>
         <a class="side-link<?= adminSidebarActive('/admin/dashboard.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/dashboard.php"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+        <a class="side-link<?= adminSidebarActive('/admin/seo-dashboard.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/seo-dashboard.php"><i class="bi bi-search-heart"></i> SEO &amp; Sitemap Audit</a>
 
         <div class="side-section-label">Publishing</div>
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#jobsMenu" aria-expanded="<?= $jobsOpen ? 'true' : 'false' ?>"><i class="bi bi-briefcase"></i> Jobs <i class="bi bi-chevron-down ms-auto"></i></button>
