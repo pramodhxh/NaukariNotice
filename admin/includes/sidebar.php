@@ -20,7 +20,7 @@ $nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
 $homepageOpen = adminSidebarOpen(['/admin/homepage-order.php', '/admin/homepage-order-drag.php'], $currentPath);
-$managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php', '/admin/revisions/', '/admin/admin-users.php'], $currentPath);
+$managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php', '/admin/revisions/', '/admin/admin-users.php', '/admin/backup-restore.php'], $currentPath);
 ?>
 
 <aside class="admin-sidebar" id="adminSidebar">
@@ -93,6 +93,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link" href="<?= SITE_URL ?>/admin/revisions/job-revisions.php">Content Revisions</a>
             <?php if (($_SESSION['admin_role'] ?? '') === 'super_admin'): ?>
                 <a class="side-link<?= adminSidebarActive('/admin/admin-users.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/admin-users.php"><i class="bi bi-people me-1"></i> Admin Users</a>
+                <a class="side-link<?= adminSidebarActive('/admin/backup-restore.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/backup-restore.php"><i class="bi bi-database-lock me-1"></i> Backup &amp; Restore</a>
             <?php endif; ?>
         </div>
 
