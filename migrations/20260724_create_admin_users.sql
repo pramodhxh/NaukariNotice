@@ -48,3 +48,24 @@ ON DUPLICATE KEY UPDATE
     role = VALUES(role),
     status = VALUES(status),
     last_login_at = COALESCE(VALUES(last_login_at), last_login_at);
+
+-- Bootstrap safety: if no Super Admin exists after migration, promote the
+-- oldest active managed administrator. This keeps existing installations
+-- accessible without changing or deleting the legacy admins table.
+UPDATE admin_users
+SET role = 'super_admin'
+WHERE id = (
+    SELECT selected_id
+    FROM (
+        SELECT MIN(id) AS selected_id
+        FROM admin_users
+        WHERE status = 1
+          AND NOT EXISTS (
+              SELECT 1
+              FROM admin_users
+              WHERE role = 'super_admin'
+                AND status = 1
+          )
+    ) AS bootstrap_admin
+)
+AND status = 1;
