@@ -7,6 +7,7 @@ Options -Indexes -MultiViews
     # Sitemap index and split sitemaps.
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^(static|jobs|mock-tests|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
+    RewriteRule ^google-news-sitemap\.xml$ google-news-sitemap.php [L,NC]
 
     # Public browser tools.
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
