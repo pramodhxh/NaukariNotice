@@ -56,6 +56,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <div class="side-section-label px-3 pt-2">Public Mock Tests</div>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php"><i class="bi bi-plus-circle me-1"></i> Add Public Test</a>
             <a class="side-link<?= adminSidebarActive('/admin/public-mock-tests-v2.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/public-mock-tests-v2.php"><i class="bi bi-globe2 me-1"></i> Manage Public Tests</a>
+            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Public Test</a>
 
             <div class="side-section-label px-3 pt-3">Private Institute Tests</div>
@@ -63,7 +64,6 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link<?= adminSidebarActive('/admin/institute-analytics.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institute-analytics.php"><i class="bi bi-graph-up-arrow me-1"></i> Institute Analytics</a>
 
             <div class="side-section-label px-3 pt-3">Question Resources</div>
-            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/import-questions.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/import-questions.php"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import Questions</a>
         </div>
 
