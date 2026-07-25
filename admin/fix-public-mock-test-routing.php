@@ -34,9 +34,14 @@ $result = $examResult;
 PHP;
 
             if (strpos($code, $old) === false) {
-                // Support the same statements split across separate lines.
                 $pattern = '/\$examResult\s*=\s*\$result\s*;\s*include\s+[\'\"]includes\/header\.php[\'\"]\s*;\s*include\s+[\'\"]includes\/navbar\.php[\'\"]\s*;\s*\$result\s*=\s*\$examResult\s*;/s';
-                $replacement = "$examResult = $result;\n$activeMockTest = $test;\ninclude 'includes/header.php'; include 'includes/navbar.php';\n$test = $activeMockTest;\n$result = $examResult;";
+                $replacement = <<<'PHP'
+$examResult = $result;
+$activeMockTest = $test;
+include 'includes/header.php'; include 'includes/navbar.php';
+$test = $activeMockTest;
+$result = $examResult;
+PHP;
                 $patched = preg_replace($pattern, $replacement, $code, 1, $count);
                 if (!$patched || $count !== 1) {
                     throw new RuntimeException('The expected navbar include block was not found. No live code was changed.');
