@@ -1,8 +1,8 @@
 <?php
 require_once 'includes/config.php';
 require_once 'includes/db.php';
-$pageTitle = 'Free & Institution Mock Tests - Naukari Notice';
-$metaDescription = 'Practice free mock tests or enter your institute access code for private tests.';
+$pageTitle = 'Public & Private Mock Tests - Naukari Notice';
+$metaDescription = 'Browse public mock tests or private institute tests organised institute-wise with test-specific access codes.';
 $canonicalUrl = rtrim(SITE_URL, '/') . '/mock-tests';
 include 'includes/header.php';
 include 'includes/navbar.php';
@@ -40,27 +40,20 @@ function renderPublicMockTestCard(array $test): void
 }
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('css/mock-tests.css'), ENT_QUOTES, 'UTF-8') ?>">
+<style>
+.mock-menu-card{border:0;border-radius:22px;overflow:hidden;box-shadow:0 15px 40px rgba(15,23,42,.11);height:100%}.mock-menu-public{background:linear-gradient(135deg,#eef6ff,#ffffff)}.mock-menu-private{background:linear-gradient(135deg,#f8f1ff,#ffffff)}.mock-menu-icon{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:1.65rem}.mock-menu-public .mock-menu-icon{background:#dbeafe;color:#1d4ed8}.mock-menu-private .mock-menu-icon{background:#ede9fe;color:#6d28d9}
+</style>
 <main class="mt-page"><div class="container">
-<section class="mt-hero"><h1><i class="bi bi-ui-checks-grid me-2"></i>Online Mock Tests</h1><p>Public practice tests and private institute examinations now use separate workflows.</p></section>
+<section class="mt-hero"><h1><i class="bi bi-ui-checks-grid me-2"></i>Online Mock Tests</h1><p>Choose public practice tests or private tests organised by coaching institutes, colleges and organisations.</p></section>
 
-<section class="mb-5">
-    <div class="d-flex justify-content-between align-items-end gap-3 mb-3"><div><h2 class="h3 mb-1">Free Public Mock Tests</h2><p class="text-muted mb-0">Open practice tests available to every visitor.</p></div></div>
-    <?php if (!$publicTests): ?><div class="mt-empty"><i class="bi bi-journal-x fs-2 text-muted"></i><h3 class="h5 mt-2">No public mock tests available yet</h3></div><?php else: ?><div class="mt-grid"><?php foreach ($publicTests as $test) renderPublicMockTestCard($test); ?></div><?php endif; ?>
+<section class="row g-4 mb-5" aria-label="Mock test sections">
+    <div class="col-md-6"><article class="card mock-menu-card mock-menu-public"><div class="card-body p-4 p-lg-5"><div class="mock-menu-icon mb-3"><i class="bi bi-globe2"></i></div><span class="badge bg-primary mb-2">Open Access</span><h2 class="h3">Public Mock Tests</h2><p class="text-muted">Free practice tests available to every visitor. Browse all published public tests below.</p><a class="btn btn-primary btn-lg" href="#public-tests">View Public Tests <i class="bi bi-arrow-down ms-1"></i></a></div></article></div>
+    <div class="col-md-6"><article class="card mock-menu-card mock-menu-private"><div class="card-body p-4 p-lg-5"><div class="mock-menu-icon mb-3"><i class="bi bi-shield-lock"></i></div><span class="badge bg-dark mb-2">Institute Access</span><h2 class="h3">Private Mock Tests</h2><p class="text-muted">Browse institutes and their private tests. A separate access code is required for each test.</p><a class="btn btn-dark btn-lg" href="<?=htmlspecialchars(rtrim(SITE_URL,'/').'/private-mock-tests.php')?>">Browse Private Tests <i class="bi bi-arrow-right ms-1"></i></a></div></article></div>
 </section>
 
-<section class="card border-0 shadow-sm overflow-hidden" style="border-radius:20px!important">
-    <div class="row g-0 align-items-center">
-        <div class="col-md-8 p-4 p-md-5" style="background:linear-gradient(135deg,#f7f1ff,#eef8ff)">
-            <span class="badge bg-dark mb-3">Private Institute Access</span>
-            <h2 class="h3">Tests organised by your coaching institute, college or organisation</h2>
-            <p class="text-muted mb-3">Enter the access code shared by your institute. After verification, you can see every private test published for that institute.</p>
-            <div class="d-flex flex-wrap gap-3 small"><span><i class="bi bi-person-check text-success me-1"></i>Only name required</span><span><i class="bi bi-list-check text-primary me-1"></i>All institute tests together</span><span><i class="bi bi-file-earmark-bar-graph text-warning me-1"></i>Detailed result and marksheet</span></div>
-        </div>
-        <div class="col-md-4 p-4 p-md-5 text-center text-white" style="background:linear-gradient(135deg,#6f2dbd,#4361ee)">
-            <i class="bi bi-buildings fs-1"></i><h3 class="h5 mt-3">Institute Student Login</h3>
-            <a class="btn btn-light btn-lg mt-2" href="<?=htmlspecialchars(rtrim(SITE_URL,'/').'/private-mock-tests.php')?>">Enter Access Code <i class="bi bi-arrow-right ms-1"></i></a>
-        </div>
-    </div>
+<section class="mb-5" id="public-tests">
+    <div class="d-flex justify-content-between align-items-end gap-3 mb-3"><div><h2 class="h3 mb-1">Public Mock Tests</h2><p class="text-muted mb-0">Open practice tests with instant scoring and detailed answers.</p></div></div>
+    <?php if (!$publicTests): ?><div class="mt-empty"><i class="bi bi-journal-x fs-2 text-muted"></i><h3 class="h5 mt-2">No public mock tests available yet</h3></div><?php else: ?><div class="mt-grid"><?php foreach ($publicTests as $test) renderPublicMockTestCard($test); ?></div><?php endif; ?>
 </section>
 </div></main>
 <?php include 'includes/footer.php'; ?>
