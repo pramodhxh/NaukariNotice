@@ -84,52 +84,56 @@ body{background:linear-gradient(135deg,#f8f5ff 0%,#f4f9ff 46%,#fff8f3 100%)}
 .admin-content h3.h4{display:inline-flex;align-items:center;gap:10px;margin-bottom:6px!important;padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,#7b1239,#a61e4d);color:#fff;box-shadow:0 6px 16px rgba(123,18,57,.18)}
 .admin-content h3.h4::before{content:'✦';font-size:14px}
 .institute-accordion .accordion-item{border:0!important;border-left:7px solid #7b2cbf!important;border-radius:18px!important;box-shadow:0 10px 25px rgba(74,78,105,.12)!important;transition:transform .2s ease,box-shadow .2s ease}
-.institute-accordion .accordion-item:nth-child(4n+2){border-left-color:#0077b6!important}
-.institute-accordion .accordion-item:nth-child(4n+3){border-left-color:#2a9d8f!important}
-.institute-accordion .accordion-item:nth-child(4n){border-left-color:#e76f51!important}
+.institute-accordion .accordion-item:nth-child(4n+2){border-left-color:#0077b6!important}.institute-accordion .accordion-item:nth-child(4n+3){border-left-color:#2a9d8f!important}.institute-accordion .accordion-item:nth-child(4n){border-left-color:#e76f51!important}
 .institute-accordion .accordion-item:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(74,78,105,.17)!important}
-.institute-accordion .accordion-item>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#f8f4ff 100%)!important}
-.institute-accordion .accordion-item:nth-child(4n+2)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#eef8ff 100%)!important}
-.institute-accordion .accordion-item:nth-child(4n+3)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#edfff9 100%)!important}
-.institute-accordion .accordion-item:nth-child(4n)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#fff4ef 100%)!important}
-.institute-accordion .accordion-button .fs-5{color:#33265b;font-weight:800!important;letter-spacing:.1px}
-.institute-accordion .accordion-button .text-muted{display:inline-flex!important;align-items:center;gap:6px;margin-top:7px!important;padding:4px 9px;border-radius:999px;background:rgba(123,18,57,.08);color:#6d3650!important;font-weight:650}
-.institute-actions .btn{border-radius:10px;font-weight:700;box-shadow:0 4px 10px rgba(15,23,42,.08)}
-.institute-actions .btn-primary{background:linear-gradient(135deg,#6f2dbd,#4361ee);border:0}
-.institute-actions .btn-success{background:linear-gradient(135deg,#168a5b,#2a9d8f);border:0}
-.exam-panel{border:0!important;border-top:5px solid #4361ee!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(15,23,42,.1)!important}
-.exam-panel .card-header{background:linear-gradient(90deg,#f7f2ff,#eef4ff)!important}
-.exam-section-title strong{color:#3d246c;font-size:1.05rem}
-.accordion-body .border-bottom strong{color:#5f2478}
+.institute-accordion .accordion-item>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#f8f4ff 100%)!important}.institute-accordion .accordion-item:nth-child(4n+2)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#eef8ff 100%)!important}.institute-accordion .accordion-item:nth-child(4n+3)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#edfff9 100%)!important}.institute-accordion .accordion-item:nth-child(4n)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#fff4ef 100%)!important}
+.institute-accordion .accordion-button .fs-5{color:#33265b;font-weight:800!important;letter-spacing:.1px}.institute-accordion .accordion-button .text-muted{display:inline-flex!important;align-items:center;gap:6px;margin-top:7px!important;padding:4px 9px;border-radius:999px;background:rgba(123,18,57,.08);color:#6d3650!important;font-weight:650}
+.institute-actions .btn{border-radius:10px;font-weight:700;box-shadow:0 4px 10px rgba(15,23,42,.08)}.institute-actions .btn-primary{background:linear-gradient(135deg,#6f2dbd,#4361ee);border:0}.institute-actions .btn-success{background:linear-gradient(135deg,#168a5b,#2a9d8f);border:0}
+.exam-panel{border:0!important;border-top:5px solid #4361ee!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(15,23,42,.1)!important}.exam-panel .card-header{background:linear-gradient(90deg,#f7f2ff,#eef4ff)!important}.exam-section-title strong{color:#3d246c;font-size:1.05rem}.accordion-body .border-bottom strong{color:#5f2478}
+.exam-modal .modal-content{border:0;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(15,23,42,.25)}.exam-modal .modal-header{color:#fff;background:linear-gradient(135deg,#6f2dbd,#4361ee)}.exam-modal .modal-header .btn-close{filter:invert(1)}.exam-modal .exam-panel{margin:0!important;border:0!important;box-shadow:none!important}.exam-modal .exam-panel .card-header{display:none}
 @media(max-width:767.98px){.admin-content>.container-fluid>.exam-page-head{padding:17px}.admin-content h3.h4{font-size:1rem}.institute-accordion .accordion-item{border-left-width:5px!important}}
 </style>
 <script>
 (() => {
 'use strict';
-const studentForm = document.getElementById('student-form');
-const instituteForm = document.getElementById('institute-form');
-if (!studentForm) return;
+const params=new URLSearchParams(window.location.search);
+const pageUrl=window.location.pathname;
+const instituteForm=document.getElementById('institute-form');
+const studentForm=document.getElementById('student-form');
 
-const params = new URLSearchParams(window.location.search);
-const shouldShowStudentForm = params.has('institute_id') || params.has('edit_student');
-const originalWrapper = studentForm.closest('.mb-4') || studentForm.parentElement;
+const buildModal=(id,title,node)=>{
+ const modal=document.createElement('div');modal.className='modal fade exam-modal';modal.id=id;modal.tabIndex=-1;
+ modal.innerHTML=`<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">${title}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"></div></div></div>`;
+ modal.querySelector('.modal-body').appendChild(node);document.body.appendChild(modal);return modal;
+};
 
-if (!shouldShowStudentForm) {
-    originalWrapper?.remove();
-    return;
+const addInstituteLink=document.querySelector('a[href="#institute-form"]');
+if(addInstituteLink)addInstituteLink.href=pageUrl+'?add_institute=1';
+
+if(instituteForm){
+ const instituteColumn=instituteForm.closest('.col-xl-6');
+ const instituteRow=instituteForm.closest('.row.g-4');
+ const sibling=instituteColumn?.parentElement===instituteRow?[...instituteRow.children].find(el=>el!==instituteColumn):null;
+ const showInstitute=params.has('add_institute')||params.has('edit_institute');
+ if(showInstitute){
+   const modal=buildModal('instituteModal',params.has('edit_institute')?'Edit Institute':'Register New Institute',instituteForm);
+   instituteColumn?.remove();if(sibling)sibling.className='col-12';
+   new bootstrap.Modal(modal).show();
+   modal.addEventListener('hidden.bs.modal',()=>{window.location.href=pageUrl});
+ }else{
+   instituteColumn?.remove();if(sibling)sibling.className='col-12';
+ }
 }
 
-if (!instituteForm) return;
-const instituteRow = instituteForm.closest('.row.g-4');
-if (!instituteRow) return;
-
-const studentSection = document.createElement('div');
-studentSection.className = 'mt-4';
-studentSection.appendChild(studentForm);
-instituteRow.insertAdjacentElement('afterend', studentSection);
-
-if (originalWrapper && originalWrapper !== studentSection && !originalWrapper.contains(studentForm)) {
-    originalWrapper.remove();
+if(studentForm){
+ const wrapper=studentForm.closest('.mb-4')||studentForm.parentElement;
+ const showStudent=params.has('institute_id')||params.has('edit_student');
+ if(showStudent){
+   const modal=buildModal('studentModal',params.has('edit_student')?'Edit Student':'Add Student',studentForm);
+   if(wrapper&&!wrapper.contains(studentForm))wrapper.remove();
+   new bootstrap.Modal(modal).show();
+   modal.addEventListener('hidden.bs.modal',()=>{window.location.href=pageUrl});
+ }else wrapper?.remove();
 }
 })();
 </script>
