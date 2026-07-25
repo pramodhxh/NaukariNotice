@@ -16,11 +16,18 @@ if($instituteId>0){$s=$conn->prepare('SELECT id,name,code FROM mock_test_institu
 
 $tests=[];
 if($tableExists){
- $sql="SELECT t.*,c.name category_name,i.name institute_name,(SELECT COUNT(*) FROM mock_test_questions q WHERE q.test_id=t.id) question_count,(SELECT COUNT(*) FROM mock_test_attempts a WHERE a.test_id=t.id AND a.status='submitted') attempt_count FROM mock_tests t LEFT JOIN mock_test_categories c ON c.id=t.category_id LEFT JOIN mock_test_institutes i ON i.id=t.institute_id WHERE COALESCE(t.visibility,'public')=?";
+ $sql="SELECT t.*,c.name category_name,i.name institute_name,(SELECT COUNT(*) FROM mock_test_questions q WHERE q.test_id=t.id) question_count,(SELECT COUNT(*) FROM mock_test_attempts a WHERE a.test_id=t.id AND a.status='submitted') attempt_count FROM mock_tests t LEFT JOIN mock_test_categories c ON c.id=t.category_id LEFT JOIN mock_test_institutes i ON i.id=t.institute_id WHERE ";
+ if($visibility==='public'){
+  // Keep the admin list consistent with the public frontend. Older tests may
+  // have NULL or an empty visibility value, both of which mean public.
+  $sql.="(t.visibility='public' OR t.visibility IS NULL OR t.visibility='')";
+ }else{
+  $sql.="t.visibility='private'";
+ }
  if($instituteId>0)$sql.=' AND t.institute_id=?';
- $sql.=' ORDER BY t.updated_at DESC';
+ $sql.=' ORDER BY COALESCE(t.updated_at,t.created_at) DESC,t.id DESC';
  $stmt=$conn->prepare($sql);
- if($instituteId>0)$stmt->bind_param('si',$visibility,$instituteId);else$stmt->bind_param('s',$visibility);
+ if($instituteId>0)$stmt->bind_param('i',$instituteId);
  $stmt->execute();$tests=$stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 }
 ?>
