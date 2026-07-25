@@ -15,7 +15,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/institution-mock-tests.php'], $currentPath);
+$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/institution-mock-tests.php', '/admin/institute-test-builder.php'], $currentPath);
 $nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
@@ -53,7 +53,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mockTestsMenu" aria-expanded="<?= $mockTestsOpen ? 'true' : 'false' ?>"><i class="bi bi-ui-checks-grid"></i> Mock Tests <i class="bi bi-chevron-down ms-auto"></i></button>
         <div class="collapse side-sub<?= $mockTestsOpen ? ' show' : '' ?>" id="mockTestsMenu">
-            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php">Add Mock Test</a>
+            <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php">Add Public Mock Test</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/manage-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/manage-tests.php">Manage Mock Tests</a>
             <a class="side-link<?= adminSidebarActive('/admin/institution-mock-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institution-mock-tests.php"><i class="bi bi-buildings me-1"></i> Institution Tests</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
@@ -116,3 +116,6 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
     </header>
 
     <div class="admin-content">
+<?php if (str_contains($currentPath, '/admin/institution-mock-tests.php')): ?>
+<script defer src="<?= SITE_URL ?>/assets/js/institution-workflow.js"></script>
+<?php endif; ?>
