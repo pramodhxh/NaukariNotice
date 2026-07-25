@@ -12,6 +12,14 @@ document.addEventListener('DOMContentLoaded', function () {
         socials.appendChild(link);
     }
 
+    // Use the dedicated private-test login endpoint. It saves the student,
+    // closes the session cleanly and redirects without depending on rewrites.
+    var privateAccessForm = document.querySelector('form.access-form');
+    if (privateAccessForm && privateAccessForm.querySelector('input[name="private_test_login"]')) {
+        privateAccessForm.action = 'private-test-login.php';
+        privateAccessForm.method = 'post';
+    }
+
     // Keep the Mock Tests navigation button visually identical to other
     // mobile navigation boxes. This overrides older menu-specific sizing.
     if (!document.getElementById('nn-mock-nav-size-fix')) {
