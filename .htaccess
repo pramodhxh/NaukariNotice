@@ -4,10 +4,8 @@ Options -Indexes -MultiViews
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Permanently retire the old staging area, even if a leftover folder exists.
     RewriteRule ^staging(?:/.*)?$ - [R=410,L,NC]
 
-    # Sitemap index and split sitemaps.
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^(static|jobs|mock-tests|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
     RewriteRule ^google-news-sitemap\.xml$ google-news-sitemap.php [L,NC]
@@ -15,30 +13,26 @@ Options -Indexes -MultiViews
     RewriteRule ^rss\.xml$ rss.php [L,NC]
     RewriteRule ^site-map/?$ site-map.php [L,QSA,NC]
 
-    # Public browser tools.
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
 
-    # NN News.
     RewriteRule ^nn-news/?$ nn-news.php [L,QSA,NC]
     RewriteRule ^nn-news/([^/]+)/?$ nn-news-detail.php?slug=$1 [L,QSA,NC]
 
-    # Mock tests. Route through the temporary diagnostic wrapper so any fatal
-    # PHP error is shown instead of a blank page while this issue is resolved.
+    # Mock-test modules are deliberately isolated.
     RewriteRule ^mock-tests/?$ mock-tests.php [L,QSA,NC]
-    RewriteRule ^mock-test/([^/]+)/?$ mock-test-diagnostic.php?slug=$1 [L,QSA,NC]
+    RewriteRule ^public-test/([^/]+)/?$ public-mock-test.php?slug=$1 [L,QSA,NC]
+    RewriteRule ^private-test/([^/]+)/?$ private-mock-test.php?slug=$1 [L,QSA,NC]
+    # Preserve old shared URLs through a strict visibility dispatcher.
+    RewriteRule ^mock-test/([^/]+)/?$ mock-test.php?slug=$1 [L,QSA,NC]
 
-    # Consolidate obsolete/empty aliases onto the maintained public pages.
     RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
     RewriteRule ^contact\.php$ /contact-us.php [R=301,L,NC]
     RewriteRule ^answer-key\.php$ /answer-keys.php [R=301,L,NC]
 
-    # Preserve the former admission URL after replacing its generic slug.
     RewriteRule ^admission/content/?$ /admission/up-iti-admission-2026-government-private-college-seat-matrix [R=301,L,NC]
 
-    # Job details
     RewriteRule ^job/([^/]+)/?$ job-details.php?slug=$1 [L,QSA,NC]
 
-    # Manual content details
     RewriteRule ^result/([^/]+)/?$ content-details.php?slug=$1&type=result [L,QSA,NC]
     RewriteRule ^admit-card/([^/]+)/?$ content-details.php?slug=$1&type=admit_card [L,QSA,NC]
     RewriteRule ^answer-key/([^/]+)/?$ content-details.php?slug=$1&type=answer_key [L,QSA,NC]
@@ -66,7 +60,6 @@ Options -Indexes -MultiViews
     </FilesMatch>
 </IfModule>
 
-# Prefer Brotli where Hostinger exposes mod_brotli; fall back to gzip below.
 <IfModule mod_brotli.c>
     AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/javascript
     AddOutputFilterByType BROTLI_COMPRESS application/javascript application/json application/xml
