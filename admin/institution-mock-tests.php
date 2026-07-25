@@ -154,7 +154,13 @@ include 'includes/sidebar.php';
 .exam-panel .card-header{background:#fff;border-bottom:1px solid #edf0f4;padding:1rem 1.2rem}.exam-panel .card-body{padding:1.2rem}.exam-panel .form-label{font-weight:600;font-size:.9rem}
 .exam-section-title{display:flex;align-items:center;gap:.65rem}.exam-section-title i{color:#0d6efd}
 .institute-student-card{border:1px solid #e7ebf0;border-radius:14px;overflow:hidden;background:#fff}.institute-student-head{padding:1rem 1.1rem;background:#f8fafc;border-bottom:1px solid #e7ebf0}.student-contact{font-size:.82rem;color:#6c757d}
-@media(max-width:767.98px){.exam-panel .card-body{padding:1rem}.exam-page-head{align-items:flex-start!important;gap:1rem}.student-actions{white-space:nowrap}}
+.institute-accordion .accordion-item{border:1px solid #e7ebf0;border-radius:14px!important;overflow:hidden;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+.institute-accordion .accordion-button{background:#f8fafc;padding:1rem 1.1rem;box-shadow:none!important}
+.institute-accordion .accordion-button:not(.collapsed){background:#eef4ff;color:inherit}
+.institute-accordion .accordion-button::after{margin-left:1rem}
+.institute-accordion .accordion-body{padding:0}
+.institute-actions{position:relative;z-index:3}
+@media(max-width:767.98px){.exam-panel .card-body{padding:1rem}.exam-page-head{align-items:flex-start!important;gap:1rem}.student-actions{white-space:nowrap}.institute-actions{width:100%}.institute-actions .btn,.institute-actions form{flex:1}.institute-actions .btn{width:100%}}
 </style>
 <div class="container-fluid">
 <div class="d-flex justify-content-between align-items-center mb-4 exam-page-head"><div><h2 class="mb-1">Online Examination System</h2><p class="text-muted mb-0">Manage institutes, private tests and students institute-wise.</p></div><a href="<?=ieH(SITE_URL)?>/admin/dashboard.php" class="btn btn-outline-secondary"><i class="bi bi-grid-1x2 me-1"></i> Dashboard</a></div>
@@ -167,15 +173,146 @@ include 'includes/sidebar.php';
 <div class="col-6 col-xl-3"><div class="card exam-stat-card h-100"><div class="card-body d-flex align-items-center gap-3"><div class="exam-stat-icon"><i class="bi bi-clipboard-data"></i></div><div><div class="text-muted small">Attempts</div><div class="fs-4 fw-bold"><?=$attemptCount?></div></div></div></div></div>
 </div>
 
-<div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-3"><div><h3 class="h4 mb-1">Registered Institutes & Enrolled Students</h3><p class="text-muted mb-0">Institutes and their students are shown first for quick management.</p></div><a class="btn btn-primary" href="#institute-form"><i class="bi bi-building-add me-1"></i> Add Institute</a></div>
-<?php if(!$institutes):?><div class="alert alert-info">No institutes registered yet.</div><?php else:?><div class="d-grid gap-4">
-<?php foreach($institutes as $institute):$instituteStudents=$studentsByInstitute[(int)$institute['id']]??[];?>
-<section class="institute-student-card"><div class="institute-student-head d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h4 class="h5 mb-1"><i class="bi bi-building me-2 text-primary"></i><?=ieH($institute['name'])?></h4><div class="text-muted small">Code: <?=ieH($institute['code'])?> · <?=count($instituteStudents)?> student<?=count($instituteStudents)===1?'':'s'?></div></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-primary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php?institute_id=<?=(int)$institute['id']?>#student-form"><i class="bi bi-person-plus"></i> Add Student</a><a class="btn btn-sm btn-outline-primary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php?edit_institute=<?=(int)$institute['id']?>#institute-form"><i class="bi bi-pencil"></i> Edit Institute</a><form method="post" class="d-inline" onsubmit="return confirm('Delete this institute, its students and enrolments?');"><input type="hidden" name="action" value="delete_institute"><input type="hidden" name="institute_id" value="<?=(int)$institute['id']?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete Institute</button></form></div></div>
-<div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th>Student</th><th>Roll No.</th><th>Contact</th><th>Enrolled Tests</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
-<?php if(!$instituteStudents):?><tr><td colspan="6" class="text-center text-muted py-4">No students added under this institute.</td></tr><?php else:foreach($instituteStudents as $student):?>
-<tr><td><strong><?=ieH($student['full_name'])?></strong></td><td><?=ieH($student['roll_number'])?></td><td><div class="student-contact"><?=ieH($student['email']?:'—')?><br><?=ieH($student['mobile']?:'—')?></div></td><td><?php $names=$student['enrolled_tests']?explode('||',$student['enrolled_tests']):[];if(!$names):?><span class="text-muted">Not assigned</span><?php else:foreach($names as $n):?><span class="badge text-bg-light border me-1 mb-1"><?=ieH($n)?></span><?php endforeach;endif;?></td><td><span class="badge bg-<?=$student['status']?'success':'secondary'?>"><?=$student['status']?'Active':'Inactive'?></span></td><td class="text-end student-actions"><a class="btn btn-sm btn-outline-primary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php?edit_student=<?=(int)$student['id']?>#student-form"><i class="bi bi-pencil"></i> Edit</a> <form method="post" class="d-inline" onsubmit="return confirm('Delete this student and all test enrolments?');"><input type="hidden" name="action" value="delete_student"><input type="hidden" name="student_id" value="<?=(int)$student['id']?>"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button></form></td></tr>
-<?php endforeach;endif;?></tbody></table></div></section>
-<?php endforeach;?></div><?php endif;?></div>
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="h4 mb-1">Add or Update Student</h3>
+            <p class="text-muted mb-0">Add a student before opening the institute-wise list below.</p>
+        </div>
+    </div>
+    
+<div class="card exam-panel mt-4" id="student-form"><div class="card-header"><div class="exam-section-title"><i class="bi bi-person-plus"></i><div><strong><?=$editStudent?'Edit Student':'Add Student'?></strong><div class="text-muted small">Only student name and roll number are required.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="save_student"><input type="hidden" name="student_id" value="<?=(int)($editStudent['id']??0)?>"><div class="row g-3"><div class="col-md-4"><label class="form-label">Institute</label><select name="student_institute_id" class="form-select" required><option value="">Select institute</option><?php foreach($institutes as $institute):?><option value="<?=(int)$institute['id']?>" <?=$selectedInstituteId===(int)$institute['id']?'selected':''?>><?=ieH($institute['name'])?></option><?php endforeach;?></select></div><div class="col-md-4"><label class="form-label">Assign test (optional)</label><select name="student_test_id" class="form-select"><option value="">No test assignment</option><?php foreach($tests as $test):?><option value="<?=(int)$test['id']?>"><?=ieH($test['title'])?></option><?php endforeach;?></select></div><div class="col-md-4"><label class="form-label">Student name</label><input name="student_name" class="form-control" required value="<?=ieH($editStudent['full_name']??'')?>"></div><div class="col-md-4"><label class="form-label">Roll number</label><input name="roll_number" class="form-control" required value="<?=ieH($editStudent['roll_number']??'')?>"></div><div class="col-md-4"><label class="form-label">Email (optional)</label><input type="email" name="student_email" class="form-control" value="<?=ieH($editStudent['email']??'')?>"></div><div class="col-md-4"><label class="form-label">Mobile (optional)</label><input name="student_mobile" class="form-control" value="<?=ieH($editStudent['mobile']??'')?>"></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-success"><i class="bi bi-person-check"></i> <?=$editStudent?'Update Student':'Add Student'?></button><?php if($editStudent):?><a class="btn btn-outline-secondary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php#student-form">Cancel</a><?php endif;?></div></form></div></div>
+</div>
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="h4 mb-1">Registered Institutes & Enrolled Students</h3>
+            <p class="text-muted mb-0">Student lists stay collapsed until you choose to view them.</p>
+        </div>
+        <a class="btn btn-primary" href="#institute-form"><i class="bi bi-building-add me-1"></i> Add Institute</a>
+    </div>
+
+    <?php if(!$institutes): ?>
+        <div class="alert alert-info">No institutes registered yet.</div>
+    <?php else: ?>
+        <div class="accordion institute-accordion d-grid gap-3" id="institutesAccordion">
+            <?php foreach($institutes as $institute):
+                $instituteStudents = $studentsByInstitute[(int)$institute['id']] ?? [];
+                $collapseId = 'instituteStudents' . (int)$institute['id'];
+            ?>
+                <section class="accordion-item">
+                    <div class="d-flex flex-wrap align-items-center gap-2 p-3 bg-light border-bottom">
+                        <button
+                            class="accordion-button collapsed flex-grow-1 p-0 bg-transparent"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#<?= ieH($collapseId) ?>"
+                            aria-expanded="false"
+                            aria-controls="<?= ieH($collapseId) ?>"
+                        >
+                            <span>
+                                <span class="d-block fw-semibold fs-5">
+                                    <i class="bi bi-building me-2 text-primary"></i><?= ieH($institute['name']) ?>
+                                </span>
+                                <span class="d-block text-muted small mt-1">
+                                    Code: <?= ieH($institute['code']) ?> · <?= count($instituteStudents) ?> student<?= count($instituteStudents) === 1 ? '' : 's' ?>
+                                </span>
+                            </span>
+                        </button>
+
+                        <div class="d-flex flex-wrap gap-2 institute-actions">
+                            <a class="btn btn-sm btn-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?institute_id=<?= (int)$institute['id'] ?>#student-form">
+                                <i class="bi bi-person-plus"></i> Add Student
+                            </a>
+                            <a class="btn btn-sm btn-outline-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?edit_institute=<?= (int)$institute['id'] ?>#institute-form">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <form method="post" class="d-inline" onsubmit="return confirm('Delete this institute, its students and enrolments?');">
+                                <input type="hidden" name="action" value="delete_institute">
+                                <input type="hidden" name="institute_id" value="<?= (int)$institute['id'] ?>">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div
+                        id="<?= ieH($collapseId) ?>"
+                        class="accordion-collapse collapse"
+                        data-bs-parent="#institutesAccordion"
+                    >
+                        <div class="accordion-body">
+                            <div class="px-3 py-2 border-bottom bg-white d-flex justify-content-between align-items-center">
+                                <strong>Enrolled Students</strong>
+                                <span class="badge text-bg-primary"><?= count($instituteStudents) ?></span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>Roll No.</th>
+                                            <th>Contact</th>
+                                            <th>Enrolled Tests</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php if(!$instituteStudents): ?>
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                No students added under this institute.
+                                            </td>
+                                        </tr>
+                                    <?php else: foreach($instituteStudents as $student): ?>
+                                        <tr>
+                                            <td><strong><?= ieH($student['full_name']) ?></strong></td>
+                                            <td><?= ieH($student['roll_number']) ?></td>
+                                            <td>
+                                                <div class="student-contact">
+                                                    <?= ieH($student['email'] ?: '—') ?><br>
+                                                    <?= ieH($student['mobile'] ?: '—') ?>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <?php
+                                                $names = $student['enrolled_tests'] ? explode('||', $student['enrolled_tests']) : [];
+                                                if(!$names):
+                                                ?>
+                                                    <span class="text-muted">Not assigned</span>
+                                                <?php else: foreach($names as $n): ?>
+                                                    <span class="badge text-bg-light border me-1 mb-1"><?= ieH($n) ?></span>
+                                                <?php endforeach; endif; ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-<?= $student['status'] ? 'success' : 'secondary' ?>">
+                                                    <?= $student['status'] ? 'Active' : 'Inactive' ?>
+                                                </span>
+                                            </td>
+                                            <td class="text-end student-actions">
+                                                <a class="btn btn-sm btn-outline-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?edit_student=<?= (int)$student['id'] ?>#student-form">
+                                                    <i class="bi bi-pencil"></i> Edit
+                                                </a>
+                                                <form method="post" class="d-inline" onsubmit="return confirm('Delete this student and all test enrolments?');">
+                                                    <input type="hidden" name="action" value="delete_student">
+                                                    <input type="hidden" name="student_id" value="<?= (int)$student['id'] ?>">
+                                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
 
 <div class="row g-4">
 <div class="col-xl-6" id="institute-form"><div class="card exam-panel h-100"><div class="card-header"><div class="exam-section-title"><i class="bi bi-building-add"></i><div><strong><?=$editInstitute?'Edit Institute':'Add Institute / Coaching'?></strong><div class="text-muted small">Create or update an organisation profile.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="save_institute"><input type="hidden" name="institute_id" value="<?=(int)($editInstitute['id']??0)?>"><div class="row g-3"><div class="col-md-8"><label class="form-label">Institute name</label><input name="name" class="form-control" required value="<?=ieH($editInstitute['name']??'')?>"></div><div class="col-md-4"><label class="form-label">Institute code</label><input name="code" class="form-control text-uppercase" required value="<?=ieH($editInstitute['code']??'')?>"></div><div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"><?=ieH($editInstitute['address']??'')?></textarea></div><div class="col-md-6"><label class="form-label">Contact person</label><input name="contact_person" class="form-control" value="<?=ieH($editInstitute['contact_person']??'')?>"></div><div class="col-md-6"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="<?=ieH($editInstitute['mobile']??'')?>"></div><div class="col-12"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="<?=ieH($editInstitute['email']??'')?>"></div><?php if($editInstitute):?><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="status" id="instStatus" <?=$editInstitute['status']?'checked':''?>><label class="form-check-label" for="instStatus">Institute active</label></div></div><?php endif;?></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary"><i class="bi bi-check2-circle"></i> <?=$editInstitute?'Update Institute':'Save Institute'?></button><?php if($editInstitute):?><a class="btn btn-outline-secondary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php#institute-form">Cancel</a><?php endif;?></div></form></div></div></div>
@@ -183,6 +320,5 @@ include 'includes/sidebar.php';
 <div class="col-xl-6"><div class="card exam-panel h-100"><div class="card-header"><div class="exam-section-title"><i class="bi bi-sliders"></i><div><strong>Configure Private Test</strong><div class="text-muted small">Assign a test to an institute and control access.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="configure_test"><div class="row g-3"><div class="col-12"><label class="form-label">Mock test</label><select name="test_id" class="form-select" required><option value="">Select mock test</option><?php foreach($tests as $test):?><option value="<?=(int)$test['id']?>"><?=ieH($test['title'])?></option><?php endforeach;?></select></div><div class="col-12"><label class="form-label">Institute</label><select name="institute_id" class="form-select" required><option value="">Select institute</option><?php foreach($institutes as $institute):?><option value="<?=(int)$institute['id']?>"><?=ieH($institute['name'])?> (<?=ieH($institute['code'])?>)</option><?php endforeach;?></select></div><div class="col-md-6"><label class="form-label">Visibility</label><select name="visibility" class="form-select"><option value="private">Private</option><option value="public">Public</option></select></div><div class="col-md-6"><label class="form-label">Access code</label><input name="access_code" class="form-control"></div><div class="col-md-6"><label class="form-label">Maximum attempts</label><input type="number" min="1" name="maximum_attempts" value="1" class="form-control"></div><div class="col-md-6"><label class="form-label">Result release</label><select name="result_release_mode" class="form-select"><option value="immediate">Immediately</option><option value="manual">Manual</option><option value="scheduled">Scheduled</option></select></div><div class="col-12"><label class="form-label">Scheduled release time</label><input type="datetime-local" name="result_release_at" class="form-control"></div></div><div class="row g-2 mt-2"><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="registration_required" checked id="reg"><label class="form-check-label" for="reg">Student registration required</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="restrict_to_enrolled_students" checked id="restrict"><label class="form-check-label" for="restrict">Only enrolled students</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="allow_marksheet_download" checked id="pdf"><label class="form-check-label" for="pdf">Allow marksheet download</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="show_rank" checked id="rank"><label class="form-check-label" for="rank">Show institute rank</label></div></div></div><button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Save Test Settings</button></form></div></div></div>
 </div>
 
-<div class="card exam-panel mt-4" id="student-form"><div class="card-header"><div class="exam-section-title"><i class="bi bi-person-plus"></i><div><strong><?=$editStudent?'Edit Student':'Add Student'?></strong><div class="text-muted small">Only student name and roll number are required.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="save_student"><input type="hidden" name="student_id" value="<?=(int)($editStudent['id']??0)?>"><div class="row g-3"><div class="col-md-4"><label class="form-label">Institute</label><select name="student_institute_id" class="form-select" required><option value="">Select institute</option><?php foreach($institutes as $institute):?><option value="<?=(int)$institute['id']?>" <?=$selectedInstituteId===(int)$institute['id']?'selected':''?>><?=ieH($institute['name'])?></option><?php endforeach;?></select></div><div class="col-md-4"><label class="form-label">Assign test (optional)</label><select name="student_test_id" class="form-select"><option value="">No test assignment</option><?php foreach($tests as $test):?><option value="<?=(int)$test['id']?>"><?=ieH($test['title'])?></option><?php endforeach;?></select></div><div class="col-md-4"><label class="form-label">Student name</label><input name="student_name" class="form-control" required value="<?=ieH($editStudent['full_name']??'')?>"></div><div class="col-md-4"><label class="form-label">Roll number</label><input name="roll_number" class="form-control" required value="<?=ieH($editStudent['roll_number']??'')?>"></div><div class="col-md-4"><label class="form-label">Email (optional)</label><input type="email" name="student_email" class="form-control" value="<?=ieH($editStudent['email']??'')?>"></div><div class="col-md-4"><label class="form-label">Mobile (optional)</label><input name="student_mobile" class="form-control" value="<?=ieH($editStudent['mobile']??'')?>"></div></div><div class="d-flex gap-2 mt-3"><button class="btn btn-success"><i class="bi bi-person-check"></i> <?=$editStudent?'Update Student':'Add Student'?></button><?php if($editStudent):?><a class="btn btn-outline-secondary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php#student-form">Cancel</a><?php endif;?></div></form></div></div>
 </div>
 <?php include 'includes/footer.php'; ?>
