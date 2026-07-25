@@ -65,6 +65,44 @@ const originalResponseJson=Response.prototype.json;Response.prototype.json=async
 <?php endif; ?>
 
 <?php if (str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', '/admin/institution-mock-tests.php')): ?>
+<style>
+body{background:linear-gradient(135deg,#f8f5ff 0%,#f4f9ff 46%,#fff8f3 100%)}
+.admin-content>.container-fluid>.exam-page-head{padding:20px 22px;border:0;border-radius:20px;background:linear-gradient(135deg,#6f2dbd 0%,#4361ee 55%,#00a6a6 100%);box-shadow:0 14px 34px rgba(67,97,238,.22)}
+.admin-content>.container-fluid>.exam-page-head h2,.admin-content>.container-fluid>.exam-page-head p{color:#fff!important}
+.admin-content>.container-fluid>.exam-page-head .btn{color:#fff;border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.12)}
+.admin-content>.container-fluid>.exam-page-head .btn:hover{color:#253046;background:#fff}
+.exam-stat-card{position:relative;overflow:hidden;border:0!important;box-shadow:0 10px 26px rgba(15,23,42,.09)!important;transition:transform .2s ease,box-shadow .2s ease}
+.exam-stat-card:hover{transform:translateY(-3px);box-shadow:0 15px 34px rgba(15,23,42,.14)!important}
+.row.g-3.mb-4>.col-6:nth-child(1) .exam-stat-card{background:linear-gradient(135deg,#fff1f7,#ffe4ef)}
+.row.g-3.mb-4>.col-6:nth-child(2) .exam-stat-card{background:linear-gradient(135deg,#eef8ff,#dff2ff)}
+.row.g-3.mb-4>.col-6:nth-child(3) .exam-stat-card{background:linear-gradient(135deg,#f1fff8,#dcf8e8)}
+.row.g-3.mb-4>.col-6:nth-child(4) .exam-stat-card{background:linear-gradient(135deg,#fff9e9,#fff0c2)}
+.row.g-3.mb-4>.col-6:nth-child(1) .exam-stat-icon{background:#c9184a;color:#fff}
+.row.g-3.mb-4>.col-6:nth-child(2) .exam-stat-icon{background:#0077b6;color:#fff}
+.row.g-3.mb-4>.col-6:nth-child(3) .exam-stat-icon{background:#168a5b;color:#fff}
+.row.g-3.mb-4>.col-6:nth-child(4) .exam-stat-icon{background:#e58f00;color:#fff}
+.admin-content h3.h4{display:inline-flex;align-items:center;gap:10px;margin-bottom:6px!important;padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,#7b1239,#a61e4d);color:#fff;box-shadow:0 6px 16px rgba(123,18,57,.18)}
+.admin-content h3.h4::before{content:'✦';font-size:14px}
+.institute-accordion .accordion-item{border:0!important;border-left:7px solid #7b2cbf!important;border-radius:18px!important;box-shadow:0 10px 25px rgba(74,78,105,.12)!important;transition:transform .2s ease,box-shadow .2s ease}
+.institute-accordion .accordion-item:nth-child(4n+2){border-left-color:#0077b6!important}
+.institute-accordion .accordion-item:nth-child(4n+3){border-left-color:#2a9d8f!important}
+.institute-accordion .accordion-item:nth-child(4n){border-left-color:#e76f51!important}
+.institute-accordion .accordion-item:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(74,78,105,.17)!important}
+.institute-accordion .accordion-item>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#f8f4ff 100%)!important}
+.institute-accordion .accordion-item:nth-child(4n+2)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#eef8ff 100%)!important}
+.institute-accordion .accordion-item:nth-child(4n+3)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#edfff9 100%)!important}
+.institute-accordion .accordion-item:nth-child(4n)>.d-flex{background:linear-gradient(100deg,#ffffff 0%,#fff4ef 100%)!important}
+.institute-accordion .accordion-button .fs-5{color:#33265b;font-weight:800!important;letter-spacing:.1px}
+.institute-accordion .accordion-button .text-muted{display:inline-flex!important;align-items:center;gap:6px;margin-top:7px!important;padding:4px 9px;border-radius:999px;background:rgba(123,18,57,.08);color:#6d3650!important;font-weight:650}
+.institute-actions .btn{border-radius:10px;font-weight:700;box-shadow:0 4px 10px rgba(15,23,42,.08)}
+.institute-actions .btn-primary{background:linear-gradient(135deg,#6f2dbd,#4361ee);border:0}
+.institute-actions .btn-success{background:linear-gradient(135deg,#168a5b,#2a9d8f);border:0}
+.exam-panel{border:0!important;border-top:5px solid #4361ee!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(15,23,42,.1)!important}
+.exam-panel .card-header{background:linear-gradient(90deg,#f7f2ff,#eef4ff)!important}
+.exam-section-title strong{color:#3d246c;font-size:1.05rem}
+.accordion-body .border-bottom strong{color:#5f2478}
+@media(max-width:767.98px){.admin-content>.container-fluid>.exam-page-head{padding:17px}.admin-content h3.h4{font-size:1rem}.institute-accordion .accordion-item{border-left-width:5px!important}}
+</style>
 <script>
 (() => {
 'use strict';
