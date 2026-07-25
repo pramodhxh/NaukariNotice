@@ -1,0 +1,8 @@
+NaukariNotice Mock Module Separation
+Version: 2026-07-26.3
+Expected files:
+- public-mock-test.php
+- private-mock-test.php
+- includes/mock-exam-engine.php
+- admin/mock-tests/manage-tests.php
+Legacy marksheet transformer disabled.
