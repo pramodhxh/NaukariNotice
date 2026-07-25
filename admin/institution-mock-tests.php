@@ -118,6 +118,17 @@ $studentsByInstitute = [];
 if ($result = $conn->query('SELECT * FROM mock_test_institutes ORDER BY name')) $institutes = $result->fetch_all(MYSQLI_ASSOC);
 if ($result = $conn->query("SELECT id,title,exam_name,visibility,institute_id,publication_status FROM mock_tests ORDER BY id DESC")) $tests = $result->fetch_all(MYSQLI_ASSOC);
 
+$testsByInstitute = [];
+$testCountSql = "SELECT institute_id, COUNT(*) AS test_count
+                 FROM mock_tests
+                 WHERE institute_id IS NOT NULL AND visibility='private'
+                 GROUP BY institute_id";
+if ($result = $conn->query($testCountSql)) {
+    while ($row = $result->fetch_assoc()) {
+        $testsByInstitute[(int) $row['institute_id']] = (int) $row['test_count'];
+    }
+}
+
 $studentSql = "SELECT s.id,s.institute_id,s.full_name,s.roll_number,s.email,s.mobile,s.status,GROUP_CONCAT(DISTINCT t.title ORDER BY t.title SEPARATOR '||') enrolled_tests FROM mock_test_students s LEFT JOIN mock_test_student_enrolments e ON e.student_id=s.id AND e.status=1 LEFT JOIN mock_tests t ON t.id=e.test_id GROUP BY s.id,s.institute_id,s.full_name,s.roll_number,s.email,s.mobile,s.status ORDER BY s.full_name";
 if ($result = $conn->query($studentSql)) while ($student = $result->fetch_assoc()) $studentsByInstitute[(int) $student['institute_id']][] = $student;
 
@@ -199,8 +210,10 @@ include 'includes/sidebar.php';
     <?php else: ?>
         <div class="accordion institute-accordion d-grid gap-3" id="institutesAccordion">
             <?php foreach($institutes as $institute):
-                $instituteStudents = $studentsByInstitute[(int)$institute['id']] ?? [];
-                $collapseId = 'instituteStudents' . (int)$institute['id'];
+                $instituteId = (int) $institute['id'];
+                $instituteStudents = $studentsByInstitute[$instituteId] ?? [];
+                $instituteTestCount = $testsByInstitute[$instituteId] ?? 0;
+                $collapseId = 'instituteStudents' . $instituteId;
             ?>
                 <section class="accordion-item">
                     <div class="d-flex flex-wrap align-items-center gap-2 p-3 bg-light border-bottom">
@@ -217,16 +230,22 @@ include 'includes/sidebar.php';
                                     <i class="bi bi-building me-2 text-primary"></i><?= ieH($institute['name']) ?>
                                 </span>
                                 <span class="d-block text-muted small mt-1">
-                                    Code: <?= ieH($institute['code']) ?> · <?= count($instituteStudents) ?> student<?= count($instituteStudents) === 1 ? '' : 's' ?>
+                                    Code: <?= ieH($institute['code']) ?> · <?= count($instituteStudents) ?> student<?= count($instituteStudents) === 1 ? '' : 's' ?> · <?= $instituteTestCount ?> private test<?= $instituteTestCount === 1 ? '' : 's' ?>
                                 </span>
                             </span>
                         </button>
 
                         <div class="d-flex flex-wrap gap-2 institute-actions">
-                            <a class="btn btn-sm btn-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?institute_id=<?= (int)$institute['id'] ?>#student-form">
+                            <a class="btn btn-sm btn-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?institute_id=<?= $instituteId ?>#student-form">
                                 <i class="bi bi-person-plus"></i> Add Student
                             </a>
-                            <a class="btn btn-sm btn-outline-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?edit_institute=<?= (int)$institute['id'] ?>#institute-form">
+                            <a class="btn btn-sm btn-success" href="<?= ieH(SITE_URL) ?>/admin/institute-test-builder.php?institute_id=<?= $instituteId ?>">
+                                <i class="bi bi-file-earmark-plus"></i> Create Private Test
+                            </a>
+                            <a class="btn btn-sm btn-outline-success" href="<?= ieH(SITE_URL) ?>/admin/mock-tests/manage-tests.php?institute_id=<?= $instituteId ?>&visibility=private">
+                                <i class="bi bi-journal-check"></i> Manage Tests (<?= $instituteTestCount ?>)
+                            </a>
+                            <a class="btn btn-sm btn-outline-primary" href="<?= ieH(SITE_URL) ?>/admin/institution-mock-tests.php?edit_institute=<?= $instituteId ?>#institute-form">
                                 <i class="bi bi-pencil"></i> Edit
                             </a>
                             <form method="post" class="d-inline" onsubmit="return confirm('Delete this institute, its students and enrolments?');">
@@ -317,7 +336,32 @@ include 'includes/sidebar.php';
 <div class="row g-4">
 <div class="col-xl-6" id="institute-form"><div class="card exam-panel h-100"><div class="card-header"><div class="exam-section-title"><i class="bi bi-building-add"></i><div><strong><?=$editInstitute?'Edit Institute':'Add Institute / Coaching'?></strong><div class="text-muted small">Create or update an organisation profile.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="save_institute"><input type="hidden" name="institute_id" value="<?=(int)($editInstitute['id']??0)?>"><div class="row g-3"><div class="col-md-8"><label class="form-label">Institute name</label><input name="name" class="form-control" required value="<?=ieH($editInstitute['name']??'')?>"></div><div class="col-md-4"><label class="form-label">Institute code</label><input name="code" class="form-control text-uppercase" required value="<?=ieH($editInstitute['code']??'')?>"></div><div class="col-12"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"><?=ieH($editInstitute['address']??'')?></textarea></div><div class="col-md-6"><label class="form-label">Contact person</label><input name="contact_person" class="form-control" value="<?=ieH($editInstitute['contact_person']??'')?>"></div><div class="col-md-6"><label class="form-label">Mobile</label><input name="mobile" class="form-control" value="<?=ieH($editInstitute['mobile']??'')?>"></div><div class="col-12"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="<?=ieH($editInstitute['email']??'')?>"></div><?php if($editInstitute):?><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="status" id="instStatus" <?=$editInstitute['status']?'checked':''?>><label class="form-check-label" for="instStatus">Institute active</label></div></div><?php endif;?></div><div class="d-flex gap-2 mt-3"><button class="btn btn-primary"><i class="bi bi-check2-circle"></i> <?=$editInstitute?'Update Institute':'Save Institute'?></button><?php if($editInstitute):?><a class="btn btn-outline-secondary" href="<?=ieH(SITE_URL)?>/admin/institution-mock-tests.php#institute-form">Cancel</a><?php endif;?></div></form></div></div></div>
 
-<div class="col-xl-6"><div class="card exam-panel h-100"><div class="card-header"><div class="exam-section-title"><i class="bi bi-sliders"></i><div><strong>Configure Private Test</strong><div class="text-muted small">Assign a test to an institute and control access.</div></div></div></div><div class="card-body"><form method="post"><input type="hidden" name="action" value="configure_test"><div class="row g-3"><div class="col-12"><label class="form-label">Mock test</label><select name="test_id" class="form-select" required><option value="">Select mock test</option><?php foreach($tests as $test):?><option value="<?=(int)$test['id']?>"><?=ieH($test['title'])?></option><?php endforeach;?></select></div><div class="col-12"><label class="form-label">Institute</label><select name="institute_id" class="form-select" required><option value="">Select institute</option><?php foreach($institutes as $institute):?><option value="<?=(int)$institute['id']?>"><?=ieH($institute['name'])?> (<?=ieH($institute['code'])?>)</option><?php endforeach;?></select></div><div class="col-md-6"><label class="form-label">Visibility</label><select name="visibility" class="form-select"><option value="private">Private</option><option value="public">Public</option></select></div><div class="col-md-6"><label class="form-label">Access code</label><input name="access_code" class="form-control"></div><div class="col-md-6"><label class="form-label">Maximum attempts</label><input type="number" min="1" name="maximum_attempts" value="1" class="form-control"></div><div class="col-md-6"><label class="form-label">Result release</label><select name="result_release_mode" class="form-select"><option value="immediate">Immediately</option><option value="manual">Manual</option><option value="scheduled">Scheduled</option></select></div><div class="col-12"><label class="form-label">Scheduled release time</label><input type="datetime-local" name="result_release_at" class="form-control"></div></div><div class="row g-2 mt-2"><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="registration_required" checked id="reg"><label class="form-check-label" for="reg">Student registration required</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="restrict_to_enrolled_students" checked id="restrict"><label class="form-check-label" for="restrict">Only enrolled students</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="allow_marksheet_download" checked id="pdf"><label class="form-check-label" for="pdf">Allow marksheet download</label></div></div><div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="show_rank" checked id="rank"><label class="form-check-label" for="rank">Show institute rank</label></div></div></div><button class="btn btn-primary mt-3"><i class="bi bi-save"></i> Save Test Settings</button></form></div></div></div>
+<div class="col-xl-6">
+    <div class="card exam-panel h-100">
+        <div class="card-header">
+            <div class="exam-section-title">
+                <i class="bi bi-diagram-3"></i>
+                <div>
+                    <strong>Separate Test Workflows</strong>
+                    <div class="text-muted small">Keep public practice tests and institute-private tests independent.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="d-grid gap-3">
+                <div class="p-3 rounded border bg-light">
+                    <div class="fw-bold mb-1"><i class="bi bi-globe2 text-primary me-1"></i> Public Mock Tests</div>
+                    <div class="text-muted small mb-2">Create general practice tests available to all visitors.</div>
+                    <a class="btn btn-outline-primary btn-sm" href="<?= ieH(SITE_URL) ?>/admin/mock-tests/edit-test.php">Create Public Mock Test</a>
+                </div>
+                <div class="p-3 rounded border bg-light">
+                    <div class="fw-bold mb-1"><i class="bi bi-buildings text-success me-1"></i> Private Institute Tests</div>
+                    <div class="text-muted small">Use the <strong>Create Private Test</strong> button on the required institute card so the institute is selected automatically.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 </div>
 
 </div>
