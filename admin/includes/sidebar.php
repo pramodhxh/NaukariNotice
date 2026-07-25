@@ -15,7 +15,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/'], $currentPath);
+$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/institution-mock-tests.php'], $currentPath);
 $nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
@@ -55,6 +55,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
         <div class="collapse side-sub<?= $mockTestsOpen ? ' show' : '' ?>" id="mockTestsMenu">
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php">Add Mock Test</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/manage-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/manage-tests.php">Manage Mock Tests</a>
+            <a class="side-link<?= adminSidebarActive('/admin/institution-mock-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institution-mock-tests.php"><i class="bi bi-buildings me-1"></i> Institution Tests</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/import-questions.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/import-questions.php"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import Questions</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Mock Test</a>
