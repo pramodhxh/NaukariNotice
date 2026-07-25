@@ -70,12 +70,21 @@ const originalResponseJson=Response.prototype.json;Response.prototype.json=async
 'use strict';
 const studentForm = document.getElementById('student-form');
 const instituteForm = document.getElementById('institute-form');
-if (!studentForm || !instituteForm) return;
+if (!studentForm) return;
 
+const params = new URLSearchParams(window.location.search);
+const shouldShowStudentForm = params.has('institute_id') || params.has('edit_student');
+const originalWrapper = studentForm.closest('.mb-4') || studentForm.parentElement;
+
+if (!shouldShowStudentForm) {
+    originalWrapper?.remove();
+    return;
+}
+
+if (!instituteForm) return;
 const instituteRow = instituteForm.closest('.row.g-4');
 if (!instituteRow) return;
 
-const originalWrapper = studentForm.closest('.mb-4');
 const studentSection = document.createElement('div');
 studentSection.className = 'mt-4';
 studentSection.appendChild(studentForm);
