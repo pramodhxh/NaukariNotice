@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/db.php';
 $pageTitle = 'Public Mock Tests';
 
@@ -22,7 +22,7 @@ $sql = "SELECT t.*, c.name AS category_name,
         FROM mock_tests t
         LEFT JOIN mock_test_categories c ON c.id=t.category_id
         WHERE (t.visibility='public' OR t.visibility IS NULL OR t.visibility='')
-        ORDER BY COALESCE(t.updated_at,t.created_at) DESC, t.id DESC";
+        ORDER BY t.id DESC";
 $result = $conn->query($sql);
 if ($result) $tests = $result->fetch_all(MYSQLI_ASSOC);
 
