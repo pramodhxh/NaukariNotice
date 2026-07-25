@@ -90,7 +90,7 @@ body{background:linear-gradient(135deg,#f8f5ff 0%,#f4f9ff 46%,#fff8f3 100%)}
 .institute-accordion .accordion-button .fs-5{color:#33265b;font-weight:800!important;letter-spacing:.1px}.institute-accordion .accordion-button .text-muted{display:inline-flex!important;align-items:center;gap:6px;margin-top:7px!important;padding:4px 9px;border-radius:999px;background:rgba(123,18,57,.08);color:#6d3650!important;font-weight:650}
 .institute-actions .btn{border-radius:10px;font-weight:700;box-shadow:0 4px 10px rgba(15,23,42,.08)}.institute-actions .btn-primary{background:linear-gradient(135deg,#6f2dbd,#4361ee);border:0}.institute-actions .btn-success{background:linear-gradient(135deg,#168a5b,#2a9d8f);border:0}
 .exam-panel{border:0!important;border-top:5px solid #4361ee!important;border-radius:18px!important;box-shadow:0 12px 30px rgba(15,23,42,.1)!important}.exam-panel .card-header{background:linear-gradient(90deg,#f7f2ff,#eef4ff)!important}.exam-section-title strong{color:#3d246c;font-size:1.05rem}.accordion-body .border-bottom strong{color:#5f2478}
-.exam-modal .modal-content{border:0;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(15,23,42,.25)}.exam-modal .modal-header{color:#fff;background:linear-gradient(135deg,#6f2dbd,#4361ee)}.exam-modal .modal-header .btn-close{filter:invert(1)}.exam-modal .exam-panel{margin:0!important;border:0!important;box-shadow:none!important}.exam-modal .exam-panel .card-header{display:none}
+.exam-modal .modal-content{border:0;border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(15,23,42,.25)}.exam-modal .modal-header{color:#fff;background:linear-gradient(135deg,#6f2dbd,#4361ee)}.exam-modal .modal-header .btn-close{filter:invert(1)}.exam-modal .modal-body{padding:0}.exam-modal .exam-panel{margin:0!important;border:0!important;box-shadow:none!important}.exam-modal .exam-panel .card-header{display:none}.exam-modal #institute-form{width:100%;margin:0}.exam-modal #institute-form>.card-body{padding:1.35rem}
 @media(max-width:767.98px){.admin-content>.container-fluid>.exam-page-head{padding:17px}.admin-content h3.h4{font-size:1rem}.institute-accordion .accordion-item{border-left-width:5px!important}}
 </style>
 <script>
@@ -111,13 +111,15 @@ const addInstituteLink=document.querySelector('a[href="#institute-form"]');
 if(addInstituteLink)addInstituteLink.href=pageUrl+'?add_institute=1';
 
 if(instituteForm){
- const instituteColumn=instituteForm.closest('.col-xl-6');
- const instituteRow=instituteForm.closest('.row.g-4');
- const sibling=instituteColumn?.parentElement===instituteRow?[...instituteRow.children].find(el=>el!==instituteColumn):null;
+ const instituteColumn=instituteForm.matches('.col-xl-6')?instituteForm:instituteForm.closest('.col-xl-6');
+ const instituteRow=instituteColumn?.closest('.row.g-4');
+ const sibling=instituteColumn&&instituteRow?[...instituteRow.children].find(el=>el!==instituteColumn):null;
  const showInstitute=params.has('add_institute')||params.has('edit_institute');
  if(showInstitute){
-   const modal=buildModal('instituteModal',params.has('edit_institute')?'Edit Institute':'Register New Institute',instituteForm);
-   instituteColumn?.remove();if(sibling)sibling.className='col-12';
+   const modalNode=instituteForm.matches('.col-xl-6')?(instituteForm.querySelector('.exam-panel')||instituteForm):instituteForm;
+   const modal=buildModal('instituteModal',params.has('edit_institute')?'Edit Institute':'Register New Institute',modalNode);
+   if(instituteColumn&&instituteColumn!==modalNode)instituteColumn.remove();
+   if(sibling)sibling.className='col-12';
    new bootstrap.Modal(modal).show();
    modal.addEventListener('hidden.bs.modal',()=>{window.location.href=pageUrl});
  }else{
