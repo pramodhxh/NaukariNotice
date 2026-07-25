@@ -64,7 +64,11 @@ foreach ($qStmt->get_result()->fetch_all(MYSQLI_ASSOC) as $question) {
 }
 if ((int)($test['randomize_questions'] ?? 0) === 1) shuffle($questions);
 
-if (isset($_POST['submit_test']) && $questions) {
+$isSubmission = $_SERVER['REQUEST_METHOD'] === 'POST'
+    && (string)($_POST['submit_test'] ?? '') === '1'
+    && (string)($_POST['exam_started'] ?? '') === '1';
+
+if ($isSubmission && $questions) {
     try {
         $answers = $_POST['answer'] ?? [];
         $timeTaken = max(0, (int)($_POST['time_taken'] ?? 0));
@@ -91,11 +95,12 @@ if (isset($_POST['submit_test']) && $questions) {
         $percentage = $maximumScore > 0 ? max(0, ($score / $maximumScore) * 100) : 0;
         $token = bin2hex(random_bytes(24));
         $studentId = $student ? (int)$student['id'] : null;
-        $studentName = $student['name'] ?? null;
-        $className = $student['class_name'] ?? null;
-        $email = $student['email'] ?? null;
-        $mobile = $student['mobile'] ?? null;
-        $ipAddress = $_SERVER['REMOTE_ADDR'] ?? null;
+        $studentName = $student ? trim((string)$student['name']) : 'Public Candidate';
+        if ($studentName === '') $studentName = 'Candidate';
+        $className = $student ? (string)$student['class_name'] : '';
+        $email = $student ? (string)$student['email'] : '';
+        $mobile = $student ? (string)$student['mobile'] : '';
+        $ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
         $userAgent = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
         $totalQuestions = count($questions);
         $conn->begin_transaction();
@@ -183,12 +188,12 @@ $result = $examResult;
 </section>
 
 <form method="post" id="mockTestForm" class="d-none">
-<input type="hidden" name="submit_test" value="1"><input type="hidden" name="time_taken" id="timeTaken">
+<input type="hidden" name="submit_test" value="1"><input type="hidden" name="exam_started" id="examStarted" value="0"><input type="hidden" name="time_taken" id="timeTaken">
 <div class="mt-runner">
 <section class="mt-main">
-    <div class="mt-head"><div><h1 class="h4 mb-1"><?=h($test['title'])?></h1><?php if ($student): ?><div class="small text-muted"><?=h($student['name'])?></div><?php endif; ?></div><div class="mt-head-actions"><span class="mt-network" id="networkState">Online</span><div class="mt-timer" id="mtTimer" data-seconds="<?=(int)$test['duration_minutes']*60?>">00:00</div></div></div>
+    <div class="mt-head"><div><h1 class="h4 mb-1"><?=h($test['title'])?></h1><?php if ($student): ?><div class="small text-muted"><?=h($student['name'])?></div><?php endif; ?></div><div class="mt-head-actions"><span class="mt-network" id="networkState">Online</span><div class="mt-timer" id="mtTimer" data-seconds="<?=max(60,(int)$test['duration_minutes']*60)?>">00:00</div></div></div>
     <?php foreach ($questions as $index => $question): ?><div class="mt-question<?=$index?' d-none':''?>" data-index="<?=$index?>" data-question-id="<?=(int)$question['id']?>"><div class="mt-question-count">Question <?=$index+1?> of <?=count($questions)?></div><h2><?=nl2br(h($question['question_text']))?></h2><?php foreach ($question['options'] as $option): ?><label class="mt-option"><input type="radio" name="answer[<?=$question['id']?>]" value="<?=$option['id']?>"> <?=h($option['option_text'])?></label><?php endforeach; ?></div><?php endforeach; ?>
-    <div class="mt-nav"><button type="button" class="btn btn-outline-secondary" id="prev">Previous</button><button type="button" class="btn btn-outline-danger" id="clearResponse">Clear Response</button><button type="button" class="btn btn-outline-warning" id="markReview">Mark for Review</button><button type="button" class="btn btn-primary" id="next">Save & Next</button><span class="mt-autosave" id="autosaveText">Ready</span><button class="btn btn-success ms-auto" id="submitExam">Submit Test</button></div>
+    <div class="mt-nav"><button type="button" class="btn btn-outline-secondary" id="prev">Previous</button><button type="button" class="btn btn-outline-danger" id="clearResponse">Clear Response</button><button type="button" class="btn btn-outline-warning" id="markReview">Mark for Review</button><button type="button" class="btn btn-primary" id="next">Save & Next</button><span class="mt-autosave" id="autosaveText">Ready</span><button type="submit" class="btn btn-success ms-auto" id="submitExam">Submit Test</button></div>
 </section>
 <aside class="mt-side"><div class="mt-side-title">Question Palette</div><div class="mt-palette"><?php foreach ($questions as $index => $question): ?><button type="button" class="mt-qbtn<?=$index?'':' active'?>" data-index="<?=$index?>"><?=$index+1?></button><?php endforeach; ?></div><div class="mt-legend"><span><i class="mt-dot current"></i>Current</span><span><i class="mt-dot answered"></i>Answered</span><span><i class="mt-dot review"></i>Review</span><span><i class="mt-dot"></i>Not Visited</span></div><div class="p-3 pt-0"><button type="button" class="btn btn-sm btn-outline-primary w-100" id="fullscreenDuring">Full Screen</button></div></aside>
 </div></form>
@@ -196,20 +201,20 @@ $result = $examResult;
 (()=>{
 const form=document.getElementById('mockTestForm'),instruction=document.getElementById('instructionScreen'),questions=[...document.querySelectorAll('.mt-question')],buttons=[...document.querySelectorAll('.mt-qbtn')],timer=document.getElementById('mtTimer'),storageKey='nnMockTest:<?=h($test['slug'])?>';
 let current=0,left=Number(timer.dataset.seconds),total=left,ticking=false,reviewed={};
-const save=()=>{const answers={};form.querySelectorAll('input[type=radio]:checked').forEach(x=>answers[x.name]=x.value);try{localStorage.setItem(storageKey,JSON.stringify({answers,reviewed,left,current,savedAt:Date.now()}));document.getElementById('autosaveText').textContent='Saved';}catch(e){document.getElementById('autosaveText').textContent='Save unavailable';}};
+const save=()=>{if(!ticking)return;const answers={};form.querySelectorAll('input[type=radio]:checked').forEach(x=>answers[x.name]=x.value);try{localStorage.setItem(storageKey,JSON.stringify({answers,reviewed,left,current,savedAt:Date.now()}));document.getElementById('autosaveText').textContent='Saved';}catch(e){document.getElementById('autosaveText').textContent='Save unavailable';}};
 const restore=()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'null');if(!data)return;Object.entries(data.answers||{}).forEach(([name,value])=>{const input=form.querySelector('input[name="'+CSS.escape(name)+'"][value="'+CSS.escape(String(value))+'"]');if(input)input.checked=true;});reviewed=data.reviewed||{};if(Number.isFinite(data.left)&&data.left>0)left=data.left;if(Number.isInteger(data.current))current=data.current;}catch(e){}};
 const updatePalette=()=>{questions.forEach((q,i)=>{const b=buttons[i],answered=!!q.querySelector('input:checked'),qid=q.dataset.questionId;b.classList.toggle('answered',answered);b.classList.toggle('review',!!reviewed[qid]);b.classList.toggle('active',i===current);q.querySelectorAll('.mt-option').forEach(label=>label.classList.toggle('selected',!!label.querySelector('input:checked')));});};
 const show=i=>{current=Math.max(0,Math.min(questions.length-1,i));questions.forEach((q,j)=>q.classList.toggle('d-none',j!==current));updatePalette();save();window.scrollTo({top:form.offsetTop-10,behavior:'smooth'});};
-const tick=()=>{if(!ticking)return;timer.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');document.getElementById('timeTaken').value=total-left;if(left--<=0){save();form.submit();return;}if(left%10===0)save();setTimeout(tick,1000);};
+const tick=()=>{if(!ticking)return;timer.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');document.getElementById('timeTaken').value=total-left;if(left<=0){ticking=false;save();form.requestSubmit();return;}left--;if(left%10===0)save();setTimeout(tick,1000);};
 const full=()=>{const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});};
 document.getElementById('acceptRules').addEventListener('change',e=>document.getElementById('startExam').disabled=!e.target.checked);
 document.getElementById('fullscreenBefore').onclick=full;document.getElementById('fullscreenDuring').onclick=full;
-document.getElementById('startExam').onclick=()=>{restore();instruction.classList.add('d-none');form.classList.remove('d-none');ticking=true;show(current);tick();};
+document.getElementById('startExam').onclick=()=>{restore();document.getElementById('examStarted').value='1';instruction.classList.add('d-none');form.classList.remove('d-none');ticking=true;show(current);tick();};
 buttons.forEach(b=>b.onclick=()=>show(Number(b.dataset.index)));document.getElementById('prev').onclick=()=>show(current-1);document.getElementById('next').onclick=()=>show(current+1);
 document.getElementById('clearResponse').onclick=()=>{questions[current].querySelectorAll('input[type=radio]').forEach(x=>x.checked=false);updatePalette();save();};
 document.getElementById('markReview').onclick=()=>{const id=questions[current].dataset.questionId;reviewed[id]=!reviewed[id];updatePalette();save();};
 form.querySelectorAll('input[type=radio]').forEach(x=>x.addEventListener('change',()=>{updatePalette();save();}));
-document.getElementById('submitExam').onclick=e=>{if(!confirm('Submit the test now?'))e.preventDefault();else{document.getElementById('timeTaken').value=total-left;try{localStorage.removeItem(storageKey);}catch(err){}}};
+document.getElementById('submitExam').onclick=e=>{if(document.getElementById('examStarted').value!=='1'||!confirm('Submit the test now?'))e.preventDefault();else{document.getElementById('timeTaken').value=total-left;try{localStorage.removeItem(storageKey);}catch(err){}}};
 const network=()=>{const el=document.getElementById('networkState');el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine);};window.addEventListener('online',network);window.addEventListener('offline',network);network();
 window.addEventListener('beforeunload',save);updatePalette();
 })();
