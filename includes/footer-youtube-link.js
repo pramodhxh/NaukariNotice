@@ -18,6 +18,51 @@ document.addEventListener('DOMContentLoaded', function () {
         privateAccessForm.method = 'post';
     }
 
+    // Start each newly opened mock test with its full configured duration.
+    // Keep autosaved progress only while the same browser tab remains active,
+    // so an old timer from a previous attempt cannot submit a new attempt early.
+    var mockForm = document.getElementById('mockTestForm');
+    var startExam = document.getElementById('startExam');
+    var mockTimer = document.getElementById('mtTimer');
+    if (mockForm && startExam && mockTimer) {
+        var pathParts = window.location.pathname.split('/').filter(Boolean);
+        var testSlug = pathParts[pathParts.length - 1] || new URLSearchParams(window.location.search).get('slug') || 'test';
+        var storageKey = 'nnMockTest:' + testSlug;
+        var activeKey = 'nnMockActive:' + testSlug;
+
+        try {
+            if (sessionStorage.getItem(activeKey) !== '1') {
+                localStorage.removeItem(storageKey);
+            }
+        } catch (ignore) {}
+
+        startExam.addEventListener('click', function () {
+            try {
+                sessionStorage.setItem(activeKey, '1');
+                var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+                var fullDuration = Math.max(60, Number(mockTimer.dataset.seconds) || 60);
+                if (saved && (!Number.isFinite(saved.left) || saved.left <= 0 || saved.left > fullDuration)) {
+                    localStorage.removeItem(storageKey);
+                }
+            } catch (ignore) {}
+        }, true);
+
+        mockForm.addEventListener('submit', function () {
+            try {
+                sessionStorage.removeItem(activeKey);
+            } catch (ignore) {}
+        }, true);
+    }
+
+    var completedMarksheet = document.querySelector('.mt-result');
+    if (completedMarksheet) {
+        try {
+            Object.keys(sessionStorage).forEach(function (key) {
+                if (key.indexOf('nnMockActive:') === 0) sessionStorage.removeItem(key);
+            });
+        } catch (ignore) {}
+    }
+
     if (!document.getElementById('nn-mock-nav-size-fix')) {
         var style = document.createElement('style');
         style.id = 'nn-mock-nav-size-fix';
