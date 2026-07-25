@@ -64,6 +64,30 @@ const originalResponseJson=Response.prototype.json;Response.prototype.json=async
 </script>
 <?php endif; ?>
 
+<?php if (str_contains(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '', '/admin/institution-mock-tests.php')): ?>
+<script>
+(() => {
+'use strict';
+const studentForm = document.getElementById('student-form');
+const instituteForm = document.getElementById('institute-form');
+if (!studentForm || !instituteForm) return;
+
+const instituteRow = instituteForm.closest('.row.g-4');
+if (!instituteRow) return;
+
+const originalWrapper = studentForm.closest('.mb-4');
+const studentSection = document.createElement('div');
+studentSection.className = 'mt-4';
+studentSection.appendChild(studentForm);
+instituteRow.insertAdjacentElement('afterend', studentSection);
+
+if (originalWrapper && originalWrapper !== studentSection && !originalWrapper.contains(studentForm)) {
+    originalWrapper.remove();
+}
+})();
+</script>
+<?php endif; ?>
+
 <script>
 (() => {
 'use strict';
