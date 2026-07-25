@@ -129,7 +129,9 @@ if (isset($_POST['submit_test']) && $questions) {
 $pageTitle = $test['title'] . ' - Mock Test';
 $metaDescription = 'Online mock test with timer and detailed marksheet.';
 $canonicalUrl = rtrim(SITE_URL, '/') . '/mock-test/' . $test['slug'];
+$examResult = $result;
 include 'includes/header.php'; include 'includes/navbar.php';
+$result = $examResult;
 ?>
 <link rel="stylesheet" href="<?=h(assetUrl('css/mock-tests.css'))?>">
 <main class="mt-page"><div class="container">
