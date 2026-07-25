@@ -22,9 +22,10 @@ Options -Indexes -MultiViews
     RewriteRule ^nn-news/?$ nn-news.php [L,QSA,NC]
     RewriteRule ^nn-news/([^/]+)/?$ nn-news-detail.php?slug=$1 [L,QSA,NC]
 
-    # Mock tests.
+    # Mock tests. Route through the temporary diagnostic wrapper so any fatal
+    # PHP error is shown instead of a blank page while this issue is resolved.
     RewriteRule ^mock-tests/?$ mock-tests.php [L,QSA,NC]
-    RewriteRule ^mock-test/([^/]+)/?$ mock-test.php?slug=$1 [L,QSA,NC]
+    RewriteRule ^mock-test/([^/]+)/?$ mock-test-diagnostic.php?slug=$1 [L,QSA,NC]
 
     # Consolidate obsolete/empty aliases onto the maintained public pages.
     RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
