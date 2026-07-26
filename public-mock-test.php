@@ -162,6 +162,7 @@ if ($candidate && !empty($examResultData['attemptId'])) {
 }
 
 $candidateJson = json_encode($candidate ?: ['name'=>'','mobile'=>'','email'=>'','state'=>''], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+$examRuntimeUrl = nnPublicCandidateH(assetUrl('js/isolated-mock-exam.js')) . '?v=20260726b';
 $enhancementScript = <<<HTML
 <script>
 (function(){
@@ -195,6 +196,7 @@ $enhancementScript = <<<HTML
     }
 })();
 </script>
+<script src="{$examRuntimeUrl}"></script>
 HTML;
 
 if (stripos($examHtml, '</body>') !== false) {
