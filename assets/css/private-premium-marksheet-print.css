@@ -1,18 +1,19 @@
-/* Print-only layout for the premium private mock-test marksheet.
- * Keeps the desktop certificate composition in A4 landscape and prevents
- * the large blank areas caused by responsive grid changes and pagination.
+/* Fallback print layout for the premium private mock-test marksheet.
+ * The primary print button opens an isolated print document so the printed
+ * certificate matches the on-screen premium layout. These rules also keep
+ * Ctrl+P and browser printing compact and free from large blank pages.
  */
 
 @page {
-    size: A4 landscape;
-    margin: 6mm;
+    size: A4 portrait;
+    margin: 5mm;
 }
 
 @media print {
     html,
     body {
+        width: 100% !important;
         min-width: 0 !important;
-        width: auto !important;
         height: auto !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -25,6 +26,7 @@
     *,
     *::before,
     *::after {
+        box-sizing: border-box !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
@@ -40,348 +42,83 @@
         display: none !important;
     }
 
-    .site-shell {
-        width: auto !important;
+    .site-shell,
+    .mt-page,
+    .site-shell .container,
+    .mt-page > .container {
+        width: 100% !important;
         max-width: none !important;
         min-height: 0 !important;
         margin: 0 !important;
+        padding: 0 !important;
         overflow: visible !important;
         background: #ffffff !important;
         border: 0 !important;
         box-shadow: none !important;
     }
 
-    .site-shell .container,
-    .mt-page > .container {
-        width: 100% !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    .mt-page {
-        width: 100% !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-    }
-
     .ppm-sheet {
-        width: 285mm !important;
-        max-width: 285mm !important;
-        margin: 0 auto !important;
+        width: 980px !important;
+        max-width: 980px !important;
+        margin: 0 !important;
         overflow: visible !important;
         border: 1px solid #d7ad45 !important;
-        border-radius: 0 !important;
+        border-radius: 20px !important;
         background: #ffffff !important;
         box-shadow: none !important;
+        zoom: .68;
     }
 
-    .ppm-sheet::before {
-        display: none !important;
-    }
-
-    /* Preserve the desktop composition instead of activating tablet rules. */
     .ppm-top {
+        display: grid !important;
         grid-template-columns: auto minmax(0, 1fr) auto !important;
-        gap: 14px !important;
-        padding: 17px 21px !important;
-        border-radius: 0 !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-crest {
-        width: 58px !important;
-        height: 58px !important;
-        font-size: 1.08rem !important;
-    }
-
-    .ppm-brand h1 {
-        font-size: 1.8rem !important;
-    }
-
-    .ppm-brand p {
-        margin-top: 4px !important;
-        font-size: .66rem !important;
-    }
-
-    .ppm-title-badge {
-        padding: 9px 14px !important;
-        font-size: .72rem !important;
     }
 
     .ppm-meta {
+        display: grid !important;
         grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-        gap: 0 !important;
-        padding: 12px 17px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-meta-item {
-        padding: 0 9px !important;
-    }
-
-    .ppm-meta-item small {
-        font-size: .52rem !important;
-    }
-
-    .ppm-meta-item strong {
-        font-size: .62rem !important;
     }
 
     .ppm-main-card {
+        display: grid !important;
         grid-template-columns: 1.15fr 1fr .8fr !important;
-        gap: 10px !important;
-        margin: 13px 17px !important;
-        padding: 11px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
     }
 
     .ppm-rank-panel {
         grid-column: auto !important;
     }
 
-    .ppm-panel {
-        min-width: 0 !important;
-        padding: 18px 13px 12px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-panel-title {
-        top: -11px !important;
-        padding: 5px 9px !important;
-        font-size: .58rem !important;
-    }
-
-    .ppm-candidate {
-        grid-template-columns: 74px minmax(0, 1fr) !important;
-        gap: 10px !important;
-    }
-
-    .ppm-avatar {
-        width: 70px !important;
-        height: 70px !important;
-        font-size: 1.2rem !important;
-    }
-
-    .ppm-candidate h2 {
-        margin-bottom: 5px !important;
-        font-size: .95rem !important;
-    }
-
-    .ppm-detail {
-        grid-template-columns: 67px minmax(0, 1fr) !important;
-        margin-top: 3px !important;
-        font-size: .56rem !important;
-    }
-
-    .ppm-performance-ribbon {
-        margin-top: 6px !important;
-        padding: 6px !important;
-        font-size: .56rem !important;
-    }
-
-    .ppm-stars {
-        margin-top: 2px !important;
-        font-size: .78rem !important;
-    }
-
-    .ppm-score-ring {
-        width: 126px !important;
-        height: 126px !important;
-        margin: 5px auto 7px !important;
-    }
-
-    .ppm-score-ring::before {
-        inset: 11px !important;
-    }
-
-    .ppm-score-ring b {
-        font-size: 2rem !important;
-    }
-
-    .ppm-score-ring span {
-        margin-top: 5px !important;
-        font-size: .68rem !important;
-    }
-
-    .ppm-band {
-        padding: 5px 17px !important;
-        font-size: .56rem !important;
-    }
-
-    .ppm-score-stars {
-        margin-top: 6px !important;
-        font-size: .95rem !important;
-    }
-
-    .ppm-trophy {
-        width: 58px !important;
-        height: 58px !important;
-        margin: 8px auto 7px !important;
-        font-size: 1.35rem !important;
-    }
-
-    .ppm-rank-panel small {
-        font-size: .55rem !important;
-    }
-
-    .ppm-rank-panel strong,
-    .ppm-percentile b {
-        font-size: .95rem !important;
-    }
-
-    .ppm-rank-panel strong {
-        margin: 3px 0 8px !important;
-    }
-
-    .ppm-percentile {
-        padding-top: 7px !important;
-    }
-
     .ppm-kpis {
+        display: grid !important;
         grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-        margin: 0 17px 13px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
     }
 
-    .ppm-kpi {
-        padding: 10px 6px !important;
-    }
-
-    .ppm-kpi i {
-        margin-bottom: 3px !important;
-        font-size: .9rem !important;
-    }
-
-    .ppm-kpi small {
-        min-height: 24px !important;
-        font-size: .48rem !important;
-    }
-
-    .ppm-kpi strong {
-        margin-top: 4px !important;
-        font-size: .9rem !important;
-    }
-
-    /* Start the analytical report cleanly on page two. */
     .ppm-analysis {
+        display: grid !important;
         grid-template-columns: 1.2fr .9fr !important;
-        gap: 10px !important;
-        margin: 0 17px 13px !important;
-        break-before: page !important;
-        page-break-before: always !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-box {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-box-title {
-        padding: 6px 10px !important;
-        font-size: .58rem !important;
-    }
-
-    .ppm-table {
-        font-size: .55rem !important;
-    }
-
-    .ppm-table th,
-    .ppm-table td {
-        padding: 6px 5px !important;
-    }
-
-    .ppm-radar-wrap {
-        padding: 9px !important;
-    }
-
-    .ppm-radar {
-        max-height: 190px !important;
-    }
-
-    .ppm-radar-note {
-        margin-top: 4px !important;
-        padding: 7px !important;
-        font-size: .54rem !important;
+        break-before: auto !important;
+        page-break-before: auto !important;
     }
 
     .ppm-insights {
+        display: grid !important;
         grid-template-columns: 1fr 1fr 1fr .82fr !important;
-        gap: 8px !important;
-        margin: 0 17px 12px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
     }
 
-    .ppm-insight {
-        padding: 10px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-insight h3 {
-        margin-bottom: 6px !important;
-        font-size: .61rem !important;
-    }
-
-    .ppm-insight ul,
-    .ppm-insight p {
-        font-size: .53rem !important;
-    }
-
-    .ppm-insight li {
-        margin: 3px 0 !important;
-    }
-
-    .ppm-seal {
-        width: 48px !important;
-        height: 48px !important;
-        margin: 2px auto 5px !important;
-        font-size: 1rem !important;
-    }
-
-    .ppm-verify small,
-    .ppm-verify strong {
-        font-size: .5rem !important;
-    }
-
-    .ppm-footer {
-        grid-template-columns: 1fr auto 1fr !important;
-        gap: 12px !important;
-        padding: 11px 18px 13px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    .ppm-footer p,
-    .ppm-sign {
-        font-size: .53rem !important;
-    }
-
-    .ppm-footer-badge {
-        padding: 6px 12px !important;
-        font-size: .5rem !important;
-    }
-
-    .ppm-sign::before {
-        width: 110px !important;
-        margin-bottom: 4px !important;
+    .ppm-main-card,
+    .ppm-kpis,
+    .ppm-analysis,
+    .ppm-insights,
+    .ppm-footer,
+    .ppm-panel,
+    .ppm-box,
+    .ppm-insight,
+    .ppm-kpi {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
     }
 
     .ppm-computer-note {
-        padding: 0 18px 7px !important;
-        font-size: .48rem !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
+        padding-bottom: 8px !important;
     }
 }
