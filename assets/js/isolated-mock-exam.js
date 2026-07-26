@@ -1,5 +1,33 @@
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
+
+    function keepOnlyNativeMarksheet() {
+        var nativeSheet = document.querySelector('.nn-exam-sheet');
+        if (!nativeSheet) return;
+
+        /* Prevent the retired result renderer from rebuilding the native sheet. */
+        nativeSheet.classList.remove('mt-result');
+        nativeSheet.dataset.v3Ready = '1';
+
+        var legacyWrapper = nativeSheet.closest('.nn-marksheet-v3');
+        if (legacyWrapper && legacyWrapper !== nativeSheet) {
+            legacyWrapper.parentNode.insertBefore(nativeSheet, legacyWrapper);
+            legacyWrapper.remove();
+        }
+
+        document.querySelectorAll('.nn-marksheet-v3').forEach(function (node) {
+            if (node !== nativeSheet && !node.contains(nativeSheet)) node.remove();
+        });
+    }
+
+    keepOnlyNativeMarksheet();
+    var resultObserver = new MutationObserver(keepOnlyNativeMarksheet);
+    resultObserver.observe(document.documentElement, { childList: true, subtree: true });
+    window.setTimeout(function () {
+        keepOnlyNativeMarksheet();
+        resultObserver.disconnect();
+    }, 4000);
+
     var form = document.getElementById('mockTestForm');
     var instruction = document.getElementById('instructionScreen');
     var timer = document.getElementById('mtTimer');
