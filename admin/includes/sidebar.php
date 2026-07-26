@@ -15,7 +15,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/public-mock-tests-v2.php', '/admin/public-test-results.php', '/admin/public-attempt.php', '/admin/institution-mock-tests.php', '/admin/institute-test-builder.php', '/admin/institute-results.php', '/admin/institute-attempt.php', '/admin/institute-analytics.php'], $currentPath);
+$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/public-mock-tests-v2.php', '/admin/public-test-results.php', '/admin/public-attempt.php', '/admin/institution-mock-tests.php', '/admin/institute-registration-requests.php', '/admin/institute-test-builder.php', '/admin/institute-results.php', '/admin/institute-attempt.php', '/admin/institute-analytics.php'], $currentPath);
 $nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
@@ -63,6 +63,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Public Test</a>
 
             <div class="side-section-label px-3 pt-3">Private Institute Tests</div>
+            <a class="side-link<?= adminSidebarActive('/admin/institute-registration-requests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institute-registration-requests.php"><i class="bi bi-building-add me-1"></i> Registration Requests</a>
             <a class="side-link<?= adminSidebarActive('/admin/institution-mock-tests.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institution-mock-tests.php"><i class="bi bi-buildings me-1"></i> Institutes &amp; Private Tests</a>
             <a class="side-link<?= adminSidebarActive('/admin/institute-results.php', $currentPath) . adminSidebarActive('/admin/institute-attempt.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institute-results.php"><i class="bi bi-people-fill me-1"></i> Completed Students</a>
             <a class="side-link<?= adminSidebarActive('/admin/institute-analytics.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/institute-analytics.php"><i class="bi bi-graph-up-arrow me-1"></i> Institute Analytics</a>
