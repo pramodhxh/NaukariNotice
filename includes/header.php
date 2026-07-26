@@ -136,6 +136,7 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
           href="<?php echo htmlspecialchars(assetUrl('css/nn-news.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <script defer src="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/includes/footer-youtube-link.js?v=1', ENT_QUOTES, 'UTF-8'); ?>"></script>
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/manual-content-link-render.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
+    <script defer src="<?php echo htmlspecialchars(assetUrl('js/institute-registration-menu.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
          crossorigin="anonymous"></script>
 
