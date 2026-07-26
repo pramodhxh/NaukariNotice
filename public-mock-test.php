@@ -50,13 +50,21 @@ if ($isExamSubmission) {
     $postedMobile = preg_replace('/\D+/', '', (string)($_POST['public_candidate_mobile'] ?? ''));
     $postedEmail = trim((string)($_POST['public_candidate_email'] ?? ''));
     $postedState = trim((string)($_POST['public_candidate_state'] ?? ''));
-    if ($postedName !== '') {
+    $postedCandidateIsValid = mb_strlen($postedName) >= 2
+        && preg_match('/^[6-9][0-9]{9}$/', $postedMobile)
+        && filter_var($postedEmail, FILTER_VALIDATE_EMAIL)
+        && in_array($postedState, $states, true);
+    if ($postedCandidateIsValid) {
         $candidate = [
             'name' => mb_substr($postedName, 0, 120),
-            'mobile' => mb_substr($postedMobile, 0, 20),
+            'mobile' => $postedMobile,
             'email' => mb_substr($postedEmail, 0, 190),
             'state' => mb_substr($postedState, 0, 100),
         ];
+    }
+    if (!$candidate) {
+        http_response_code(400);
+        exit('Candidate details are missing or invalid. Please reopen the public mock test and enter your details again.');
     }
 }
 
@@ -176,7 +184,7 @@ $enhancementScript = <<<HTML
     if (instructionBody && candidate.name && !instructionBody.querySelector('.nn-public-candidate-alert')) {
         const alert = document.createElement('div');
         alert.className = 'alert alert-primary nn-public-candidate-alert';
-        alert.innerHTML = '<strong>Candidate:</strong> ' + candidate.name + ' <span class="text-muted">· ' + candidate.state + '</span>';
+        alert.textContent = 'Candidate: ' + candidate.name + ' · ' + candidate.state;
         instructionBody.prepend(alert);
     }
     const grid = document.querySelector('.nn-sheet-grid');
@@ -190,7 +198,7 @@ $enhancementScript = <<<HTML
 HTML;
 
 if (stripos($examHtml, '</body>') !== false) {
-    $examHtml = preg_replace('/<\/body>/i', $enhancementScript . '</body>', $examHtml, 1);
+    $examHtml = preg_replace_callback('/<\/body>/i', static fn() => $enhancementScript . '</body>', $examHtml, 1);
 } else {
     $examHtml .= $enhancementScript;
 }
