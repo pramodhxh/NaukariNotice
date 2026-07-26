@@ -78,6 +78,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
         <div class="collapse side-sub<?= $cmsOpen ? ' show' : '' ?>" id="cmsMenu">
             <a class="side-link<?= adminSidebarActive('/admin/content/add-content.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/content/add-content.php">Add Content</a>
             <a class="side-link<?= adminSidebarActive('/admin/content/manage-content.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/content/manage-content.php">Manage Content</a>
+            <a class="side-link<?= adminSidebarActive('/admin/content/link-audit.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/content/link-audit.php"><i class="bi bi-link-45deg me-1"></i> Link &amp; Notification Audit</a>
         </div>
 
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#contentMenu" aria-expanded="<?= $contentOpen ? 'true' : 'false' ?>"><i class="bi bi-folder2-open"></i> Other Content <i class="bi bi-chevron-down ms-auto"></i></button>
@@ -124,4 +125,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
     <div class="admin-content">
 <?php if (str_contains($currentPath, '/admin/institution-mock-tests.php')): ?>
 <script defer src="<?= SITE_URL ?>/assets/js/institution-workflow.js"></script>
+<?php endif; ?>
+<?php if (str_contains($currentPath, '/admin/content/') || str_contains($currentPath, '/admin/admit-cards/') || str_contains($currentPath, '/admin/results/')): ?>
+<script defer src="<?= SITE_URL ?>/assets/js/manual-content-link-fields.js?v=1"></script>
 <?php endif; ?>
