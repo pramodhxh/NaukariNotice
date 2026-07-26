@@ -26,6 +26,7 @@ Options -Indexes -MultiViews
 
     # Mock-test modules are deliberately isolated.
     RewriteRule ^mock-tests/?$ mock-tests.php [L,QSA,NC]
+    RewriteRule ^register-institute/?$ register-institute.php [L,QSA,NC]
     RewriteRule ^public-test/([^/]+)/?$ public-mock-test.php?slug=$1 [L,QSA,NC]
     RewriteRule ^private-test/([^/]+)/?$ private-mock-test.php?slug=$1 [L,QSA,NC]
     # Preserve old shared URLs through a strict visibility dispatcher.
