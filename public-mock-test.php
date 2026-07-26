@@ -162,11 +162,39 @@ if ($candidate && !empty($examResultData['attemptId'])) {
 }
 
 $candidateJson = json_encode($candidate ?: ['name'=>'','mobile'=>'','email'=>'','state'=>''], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-$examRuntimeUrl = nnPublicCandidateH(assetUrl('js/isolated-mock-exam.js')) . '?v=20260726b';
+$resultMeta = null;
+if ($examResultData) {
+    $resultMeta = [
+        'title' => (string)$publicTest['title'],
+        'candidate' => (string)($candidate['name'] ?? 'Public Candidate'),
+        'mobile' => (string)($candidate['mobile'] ?? ''),
+        'email' => (string)($candidate['email'] ?? ''),
+        'state' => (string)($candidate['state'] ?? ''),
+        'score' => (float)$examResultData['score'],
+        'maximumScore' => (float)$examResultData['maximumScore'],
+        'percentage' => (float)$examResultData['percentage'],
+        'correct' => (int)$examResultData['correct'],
+        'wrong' => (int)$examResultData['wrong'],
+        'blank' => (int)$examResultData['blank'],
+        'timeTaken' => (int)$examResultData['timeTaken'],
+        'questions' => (int)$publicTest['question_count'],
+        'passing' => (float)$publicTest['passing_percentage'],
+        'passed' => (float)$examResultData['percentage'] >= (float)$publicTest['passing_percentage'],
+        'reference' => (string)$examReference,
+        'issuedAt' => date('d M Y, h:i A'),
+    ];
+}
+$resultMetaJson = json_encode($resultMeta, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+$examRuntimeUrl = nnPublicCandidateH(assetUrl('js/isolated-mock-exam.js')) . '?v=20260726c';
 $enhancementScript = <<<HTML
+<style>
+.nn-professional-sheet{position:relative;isolation:isolate;border:0!important;border-radius:28px!important;background:#fff!important;box-shadow:0 28px 75px rgba(15,23,42,.18)!important;font-family:Poppins,Arial,sans-serif}.nn-professional-sheet:before{content:"NAUKARI NOTICE";position:absolute;z-index:-1;left:50%;top:58%;transform:translate(-50%,-50%) rotate(-28deg);font-size:clamp(3.4rem,11vw,8rem);font-weight:900;letter-spacing:.08em;color:rgba(30,64,175,.035);white-space:nowrap}.nn-professional-sheet .nn-sheet-brand{padding:20px 28px!important;background:linear-gradient(115deg,#07152c,#0b1f43)!important;border-bottom:3px solid #f7c948!important}.nn-professional-sheet .nn-sheet-brand strong{font-size:1.32rem!important;letter-spacing:-.02em}.nn-professional-sheet .nn-mode-badge{padding:7px 11px;border:1px solid rgba(247,201,72,.45);border-radius:999px;background:rgba(247,201,72,.08);font-weight:800;letter-spacing:.09em}.nn-professional-sheet .nn-sheet-hero{position:relative;overflow:hidden;padding:36px 24px 32px!important;background:linear-gradient(125deg,#173f8c 0%,#245fc8 52%,#0ea5b7 100%)!important}.nn-professional-sheet .nn-sheet-hero:before,.nn-professional-sheet .nn-sheet-hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}.nn-professional-sheet .nn-sheet-hero:before{width:230px;height:230px;right:-95px;top:-130px}.nn-professional-sheet .nn-sheet-hero:after{width:155px;height:155px;left:-80px;bottom:-95px}.nn-professional-sheet .nn-sheet-org{position:relative;font-size:clamp(1.8rem,5vw,3rem)!important;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.2)}.nn-professional-sheet .nn-sheet-title{position:relative;max-width:820px;margin:15px auto 0!important;font-size:clamp(1.15rem,3vw,1.78rem)!important;line-height:1.35}.nn-professional-sheet .nn-sheet-hero>.small{position:relative}.nn-result-overview{display:grid;grid-template-columns:minmax(0,1.6fr) auto minmax(185px,.75fr);gap:24px;align-items:center;padding:24px 28px;border-bottom:1px solid #e5edf7;background:linear-gradient(180deg,#fff,#f8fbff)}.nn-candidate-profile{display:flex;align-items:center;gap:16px;min-width:0}.nn-candidate-avatar{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#173f8c,#0ea5b7);color:#fff;font-size:1.3rem;font-weight:900;box-shadow:0 10px 25px rgba(36,95,200,.24)}.nn-candidate-copy{min-width:0}.nn-candidate-copy small,.nn-decision-card small,.nn-verification-copy small{display:block;color:#64748b;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.nn-candidate-copy h2{margin:3px 0 5px;font-size:1.2rem;font-weight:850;color:#0f172a}.nn-contact-line{color:#536176;font-size:.79rem;overflow-wrap:anywhere}.nn-score-ring{--score:0;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#16a34a calc(var(--score)*1%),#dfe7f1 0);box-shadow:0 10px 26px rgba(15,23,42,.12);position:relative}.nn-score-ring:before{content:"";position:absolute;inset:10px;border-radius:50%;background:#fff}.nn-score-ring>div{position:relative;text-align:center}.nn-score-ring strong{display:block;color:#0f172a;font-size:1.45rem;line-height:1}.nn-score-ring span{display:block;margin-top:4px;color:#64748b;font-size:.66rem;font-weight:700;text-transform:uppercase}.nn-decision-card{padding:17px 18px;border:1px solid #dce6f2;border-radius:17px;background:#fff;box-shadow:0 8px 22px rgba(15,23,42,.06)}.nn-decision-card strong{display:block;margin:5px 0 6px;font-size:1.02rem}.nn-decision-card.passed strong{color:#15803d}.nn-decision-card.failed strong{color:#b45309}.nn-result-score{font-size:.78rem;color:#475569}.nn-professional-sheet .nn-sheet-grid{grid-template-columns:repeat(4,1fr)!important;gap:12px!important;padding:22px 28px 14px!important}.nn-professional-sheet .nn-sheet-grid>div{position:relative;min-height:82px;padding:15px 14px 13px 45px!important;border:1px solid #dfe8f3!important;border-radius:15px!important;background:linear-gradient(180deg,#fff,#f8fbff)!important}.nn-professional-sheet .nn-sheet-grid>div:before{content:"✓";position:absolute;left:14px;top:17px;width:23px;height:23px;display:grid;place-items:center;border-radius:8px;background:#e8f0ff;color:#1d4ed8;font-size:.72rem;font-weight:900}.nn-professional-sheet .nn-sheet-grid small{color:#64748b!important;font-weight:750;letter-spacing:.05em}.nn-professional-sheet .nn-sheet-grid strong{color:#111827!important;font-size:.88rem}.nn-professional-sheet .nn-sheet-stats{grid-template-columns:repeat(5,1fr)!important;gap:12px!important;padding:8px 28px 18px!important}.nn-professional-sheet .nn-sheet-stats>div{padding:16px 10px!important;border:1px solid #dfe8f3!important;border-top:0!important;border-radius:15px!important;background:#fff!important;box-shadow:0 7px 18px rgba(15,23,42,.045)}.nn-professional-sheet .nn-sheet-stats>div:nth-child(1){border-bottom:4px solid #2563eb!important}.nn-professional-sheet .nn-sheet-stats>div:nth-child(2){border-bottom:4px solid #16a34a!important}.nn-professional-sheet .nn-sheet-stats>div:nth-child(3){border-bottom:4px solid #dc2626!important}.nn-professional-sheet .nn-sheet-stats>div:nth-child(4){border-bottom:4px solid #64748b!important}.nn-professional-sheet .nn-sheet-stats>div:nth-child(5){border-bottom:4px solid #7c3aed!important}.nn-professional-sheet .nn-sheet-stats small{font-weight:750;letter-spacing:.06em}.nn-professional-sheet .nn-sheet-stats strong{font-size:1.08rem;color:#0f172a}.nn-performance-label{display:flex;justify-content:space-between;align-items:center;margin:0 28px 7px;color:#475569;font-size:.76rem;font-weight:750}.nn-professional-sheet .nn-sheet-meter{height:10px!important;margin:0 28px 22px!important;background:#e6edf6!important;border-radius:999px!important}.nn-professional-sheet .nn-sheet-meter span{border-radius:999px;background:linear-gradient(90deg,#2563eb,#7c3aed,#0ea5b7)!important}.nn-verification-strip{display:flex;align-items:center;gap:13px;margin:0 28px 22px;padding:15px 17px;border:1px dashed #b8c8dd;border-radius:16px;background:#f8fbff}.nn-verified-seal{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:2px solid #16a34a;border-radius:50%;color:#15803d;font-size:1.15rem;font-weight:900}.nn-verification-copy{min-width:0}.nn-verification-copy strong{display:block;margin-top:3px;color:#0f172a;font-size:.83rem;overflow-wrap:anywhere}.nn-issued-copy{margin-left:auto;text-align:right;color:#64748b;font-size:.72rem}.nn-issued-copy strong{display:block;color:#334155}.nn-professional-sheet .nn-sheet-actions{padding:0 28px 25px!important}.nn-professional-sheet .nn-sheet-actions .btn{border-radius:11px;font-weight:700}.nn-professional-sheet .mt-review-item{padding:16px;margin:12px 28px!important;border:1px solid #e2e8f0;border-radius:14px;background:#fff}.nn-certificate-note{padding:0 28px 22px;text-align:center;color:#7b8798;font-size:.68rem}.nn-certificate-note strong{color:#1e3a8a}@media(max-width:767px){.nn-professional-sheet{border-radius:19px!important}.nn-professional-sheet .nn-sheet-brand{padding:16px!important;align-items:flex-start!important;gap:10px}.nn-professional-sheet .nn-mode-badge{font-size:.56rem;text-align:right}.nn-professional-sheet .nn-sheet-hero{padding:28px 15px 25px!important}.nn-result-overview{grid-template-columns:1fr auto;gap:15px;padding:18px 15px}.nn-candidate-avatar{width:52px;height:52px;flex-basis:52px;border-radius:15px}.nn-score-ring{width:90px;height:90px}.nn-score-ring:before{inset:8px}.nn-score-ring strong{font-size:1.13rem}.nn-decision-card{grid-column:1/-1}.nn-professional-sheet .nn-sheet-grid{grid-template-columns:repeat(2,1fr)!important;padding:17px 15px 10px!important}.nn-professional-sheet .nn-sheet-grid>div{padding:12px 10px 11px!important;min-height:75px}.nn-professional-sheet .nn-sheet-grid>div:before{display:none}.nn-professional-sheet .nn-sheet-stats{grid-template-columns:repeat(2,1fr)!important;padding:7px 15px 14px!important}.nn-professional-sheet .nn-sheet-stats>div:first-child{grid-column:1/-1}.nn-performance-label{margin:0 15px 7px}.nn-professional-sheet .nn-sheet-meter{margin:0 15px 18px!important}.nn-verification-strip{margin:0 15px 18px;padding:13px}.nn-issued-copy{display:none}.nn-professional-sheet .nn-sheet-actions{padding:0 15px 20px!important}.nn-professional-sheet .mt-review-item{margin:10px 15px!important}.nn-certificate-note{padding:0 15px 18px}}@media print{body{background:#fff!important}.nn-professional-sheet{box-shadow:none!important;border:1px solid #cbd5e1!important;border-radius:0!important}.nn-professional-sheet:before{color:rgba(30,64,175,.025)!important}.nn-professional-sheet .nn-sheet-actions,#answerReview{display:none!important}.nn-result-overview,.nn-verification-strip,.nn-professional-sheet .nn-sheet-grid,.nn-professional-sheet .nn-sheet-stats{break-inside:avoid}.nn-certificate-note{padding-bottom:12px}}
+</style>
 <script>
 (function(){
     const candidate = {$candidateJson};
+    const meta = {$resultMetaJson};
+    const escapeHtml = function(value){ return String(value == null ? '' : value).replace(/[&<>"']/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]; }); };
     const form = document.getElementById('mockTestForm');
     if (form && candidate.name) {
         const fields = {
@@ -175,7 +203,8 @@ $enhancementScript = <<<HTML
             public_candidate_email: candidate.email,
             public_candidate_state: candidate.state
         };
-        Object.entries(fields).forEach(([name,value]) => {
+        Object.entries(fields).forEach(function(entry) {
+            const name = entry[0], value = entry[1];
             let input = form.querySelector('input[name="' + name + '"]');
             if (!input) { input = document.createElement('input'); input.type = 'hidden'; input.name = name; form.appendChild(input); }
             input.value = value || '';
@@ -188,12 +217,53 @@ $enhancementScript = <<<HTML
         alert.textContent = 'Candidate: ' + candidate.name + ' · ' + candidate.state;
         instructionBody.prepend(alert);
     }
-    const grid = document.querySelector('.nn-sheet-grid');
-    if (grid && candidate.name) {
-        const cells = grid.querySelectorAll(':scope > div');
-        if (cells[0]) { const strong = cells[0].querySelector('strong'); if (strong) strong.textContent = candidate.name; }
-        if (cells[1]) { const small = cells[1].querySelector('small'); const strong = cells[1].querySelector('strong'); if (small) small.textContent = 'State'; if (strong) strong.textContent = candidate.state || '—'; }
+    if (!meta) return;
+    const sheet = document.querySelector('.nn-exam-sheet');
+    if (!sheet || sheet.dataset.professionalReady === '1') return;
+    sheet.dataset.professionalReady = '1';
+    sheet.classList.add('nn-professional-sheet');
+
+    const initials = String(meta.candidate || 'NN').trim().split(/\s+/).slice(0,2).map(function(part){ return part.charAt(0).toUpperCase(); }).join('') || 'NN';
+    const overview = document.createElement('section');
+    overview.className = 'nn-result-overview';
+    overview.innerHTML = '<div class="nn-candidate-profile"><div class="nn-candidate-avatar">' + escapeHtml(initials) + '</div><div class="nn-candidate-copy"><small>Candidate</small><h2>' + escapeHtml(meta.candidate) + '</h2><div class="nn-contact-line">' + escapeHtml(meta.state) + (meta.mobile ? ' · ' + escapeHtml(meta.mobile) : '') + '</div><div class="nn-contact-line">' + escapeHtml(meta.email) + '</div></div></div>' +
+        '<div class="nn-score-ring" style="--score:' + Math.max(0,Math.min(100,Number(meta.percentage)||0)) + '"><div><strong>' + Number(meta.percentage).toFixed(1) + '%</strong><span>Performance</span></div></div>' +
+        '<div class="nn-decision-card ' + (meta.passed ? 'passed' : 'failed') + '"><small>Final Result</small><strong>' + (meta.passed ? 'QUALIFIED / PASSED' : 'NEEDS PRACTICE') + '</strong><div class="nn-result-score">Score: ' + Number(meta.score).toFixed(2) + ' out of ' + Number(meta.maximumScore).toFixed(2) + '</div></div>';
+    const hero = sheet.querySelector('.nn-sheet-hero');
+    if (hero) hero.insertAdjacentElement('afterend', overview);
+
+    const grid = sheet.querySelector('.nn-sheet-grid');
+    if (grid) {
+        const cells = Array.from(grid.children);
+        if (cells[0]) cells[0].remove();
+        if (cells[1]) cells[1].remove();
+        const remaining = Array.from(grid.children);
+        if (remaining[3]) {
+            const label = remaining[3].querySelector('small');
+            const value = remaining[3].querySelector('strong');
+            if (label) label.textContent = 'Total Questions';
+            if (value) value.textContent = String(meta.questions);
+        }
     }
+
+    const meter = sheet.querySelector('.nn-sheet-meter');
+    if (meter) {
+        const label = document.createElement('div');
+        label.className = 'nn-performance-label';
+        label.innerHTML = '<span>Overall performance</span><strong>' + Number(meta.percentage).toFixed(1) + '%</strong>';
+        meter.insertAdjacentElement('beforebegin', label);
+    }
+
+    const verification = document.createElement('section');
+    verification.className = 'nn-verification-strip';
+    verification.innerHTML = '<div class="nn-verified-seal">✓</div><div class="nn-verification-copy"><small>Digitally Verified Result</small><strong>' + escapeHtml(meta.reference) + '</strong></div><div class="nn-issued-copy"><span>Issued on</span><strong>' + escapeHtml(meta.issuedAt) + '</strong></div>';
+    const actions = sheet.querySelector('.nn-sheet-actions');
+    if (actions) actions.insertAdjacentElement('beforebegin', verification);
+
+    const note = document.createElement('div');
+    note.className = 'nn-certificate-note';
+    note.innerHTML = 'This computer-generated marksheet is issued by <strong>NaukariNotice</strong> and does not require a physical signature.';
+    if (actions) actions.insertAdjacentElement('afterend', note);
 })();
 </script>
 <script src="{$examRuntimeUrl}"></script>
