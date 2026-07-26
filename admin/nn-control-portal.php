@@ -56,6 +56,22 @@ function adminFindAccount(mysqli $conn, string $username): ?array
     return is_array($account) ? $account : null;
 }
 
+/**
+ * admin_login_history was originally linked to the legacy admins table.
+ * Managed accounts live in admin_users and can have IDs that do not exist in
+ * admins, so their history must be stored without the legacy foreign-key ID.
+ * The username and account source remain available in the session/history.
+ */
+function adminLoginHistoryId(?array $account): ?int
+{
+    if (!is_array($account) || ($account['account_source'] ?? '') !== 'admins') {
+        return null;
+    }
+
+    $id = (int) ($account['id'] ?? 0);
+    return $id > 0 ? $id : null;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim((string) ($_POST['username'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
@@ -81,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($accountActive && $passwordCorrect) {
                 $adminId = (int) $admin['id'];
                 adminClearThrottle($conn, $username, $clientIp);
-                adminRecordLoginHistory($conn, $adminId, $username, $clientIp, true, '');
+                adminRecordLoginHistory($conn, adminLoginHistoryId($admin), $username, $clientIp, true, '');
                 session_regenerate_id(true);
 
                 $_SESSION['admin_id'] = $adminId;
@@ -117,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $failureReason = !$accountExists ? 'unknown_username' : (!$accountActive ? 'inactive_account' : 'incorrect_password');
-            adminRecordLoginHistory($conn, $accountExists ? (int) $admin['id'] : null, $username, $clientIp, false, $failureReason);
+            adminRecordLoginHistory($conn, adminLoginHistoryId($admin), $username, $clientIp, false, $failureReason);
             $newThrottle = adminRegisterFailedAttempt($conn, $username, $clientIp);
 
             if ($newThrottle['blocked']) {
