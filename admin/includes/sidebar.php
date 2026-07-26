@@ -15,7 +15,7 @@ function adminSidebarOpen(array $needles, string $currentPath): bool
 }
 
 $jobsOpen = adminSidebarOpen(['/admin/jobs/'], $currentPath);
-$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/public-mock-tests-v2.php', '/admin/institution-mock-tests.php', '/admin/institute-test-builder.php', '/admin/institute-results.php', '/admin/institute-attempt.php', '/admin/institute-analytics.php'], $currentPath);
+$mockTestsOpen = adminSidebarOpen(['/admin/mock-tests/', '/admin/public-mock-tests-v2.php', '/admin/public-test-results.php', '/admin/public-attempt.php', '/admin/institution-mock-tests.php', '/admin/institute-test-builder.php', '/admin/institute-results.php', '/admin/institute-attempt.php', '/admin/institute-analytics.php'], $currentPath);
 $nnNewsOpen = adminSidebarOpen(['/admin/nn-news/'], $currentPath);
 $cmsOpen = adminSidebarOpen(['/admin/content/'], $currentPath);
 $contentOpen = adminSidebarOpen(['/admin/categories/', '/admin/breaking-news/'], $currentPath);
@@ -57,6 +57,7 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
             <div class="side-section-label px-3 pt-2">Public Mock Tests</div>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/edit-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/edit-test.php"><i class="bi bi-plus-circle me-1"></i> Add Public Test</a>
             <a class="side-link<?= adminSidebarActive('/admin/public-mock-tests-v2.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/public-mock-tests-v2.php"><i class="bi bi-globe2 me-1"></i> Manage Public Tests</a>
+            <a class="side-link<?= adminSidebarActive('/admin/public-test-results.php', $currentPath) . adminSidebarActive('/admin/public-attempt.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/public-test-results.php"><i class="bi bi-people-fill me-1"></i> Completed Candidates</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/question-bank.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/question-bank.php"><i class="bi bi-database me-1"></i> Question Bank</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/import-questions.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/import-questions.php"><i class="bi bi-file-earmark-arrow-up me-1"></i> Import Questions</a>
             <a class="side-link<?= adminSidebarActive('/admin/mock-tests/generate-test.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/mock-tests/generate-test.php"><i class="bi bi-shuffle me-1"></i> Generate Public Test</a>
