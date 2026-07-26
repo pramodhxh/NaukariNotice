@@ -136,6 +136,8 @@ $premiumMetaJson = json_encode(
 
 $privateAssets = '<link rel="stylesheet" href="'
     . htmlspecialchars(assetUrl('css/private-premium-marksheet.css'), ENT_QUOTES, 'UTF-8')
+    . '"><link rel="stylesheet" media="print" href="'
+    . htmlspecialchars(assetUrl('css/private-premium-marksheet-print.css'), ENT_QUOTES, 'UTF-8')
     . '"><script id="privatePremiumMarksheetData" type="application/json">'
     . ($premiumMetaJson ?: 'null')
     . '</script><script defer src="'
