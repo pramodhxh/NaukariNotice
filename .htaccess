@@ -4,6 +4,11 @@ Options -Indexes -MultiViews
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # The retired staging hostname must never serve duplicate production content.
+    # 410 tells search engines that every URL on this host has been permanently removed.
+    RewriteCond %{HTTP_HOST} ^staging\.naukarinotice\.in(?::[0-9]+)?$ [NC]
+    RewriteRule ^ - [G,L]
+
     RewriteRule ^staging(?:/.*)?$ - [R=410,L,NC]
 
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
