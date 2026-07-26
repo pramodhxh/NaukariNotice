@@ -127,5 +127,5 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
 <script defer src="<?= SITE_URL ?>/assets/js/institution-workflow.js"></script>
 <?php endif; ?>
 <?php if (str_contains($currentPath, '/admin/content/') || str_contains($currentPath, '/admin/admit-cards/') || str_contains($currentPath, '/admin/results/')): ?>
-<script defer src="<?= SITE_URL ?>/assets/js/manual-content-link-fields.js?v=1"></script>
+<script defer src="<?= SITE_URL ?>/assets/js/manual-content-link-fields.js?v=2"></script>
 <?php endif; ?>
