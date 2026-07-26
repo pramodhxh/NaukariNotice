@@ -1,6 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
 
+    var mockRoot = document.querySelector('.mock-mega-root');
+    if (mockRoot && location.pathname.indexOf('register-institute') !== -1) {
+        mockRoot.classList.add('active-nav');
+    }
+
     var column = document.querySelector('.mock-private-column');
     if (column && !column.querySelector('.nn-register-institute-link')) {
         var browseLink = column.querySelector('.mock-feature-link');
