@@ -27,7 +27,7 @@ if (!empty($examResultData) && !empty($examRecord)) {
             ];
         }
 
-        $marks = $question['marks'] !== null
+        $marks = ($question['marks'] ?? null) !== null
             ? (float)$question['marks']
             : (float)($examRecord['marks_per_correct'] ?? 0);
         $subjectMap[$subject]['total']++;
@@ -134,16 +134,22 @@ $premiumMetaJson = json_encode(
     JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
 
+$privateAssetVersion = '20260726-print-v3';
+$versionedAsset = static function (string $path) use ($privateAssetVersion): string {
+    $url = assetUrl($path);
+    return $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . rawurlencode($privateAssetVersion);
+};
+
 $privateAssets = '<link rel="stylesheet" href="'
-    . htmlspecialchars(assetUrl('css/private-premium-marksheet.css'), ENT_QUOTES, 'UTF-8')
+    . htmlspecialchars($versionedAsset('css/private-premium-marksheet.css'), ENT_QUOTES, 'UTF-8')
     . '"><link rel="stylesheet" media="print" href="'
-    . htmlspecialchars(assetUrl('css/private-premium-marksheet-print.css'), ENT_QUOTES, 'UTF-8')
+    . htmlspecialchars($versionedAsset('css/private-premium-marksheet-print.css'), ENT_QUOTES, 'UTF-8')
     . '"><script id="privatePremiumMarksheetData" type="application/json">'
     . ($premiumMetaJson ?: 'null')
     . '</script><script defer src="'
-    . htmlspecialchars(assetUrl('js/private-premium-marksheet.js'), ENT_QUOTES, 'UTF-8')
+    . htmlspecialchars($versionedAsset('js/private-premium-marksheet.js'), ENT_QUOTES, 'UTF-8')
     . '"></script><script defer src="'
-    . htmlspecialchars(assetUrl('js/isolated-mock-exam.js'), ENT_QUOTES, 'UTF-8')
+    . htmlspecialchars($versionedAsset('js/isolated-mock-exam.js'), ENT_QUOTES, 'UTF-8')
     . '"></script>';
 
 if (stripos($examHtml, '</body>') !== false) {
