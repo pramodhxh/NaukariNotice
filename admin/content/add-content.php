@@ -114,3 +114,5 @@ $contentEditorConfig['manage_url'] = 'manage-content.php';
 $contentEditorConfig['show_type_switcher'] = true;
 
 require __DIR__ . '/../admit-cards/_manual-content-editor.php';
+?>
+<script src="../../assets/js/manual-content-rich-editor.js?v=1.0"></script>
