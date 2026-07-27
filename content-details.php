@@ -92,7 +92,7 @@ include 'includes/header.php';
 .mc-title{background:#a0003d;color:#fff;padding:12px 16px;text-align:center}.mc-title h1{margin:0;font-size:24px;line-height:1.25}.mc-body{padding:20px}
 .mc-section{margin-bottom:20px;border:1px solid #e0e0e0;border-radius:4px;overflow:hidden}.mc-section h3{margin:0;background:#f2a100;color:#111;padding:10px 14px;font-size:16px;line-height:1.3}
 .mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}
-.mc-rich-content{overflow-x:auto}.mc-rich-content p{margin:0 0 10px}.mc-rich-content ul,.mc-rich-content ol{margin:0 0 12px;padding-left:24px}.mc-rich-content table{width:100%;border-collapse:collapse;margin:8px 0 14px;background:#fff}.mc-rich-content th,.mc-rich-content td{border:1px solid #ced4da;padding:8px 10px;text-align:left;vertical-align:top}.mc-rich-content th{font-weight:700;background:#f8f9fa}.mc-rich-content a{color:#0645ad;text-decoration:underline}.mc-rich-content a:hover{color:#b00020}
+.mc-rich-content{overflow-x:auto}.mc-rich-content p{margin:0 0 10px}.mc-rich-content ul,.mc-rich-content ol{margin:0 0 12px;padding-left:24px}.mc-rich-content table{width:100%;border-collapse:collapse;margin:8px 0 14px;background:#fff}.mc-rich-content th,.mc-rich-content td{border:1px solid #ced4da;padding:8px 10px;text-align:left;vertical-align:top}.mc-rich-content th{font-weight:700;color:#ffffff !important;background:#0b3157 !important;border-color:#0b3157 !important;text-align:center;vertical-align:middle}.mc-rich-content a{color:#0645ad;text-decoration:underline}.mc-rich-content a:hover{color:#b00020}
 .mc-preview{background:#fff3cd;color:#664d03;padding:10px 15px;text-align:center;font-weight:700}.mc-featured{max-width:100%;height:auto;display:block;margin:0 auto 20px}
 .mc-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:8px 11px;color:#64748b;background:#fff;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;line-height:1.35}
 .mc-breadcrumb a{color:#174ea6;font-weight:650;text-decoration:none}.mc-breadcrumb a:hover{color:#b91c1c;text-decoration:underline;text-underline-offset:2px}.mc-breadcrumb-separator{color:#94a3b8}.mc-breadcrumb-current{min-width:0;color:#475569;overflow-wrap:anywhere}
@@ -133,9 +133,6 @@ function cdRichHtml(string $html): void {
     $html = trim($html);
     if ($html === '') return;
 
-    // Manual content is authored by administrators, but still allow only the
-    // formatting elements needed by our content editor and remove executable
-    // attributes/URLs before rendering it publicly.
     $allowed = '<p><br><strong><b><em><i><u><ul><ol><li><table><thead><tbody><tfoot><tr><th><td><a><h4><h5><h6><div><span>';
     $html = strip_tags($html, $allowed);
     $html = preg_replace('/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
