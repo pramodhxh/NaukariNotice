@@ -7,9 +7,7 @@ $routeType = isset($_GET['type']) ? trim((string) $_GET['type']) : '';
 $preview = isset($_GET['preview']) && $_GET['preview'] === '1';
 
 if ($preview) {
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-        session_start();
-    }
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
     $isAdminAuthenticated = !empty($_SESSION['admin_id']) || !empty($_SESSION['admin_logged_in']);
     if (!$isAdminAuthenticated) {
         http_response_code(403);
@@ -53,34 +51,19 @@ $linkStmt->execute();
 $links = $linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $typeRoutes = [
-    'result' => 'result',
-    'admit_card' => 'admit-card',
-    'answer_key' => 'answer-key',
-    'syllabus' => 'syllabus',
-    'admission' => 'admission',
-    'scholarship' => 'scholarship',
-    'scheme' => 'scheme',
-    'important_link' => 'important-link',
+    'result' => 'result', 'admit_card' => 'admit-card', 'answer_key' => 'answer-key',
+    'syllabus' => 'syllabus', 'admission' => 'admission', 'scholarship' => 'scholarship',
+    'scheme' => 'scheme', 'important_link' => 'important-link',
 ];
 $typeLabels = [
-    'result' => 'Results',
-    'admit_card' => 'Admit Cards',
-    'answer_key' => 'Answer Keys',
-    'syllabus' => 'Syllabus',
-    'admission' => 'Admissions',
-    'scholarship' => 'Scholarships',
-    'scheme' => 'Government Schemes',
-    'important_link' => 'Important Links',
+    'result' => 'Results', 'admit_card' => 'Admit Cards', 'answer_key' => 'Answer Keys',
+    'syllabus' => 'Syllabus', 'admission' => 'Admissions', 'scholarship' => 'Scholarships',
+    'scheme' => 'Government Schemes', 'important_link' => 'Important Links',
 ];
 $typeIndexes = [
-    'result' => '/results.php',
-    'admit_card' => '/admit-card.php',
-    'answer_key' => '/answer-keys.php',
-    'syllabus' => '/syllabus.php',
-    'admission' => '/admissions.php',
-    'scholarship' => '/scholarships.php',
-    'scheme' => '/schemes.php',
-    'important_link' => '/important-links.php',
+    'result' => '/results.php', 'admit_card' => '/admit-card.php', 'answer_key' => '/answer-keys.php',
+    'syllabus' => '/syllabus.php', 'admission' => '/admissions.php', 'scholarship' => '/scholarships.php',
+    'scheme' => '/schemes.php', 'important_link' => '/important-links.php',
 ];
 $contentType = (string) $content['content_type'];
 $preferredPath = $slug !== ''
@@ -91,8 +74,7 @@ $seoDescription = trim((string) ($content['meta_description'] ?? ''))
     ?: (trim((string) ($content['short_info'] ?? '')) ?: trim((string) ($content['description'] ?? '')));
 $seoCanonical = trim((string) ($content['canonical_url'] ?? '')) ?: rtrim(SITE_URL, '/') . $preferredPath;
 $seoImage = !empty($content['featured_image'])
-    ? rtrim(SITE_URL, '/') . '/uploads/images/manual-content/' . rawurlencode((string) $content['featured_image'])
-    : null;
+    ? rtrim(SITE_URL, '/') . '/uploads/images/manual-content/' . rawurlencode((string) $content['featured_image']) : null;
 $seoType = 'article';
 $seoRobots = $preview ? 'noindex,nofollow,noarchive' : 'index,follow';
 $seoBreadcrumbs = [
@@ -110,14 +92,14 @@ include 'includes/header.php';
 .mc-title{background:#a0003d;color:#fff;padding:12px 16px;text-align:center}.mc-title h1{margin:0;font-size:24px;line-height:1.25}.mc-body{padding:20px}
 .mc-section{margin-bottom:20px;border:1px solid #e0e0e0;border-radius:4px;overflow:hidden}.mc-section h3{margin:0;background:#f2a100;color:#111;padding:10px 14px;font-size:16px;line-height:1.3}
 .mc-section-content{padding:15px;line-height:1.75}.mc-lines{margin:0;padding-left:22px}
+.mc-rich-content{overflow-x:auto}.mc-rich-content p{margin:0 0 10px}.mc-rich-content ul,.mc-rich-content ol{margin:0 0 12px;padding-left:24px}.mc-rich-content table{width:100%;border-collapse:collapse;margin:8px 0 14px;background:#fff}.mc-rich-content th,.mc-rich-content td{border:1px solid #ced4da;padding:8px 10px;text-align:left;vertical-align:top}.mc-rich-content th{font-weight:700;background:#f8f9fa}.mc-rich-content a{color:#0645ad;text-decoration:underline}.mc-rich-content a:hover{color:#b00020}
 .mc-preview{background:#fff3cd;color:#664d03;padding:10px 15px;text-align:center;font-weight:700}.mc-featured{max-width:100%;height:auto;display:block;margin:0 auto 20px}
 .mc-breadcrumb{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:8px 11px;color:#64748b;background:#fff;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;line-height:1.35}
 .mc-breadcrumb a{color:#174ea6;font-weight:650;text-decoration:none}.mc-breadcrumb a:hover{color:#b91c1c;text-decoration:underline;text-underline-offset:2px}.mc-breadcrumb-separator{color:#94a3b8}.mc-breadcrumb-current{min-width:0;color:#475569;overflow-wrap:anywhere}
 .mc-links-title{background:#a0003d;color:#fff;padding:7px 10px;margin-top:18px;font-size:17px;line-height:1.35;font-weight:700;text-align:center}
 .mc-important-links{margin-bottom:0}.mc-important-links td{vertical-align:middle}.mc-important-links .link-label{width:52%;font-weight:700;text-align:left}.mc-important-links .link-action{text-align:center}
 .mc-important-links .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:145px;min-height:34px;margin:2px;padding:7px 12px;border:0;border-radius:7px;font-size:14px;line-height:1.2;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.14);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
-.mc-important-links .btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,0,0,.18);filter:brightness(1.03)}.mc-important-links .btn:active{transform:translateY(0);box-shadow:0 2px 5px rgba(0,0,0,.14)}
-.mc-important-links .btn-success{background:linear-gradient(135deg,#198754,#20a36a)}.mc-important-links .btn-primary{background:linear-gradient(135deg,#0d6efd,#2f80ff)}.mc-important-links .btn-danger{background:linear-gradient(135deg,#dc3545,#ef4d5b)}.mc-important-links .btn-warning{background:linear-gradient(135deg,#ffc107,#ffb300);color:#111!important}.mc-important-links .btn-info{background:linear-gradient(135deg,#0dcaf0,#39d3f2);color:#082f36!important}.mc-important-links .btn-dark{background:linear-gradient(135deg,#212529,#3b4147)}
+.mc-important-links .btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,0,0,.18);filter:brightness(1.03)}.mc-important-links .btn:active{transform:translateY(0);box-shadow:0 2px 5px rgba(0,0,0,.14)}.mc-important-links .btn-success{background:linear-gradient(135deg,#198754,#20a36a)}.mc-important-links .btn-primary{background:linear-gradient(135deg,#0d6efd,#2f80ff)}.mc-important-links .btn-danger{background:linear-gradient(135deg,#dc3545,#ef4d5b)}.mc-important-links .btn-warning{background:linear-gradient(135deg,#ffc107,#ffb300);color:#111!important}.mc-important-links .btn-info{background:linear-gradient(135deg,#0dcaf0,#39d3f2);color:#082f36!important}.mc-important-links .btn-dark{background:linear-gradient(135deg,#212529,#3b4147)}
 @media(max-width:767px){.mc-title{padding:10px 12px}.mc-title h1{font-size:20px;line-height:1.28}.mc-section h3{font-size:15px}.mc-breadcrumb{gap:5px;padding:7px 9px;font-size:11px}}
 @media(max-width:575.98px){.mc-important-links td{padding:8px}.mc-important-links .link-label{width:42%;font-size:13px;line-height:1.3}.mc-important-links .link-action{width:58%}.mc-important-links .btn{width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border-radius:6px;font-size:13px}}
 </style>
@@ -142,16 +124,46 @@ function cdLines(string $text): void {
     foreach ($lines as $line) echo '<li>' . htmlspecialchars($line) . '</li>';
     echo '</ul>';
 }
+
+function cdLooksLikeHtml(string $text): bool {
+    return (bool) preg_match('/<\/?(?:p|br|strong|b|em|i|u|ul|ol|li|table|thead|tbody|tfoot|tr|th|td|a|h[1-6]|div|span)\b/i', $text);
+}
+
+function cdRichHtml(string $html): void {
+    $html = trim($html);
+    if ($html === '') return;
+
+    // Manual content is authored by administrators, but still allow only the
+    // formatting elements needed by our content editor and remove executable
+    // attributes/URLs before rendering it publicly.
+    $allowed = '<p><br><strong><b><em><i><u><ul><ol><li><table><thead><tbody><tfoot><tr><th><td><a><h4><h5><h6><div><span>';
+    $html = strip_tags($html, $allowed);
+    $html = preg_replace('/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
+    $html = preg_replace('/\s+style\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html);
+    $html = preg_replace_callback('/\s+href\s*=\s*("|\')([^"\']*)\1/i', function ($m) {
+        $url = trim($m[2]);
+        if (preg_match('/^(?:https?:|mailto:|tel:|\/|#)/i', $url) && !preg_match('/^javascript:/i', $url)) {
+            return ' href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"';
+        }
+        return ' href="#"';
+    }, $html);
+    echo '<div class="mc-rich-content">' . $html . '</div>';
+}
+
 function cdSection(string $heading, string $content, bool $lines = true): void {
     if (trim($content) === '') return;
     echo '<div class="mc-section"><h3>' . htmlspecialchars($heading) . '</h3><div class="mc-section-content">';
-    $lines ? cdLines($content) : print(nl2br(htmlspecialchars($content)));
+    if (cdLooksLikeHtml($content)) cdRichHtml($content);
+    elseif ($lines) cdLines($content);
+    else print(nl2br(htmlspecialchars($content)));
     echo '</div></div>';
 }
+
 function cdLinkRow(string $label, string $url, string $buttonText, string $buttonClass, string $icon): void {
     if (trim($url) === '') return;
     echo '<tr><td class="link-label">' . htmlspecialchars($label) . '</td><td class="link-action"><a class="btn ' . htmlspecialchars($buttonClass) . '" href="' . htmlspecialchars($url) . '" target="_blank" rel="noopener noreferrer"><i class="bi ' . htmlspecialchars($icon) . '"></i>' . htmlspecialchars($buttonText) . '</a></td></tr>';
 }
+
 cdSection('Short Information', (string) ($content['short_info'] ?? ''), false);
 cdSection((string) ($content['important_dates_heading'] ?: 'Important Dates'), (string) ($content['important_dates_content'] ?? ''));
 cdSection((string) ($content['application_fee_heading'] ?: 'Application Fee'), (string) ($content['application_fee'] ?? ''));
@@ -176,7 +188,23 @@ if ($vacancyJson !== '') {
 <?php if ($showVacancy): ?><div class="mc-section"><h3><?php echo htmlspecialchars($content['vacancy_heading'] ?: 'Vacancy Details'); ?></h3><div class="mc-section-content"><div id="publicVacancyTable" data-vacancy="<?php echo htmlspecialchars($vacancyJson, ENT_QUOTES); ?>"></div></div></div><?php endif; ?>
 <?php $sections = json_decode((string) ($content['custom_sections'] ?? '[]'), true); if (is_array($sections)): foreach ($sections as $section): if (empty($section['heading']) && empty($section['content'])) continue; ?>
 <div class="mc-section"><h3><?php echo htmlspecialchars($section['heading'] ?? 'Additional Information'); ?></h3><div class="mc-section-content" style="color:<?php echo htmlspecialchars($section['color'] ?? '#212529'); ?>;<?php echo !empty($section['underline']) ? 'text-decoration:underline;' : ''; ?>">
-<?php $type = $section['type'] ?? 'bullet'; if ($type === 'text') echo nl2br(htmlspecialchars($section['content'] ?? '')); else { $tag = $type === 'numbered' ? 'ol' : 'ul'; echo '<' . $tag . ' class="mc-lines">'; foreach (preg_split('/\r\n|\r|\n/', trim((string) ($section['content'] ?? ''))) as $line) { $line = trim($line); if ($line !== '') echo '<li>' . htmlspecialchars($line) . '</li>'; } echo '</' . $tag . '>'; } ?>
+<?php
+$type = $section['type'] ?? 'bullet';
+$sectionContent = (string) ($section['content'] ?? '');
+if (cdLooksLikeHtml($sectionContent)) {
+    cdRichHtml($sectionContent);
+} elseif ($type === 'text') {
+    echo nl2br(htmlspecialchars($sectionContent));
+} else {
+    $tag = $type === 'numbered' ? 'ol' : 'ul';
+    echo '<' . $tag . ' class="mc-lines">';
+    foreach (preg_split('/\r\n|\r|\n/', trim($sectionContent)) as $line) {
+        $line = trim($line);
+        if ($line !== '') echo '<li>' . htmlspecialchars($line) . '</li>';
+    }
+    echo '</' . $tag . '>';
+}
+?>
 </div></div>
 <?php endforeach; endif; ?>
 <?php cdSection((string) ($content['how_to_apply_heading'] ?: 'How to Apply'), (string) ($content['how_to_apply'] ?? '')); cdSection('Description', (string) ($content['description'] ?? ''), false); ?>
