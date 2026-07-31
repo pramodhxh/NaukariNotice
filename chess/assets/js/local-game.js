@@ -25,10 +25,10 @@
     const blackPlayer = document.getElementById('blackPlayer');
 
     function pieceSprite(piece) {
-        const colour = piece.color === 'w' ? 'white' : 'black';
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
         const label = (piece.color === 'w' ? 'White ' : 'Black ') + names[piece.type];
-        return '<span class="piece-sprite piece-' + colour + ' piece-' + piece.type + '" role="img" aria-label="' + label + '"></span>';
+        const asset = 'assets/images/pieces/' + piece.color + piece.type + '.webp';
+        return '<img class="piece-image" src="' + asset + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
     }
 
     function displaySquares() {
