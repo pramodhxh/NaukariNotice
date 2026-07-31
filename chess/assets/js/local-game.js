@@ -174,28 +174,24 @@
         historyElement.scrollTop = historyElement.scrollHeight;
     }
 
-    function capturedTrayMarkup(colour, counts) {
+    function capturedTrayMarkup(lostColour) {
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
-        const order = ['q','r','b','n','p'];
-        const groups = order.filter(type => counts[type] > 0).map(type => {
-            const count = counts[type];
-            const side = colour === 'w' ? 'white' : 'black';
-            const label = count + ' captured ' + side + ' ' + names[type] + (count > 1 ? 's' : '');
-            return '<span class="captured-piece-group" role="img" aria-label="' + label + '">'
-                + '<img class="captured-piece-image" src="' + pieceAssets[colour + type] + '" alt="" draggable="false">'
-                + '<b>×' + count + '</b></span>';
-        });
-        return groups.length ? groups.join('') : '<span class="no-captures" aria-label="No pieces captured">—</span>';
+        const side = lostColour === 'w' ? 'white' : 'black';
+        const capturedInOrder = game.history({ verbose: true })
+            .filter(move => move.captured && move.color !== lostColour)
+            .map((move, index) => {
+                const label = 'Captured ' + side + ' ' + names[move.captured] + ', capture ' + (index + 1);
+                return '<img class="captured-piece-image" src="' + pieceAssets[lostColour + move.captured] + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
+            });
+
+        return capturedInOrder.length
+            ? capturedInOrder.join('')
+            : '<span class="no-captures" aria-label="No pieces captured">—</span>';
     }
 
     function updateCaptured() {
-        const current = { w: { ...initialCounts }, b: { ...initialCounts } };
-        game.board().forEach(row => row.forEach(piece => {
-            if (piece) current[piece.color][piece.type] -= 1;
-        }));
-
-        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('w', current.w);
-        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('b', current.b);
+        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('w');
+        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('b');
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
