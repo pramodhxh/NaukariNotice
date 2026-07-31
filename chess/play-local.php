@@ -8,59 +8,69 @@ declare(strict_types=1);
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="googlebot" content="noindex,nofollow,noarchive">
-    <meta name="description" content="Play a local two-player chess match in NN Chess Arena.">
+    <meta name="description" content="Play a local chess match in NN Chess Arena.">
     <title>Local Match | NN Chess Arena</title>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css">
 </head>
-<body class="arena-body game-page">
-<nav class="arena-nav">
-    <div class="container d-flex align-items-center justify-content-between">
-        <a class="arena-brand" href="./"><span class="brand-mark">NN</span><span><strong>NN Chess Arena</strong><small>Local Match</small></span></a>
-        <a class="back-link" href="./">← Lobby</a>
-    </div>
-</nav>
+<body class="kingdom-body battle-body">
+<div class="mobile-arena battle-arena">
+    <header class="kingdom-topbar battle-topbar">
+        <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
+        <div class="battle-spacer"></div>
+        <strong class="match-label">LOCAL TABLE</strong>
+        <div class="top-actions"><button type="button" aria-label="Messages">💬</button><button type="button" aria-label="Settings">⚙</button></div>
+    </header>
 
-<main class="game-shell container">
-    <section class="game-stage">
-        <div class="player-strip opponent" id="blackPlayer">
-            <div class="player-avatar">B</div>
-            <div><small>BLACK</small><strong>Player 2</strong></div>
-            <div class="captured" id="blackCaptured" aria-label="Pieces captured by black"></div>
-        </div>
+    <main class="battle-main">
+        <section class="versus-card">
+            <div class="fighter white-fighter">
+                <div class="fighter-avatar">♘</div>
+                <strong>Player 1</strong>
+                <small>White · 1200</small>
+                <b id="whiteClock">10:00</b>
+            </div>
+            <div class="stake-panel"><span>250 coins</span><strong>VS</strong><small>Local match</small></div>
+            <div class="fighter black-fighter">
+                <div class="fighter-avatar">♞</div>
+                <strong>Player 2</strong>
+                <small>Black · 1200</small>
+                <b id="blackClock">10:00</b>
+            </div>
+        </section>
 
-        <div class="board-wrap">
+        <section class="battle-status">
+            <div id="whitePlayer" class="hidden-player current"><div class="player-avatar">W</div><strong>Player 1</strong><div id="whiteCaptured" class="captured"></div></div>
+            <div><small>MATCH STATUS</small><h1 id="gameStatus">White to move</h1><p id="gameMessage">Select a piece, then choose a highlighted legal square.</p></div>
+            <div id="blackPlayer" class="hidden-player"><div class="player-avatar">B</div><strong>Player 2</strong><div id="blackCaptured" class="captured"></div></div>
+        </section>
+
+        <section class="royal-board-frame">
+            <div class="board-coins"><span>♜</span><b>NN</b><span>♖</span></div>
             <div id="chessboard" class="chessboard" role="grid" aria-label="Interactive chessboard"></div>
-        </div>
+        </section>
 
-        <div class="player-strip current" id="whitePlayer">
-            <div class="player-avatar">W</div>
-            <div><small>WHITE</small><strong>Player 1</strong></div>
-            <div class="captured" id="whiteCaptured" aria-label="Pieces captured by white"></div>
-        </div>
-    </section>
+        <section class="battle-tools">
+            <button id="undoMove" class="round-wood" type="button" title="Undo">↶</button>
+            <button id="flipBoard" class="round-wood" type="button" title="Flip board">⟳</button>
+            <button id="showMoves" class="round-wood" type="button" title="Move history">📜</button>
+            <button id="newGame" class="round-wood danger-tool" type="button" title="New game">⚔</button>
+        </section>
 
-    <aside class="game-panel">
-        <div class="status-card">
-            <small>MATCH STATUS</small>
-            <h1 id="gameStatus">White to move</h1>
-            <p id="gameMessage">Select a piece, then choose a highlighted legal square.</p>
-        </div>
-        <div class="move-card">
-            <div class="panel-title"><h2>Moves</h2><span id="moveCount">0</span></div>
+        <section class="battle-history" id="historyPanel" hidden>
+            <div class="panel-title"><h2>Move History</h2><span id="moveCount">0</span></div>
             <ol id="moveHistory" class="move-history"><li class="empty-history">No moves yet</li></ol>
-        </div>
-        <div class="game-actions">
-            <button id="undoMove" class="btn arena-secondary" type="button">Undo</button>
-            <button id="flipBoard" class="btn arena-secondary" type="button">Flip Board</button>
-            <button id="newGame" class="btn arena-danger" type="button">New Game</button>
-        </div>
-        <p class="keyboard-note">Promotion automatically selects a queen in this first playable build.</p>
-    </aside>
-</main>
+        </section>
+    </main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="assets/js/local-game.js"></script>
+<script>
+document.getElementById('showMoves').addEventListener('click', function () {
+    const panel = document.getElementById('historyPanel');
+    panel.hidden = !panel.hidden;
+});
+</script>
 </body>
 </html>
