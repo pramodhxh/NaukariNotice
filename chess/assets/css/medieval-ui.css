@@ -1060,3 +1060,55 @@
         height:14px;
     }
 }
+
+
+/* Individual captured pieces in chronological order */
+.captured-piece-tray {
+    min-height:34px;
+    max-height:36px;
+    justify-content:flex-start;
+    align-content:center;
+    flex-wrap:wrap;
+    gap:0 1px;
+    overflow:visible;
+}
+.captured-piece-tray > .captured-piece-image {
+    width:16px;
+    height:16px;
+    flex:0 0 16px;
+}
+.fighter-capture-row {
+    min-height:38px;
+}
+
+@media (max-width:699.98px) {
+    .fighter-capture-row {
+        min-height:29px;
+    }
+    .captured-piece-tray {
+        min-height:26px;
+        max-height:28px;
+        justify-content:center;
+        gap:0;
+    }
+    .captured-piece-tray > .captured-piece-image {
+        width:13px;
+        height:13px;
+        flex-basis:13px;
+    }
+}
+
+@media (max-width:699.98px) and (max-height:700px) {
+    .fighter-capture-row {
+        min-height:25px;
+    }
+    .captured-piece-tray {
+        min-height:22px;
+        max-height:24px;
+    }
+    .captured-piece-tray > .captured-piece-image {
+        width:11px;
+        height:11px;
+        flex-basis:11px;
+    }
+}
