@@ -1112,3 +1112,36 @@
         flex-basis:11px;
     }
 }
+
+
+/* Keep match status clear of the board badge */
+.battle-status {
+    position:relative;
+    z-index:12;
+    overflow:visible;
+}
+.battle-status h1 {
+    line-height:1.25;
+    padding-bottom:2px;
+    overflow:visible;
+}
+@media (max-width:699.98px) {
+    .battle-status {
+        padding:3px 2px 10px;
+    }
+    .royal-board-frame {
+        margin-top:2px;
+    }
+}
+@media (max-width:699.98px) and (max-height:700px) {
+    .battle-status {
+        padding:1px 1px 7px;
+    }
+    .battle-status h1 {
+        line-height:1.2;
+        padding-bottom:1px;
+    }
+    .royal-board-frame {
+        margin-top:1px;
+    }
+}
