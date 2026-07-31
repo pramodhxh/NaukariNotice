@@ -2,27 +2,7 @@
 include 'includes/db.php';
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
-$seoTitle = $page > 1
-    ? 'Government Exam Admit Cards – Page ' . $page . ' | NaukariNotice'
-    : 'Government Exam Admit Cards 2026 | NaukariNotice';
-$seoDescription = 'Download the latest government exam admit cards and hall tickets, with exam dates and official download links.';
-$seoCanonical = rtrim(SITE_URL, '/') . '/admit-card.php' . ($page > 1 ? '?page=' . $page : '');
-$seoBreadcrumbs = [
-    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
-    ['name' => 'Government Exam Admit Cards', 'url' => $seoCanonical],
-];
-
-include 'includes/header.php';
-?>
-
-<div class="site-shell">
-
-<?php
-include 'includes/navbar.php';
-include 'includes/breaking-news.php';
-
 $limit = 20;
-$offset = ($page - 1) * $limit;
 
 /*
  * Sources:
@@ -53,7 +33,9 @@ $totalQuery = $conn->query("
         (
             SELECT COUNT(*)
             FROM jobs
-            WHERE admit_card_link IS NOT NULL
+            WHERE publication_status = 'published'
+              AND deleted_at IS NULL
+              AND admit_card_link IS NOT NULL
               AND admit_card_link != ''
         ) AS total
 ");
@@ -61,6 +43,32 @@ $totalQuery = $conn->query("
 $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
 $totalPages = max(1, (int) ceil($totalRecords / $limit));
+
+if ($page > $totalPages) {
+    header('Location: ' . rtrim(SITE_URL, '/') . '/admit-card.php' . ($totalPages > 1 ? '?page=' . $totalPages : ''), true, 301);
+    exit;
+}
+
+$seoTitle = $page > 1
+    ? 'Government Exam Admit Cards – Page ' . $page . ' | NaukariNotice'
+    : 'Government Exam Admit Cards 2026 | NaukariNotice';
+$seoDescription = 'Download the latest government exam admit cards and hall tickets, with exam dates and official download links.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/admit-card.php' . ($page > 1 ? '?page=' . $page : '');
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Government Exam Admit Cards', 'url' => $seoCanonical],
+];
+
+include 'includes/header.php';
+?>
+
+<div class="site-shell">
+
+<?php
+include 'includes/navbar.php';
+include 'includes/breaking-news.php';
+
+$offset = ($page - 1) * $limit;
 
 $stmt = $conn->prepare("
     (
@@ -135,7 +143,9 @@ $stmt = $conn->prepare("
             ) COLLATE utf8mb4_unicode_ci AS final_link,
             CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type
         FROM jobs j
-        WHERE j.admit_card_link IS NOT NULL
+        WHERE j.publication_status = 'published'
+          AND j.deleted_at IS NULL
+          AND j.admit_card_link IS NOT NULL
           AND j.admit_card_link != ''
     )
 
