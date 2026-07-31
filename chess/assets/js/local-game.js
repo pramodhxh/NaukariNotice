@@ -174,9 +174,18 @@
         historyElement.scrollTop = historyElement.scrollHeight;
     }
 
-    function capturedPieceMarkup(colour, type) {
+    function capturedTrayMarkup(colour, counts) {
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
-        return '<img class="captured-piece-image" src="' + pieceAssets[colour + type] + '" alt="" role="img" aria-label="Captured ' + (colour === 'w' ? 'white ' : 'black ') + names[type] + '" draggable="false">';
+        const order = ['q','r','b','n','p'];
+        const groups = order.filter(type => counts[type] > 0).map(type => {
+            const count = counts[type];
+            const side = colour === 'w' ? 'white' : 'black';
+            const label = count + ' captured ' + side + ' ' + names[type] + (count > 1 ? 's' : '');
+            return '<span class="captured-piece-group" role="img" aria-label="' + label + '">'
+                + '<img class="captured-piece-image" src="' + pieceAssets[colour + type] + '" alt="" draggable="false">'
+                + '<b>×' + count + '</b></span>';
+        });
+        return groups.length ? groups.join('') : '<span class="no-captures" aria-label="No pieces captured">—</span>';
     }
 
     function updateCaptured() {
@@ -185,20 +194,8 @@
             if (piece) current[piece.color][piece.type] -= 1;
         }));
 
-        const order = ['q','r','b','n','p'];
-        const capturedByWhite = [];
-        const capturedByBlack = [];
-        order.forEach(type => {
-            for (let i = 0; i < current.b[type]; i++) capturedByWhite.push(capturedPieceMarkup('b', type));
-            for (let i = 0; i < current.w[type]; i++) capturedByBlack.push(capturedPieceMarkup('w', type));
-        });
-
-        document.getElementById('whiteCaptured').innerHTML = capturedByWhite.length
-            ? capturedByWhite.join('')
-            : '<span class="no-captures" aria-label="No pieces captured">—</span>';
-        document.getElementById('blackCaptured').innerHTML = capturedByBlack.length
-            ? capturedByBlack.join('')
-            : '<span class="no-captures" aria-label="No pieces captured">—</span>';
+        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('b', current.b);
+        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('w', current.w);
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
