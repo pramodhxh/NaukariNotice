@@ -221,3 +221,26 @@ body.arena-body {
     .player-strip { grid-template-columns: 2.45rem 6.2rem 1fr; padding-right: .2rem; padding-left: .2rem; }
     .piece-svg { width: 88%; height: 88%; }
 }
+
+
+/* Production 3D chess pieces */
+.piece-image {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 96%;
+    height: 96%;
+    object-fit: contain;
+    object-position: center bottom;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 .18rem .12rem rgba(0,0,0,.46));
+    transform: translateY(-2%);
+    transition: transform .16s ease, filter .16s ease;
+}
+.square:hover .piece-image,
+.square.selected .piece-image {
+    transform: translateY(-7%) scale(1.045);
+    filter: drop-shadow(0 .34rem .2rem rgba(0,0,0,.58));
+}
