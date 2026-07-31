@@ -243,3 +243,73 @@
     .wood-button { width:88%;font-size:16px; }
     .room-grid { grid-template-columns:1fr; }
 }
+
+
+/* Medieval battle board */
+.battle-arena { min-height:100vh;background:#241914; }
+.battle-topbar { grid-template-columns:42px 1fr auto auto; }
+.battle-topbar .back-button { display:grid;place-items:center;text-decoration:none; }
+.match-label { color:#d7b47b;font:700 12px system-ui;letter-spacing:.14em; }
+.battle-main {
+    min-height:calc(100vh - 58px);
+    padding:10px 10px 28px;
+    background:
+        radial-gradient(circle at 16px 16px,transparent 0 10px,rgba(117,75,49,.22) 11px 12px,transparent 13px) 0 0/45px 45px,
+        linear-gradient(#33241c,#211713);
+}
+.versus-card {
+    display:grid;grid-template-columns:1fr 78px 1fr;align-items:center;
+    padding:8px;border:4px ridge #7d461e;border-radius:10px;
+    color:#f4dfc0;background:linear-gradient(#8f3113,#4f1e12);
+    box-shadow:inset 0 0 18px rgba(0,0,0,.55),0 4px 8px #000;
+}
+.fighter { display:grid;justify-items:center;min-width:0;text-align:center; }
+.fighter-avatar {
+    display:grid;width:62px;height:62px;place-items:center;
+    border:4px solid #ce8e28;border-radius:50%;
+    background:radial-gradient(circle,#51336e,#171523 70%);
+    font-size:42px;box-shadow:0 3px 5px #000;
+}
+.black-fighter .fighter-avatar { color:#b9d3dd;background:radial-gradient(circle,#365169,#0c1722 72%); }
+.fighter strong { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px; }
+.fighter small { color:#d5aa78;font:10px system-ui; }
+.fighter b { margin-top:3px;padding:2px 8px;border-radius:4px;color:#ffdb61;background:#351b11;font:700 13px system-ui; }
+.stake-panel { display:grid;justify-items:center;color:#ffe178;text-align:center;font-family:system-ui; }
+.stake-panel span { font-size:11px; }
+.stake-panel strong { color:#fff0c5;font:900 25px Georgia; }
+.stake-panel small { color:#d3a46e;font-size:9px; }
+.battle-status { padding:8px 3px 5px;text-align:center; }
+.battle-status small { color:#bb8c55;font:700 9px system-ui;letter-spacing:.16em; }
+.battle-status h1 { margin:1px 0;color:#f3dcad;font-size:17px; }
+.battle-status p { margin:0;color:#9f8b78;font:11px system-ui; }
+.hidden-player { display:none; }
+
+.royal-board-frame {
+    position:relative;width:100%;aspect-ratio:1;
+    padding:10px;border:5px ridge #8c4b20;border-radius:5px;
+    background:linear-gradient(135deg,#4c210f,#b36a2c 45%,#3a190d);
+    box-shadow:inset 0 0 0 3px #251008,0 12px 18px rgba(0,0,0,.58);
+}
+.royal-board-frame .chessboard { border:2px solid #4a1d0b;box-shadow:inset 0 0 12px rgba(0,0,0,.45); }
+.royal-board-frame .square.light { background:linear-gradient(135deg,#f2dfa1,#d8ba6a); }
+.royal-board-frame .square.dark { background:linear-gradient(135deg,#a95324,#7e3218); }
+.board-coins {
+    position:absolute;z-index:9;top:-14px;left:50%;display:flex;align-items:center;gap:6px;
+    transform:translateX(-50%);padding:1px 9px;border:2px ridge #a8662e;border-radius:10px;
+    color:#ecd49c;background:#351c11;font-size:12px;
+}
+.board-coins b { color:#ffcb36;font:800 9px system-ui; }
+
+.battle-tools { display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;margin-top:18px; }
+.battle-tools .round-wood { color:#4b2915;font-size:23px; }
+.battle-tools .danger-tool { color:#5c170e;background:linear-gradient(#e8a567,#a3452f); }
+.battle-history { margin-top:15px;padding:12px;border:4px ridge #725038;border-radius:8px;background:#2b2420; }
+.battle-history .move-history { max-height:150px; }
+
+@media (max-width:380px) {
+    .versus-card { grid-template-columns:1fr 65px 1fr; }
+    .fighter-avatar { width:52px;height:52px;font-size:35px; }
+    .royal-board-frame { padding:7px; }
+    .battle-tools { grid-template-columns:repeat(4,51px);gap:7px; }
+    .battle-tools .round-wood { width:51px;height:51px; }
+}
