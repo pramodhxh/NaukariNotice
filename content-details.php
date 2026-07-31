@@ -44,17 +44,29 @@ if (($content['publication_status'] ?? '') !== 'published' && !$preview) {
     die('Content not found.');
 }
 
+$typeRoutes = [
+    'result' => 'result', 'admit_card' => 'admit-card', 'answer_key' => 'answer-key',
+    'syllabus' => 'syllabus', 'admission' => 'admission', 'scholarship' => 'scholarship',
+    'scheme' => 'scheme', 'important_link' => 'important-link',
+];
+
+$storedSlug = trim((string) ($content['slug'] ?? ''));
+$contentType = (string) ($content['content_type'] ?? '');
+if ($slug === '' && !$preview && $storedSlug !== '' && isset($typeRoutes[$contentType])) {
+    header(
+        'Location: ' . rtrim(SITE_URL, '/') . '/' . $typeRoutes[$contentType] . '/' . rawurlencode($storedSlug),
+        true,
+        301
+    );
+    exit;
+}
+
 $contentId = (int) ($content['id'] ?? 0);
 $linkStmt = $conn->prepare("SELECT * FROM manual_content_links WHERE content_id=? ORDER BY sort_order,id");
 $linkStmt->bind_param('i', $contentId);
 $linkStmt->execute();
 $links = $linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-$typeRoutes = [
-    'result' => 'result', 'admit_card' => 'admit-card', 'answer_key' => 'answer-key',
-    'syllabus' => 'syllabus', 'admission' => 'admission', 'scholarship' => 'scholarship',
-    'scheme' => 'scheme', 'important_link' => 'important-link',
-];
 $typeLabels = [
     'result' => 'Results', 'admit_card' => 'Admit Cards', 'answer_key' => 'Answer Keys',
     'syllabus' => 'Syllabus', 'admission' => 'Admissions', 'scholarship' => 'Scholarships',
@@ -65,10 +77,7 @@ $typeIndexes = [
     'syllabus' => '/syllabus.php', 'admission' => '/admissions.php', 'scholarship' => '/scholarships.php',
     'scheme' => '/schemes.php', 'important_link' => '/important-links.php',
 ];
-$contentType = (string) $content['content_type'];
-$preferredPath = $slug !== ''
-    ? '/' . $typeRoutes[$contentType] . '/' . rawurlencode($slug)
-    : '/content-details.php?id=' . $contentId;
+$preferredPath = '/' . $typeRoutes[$contentType] . '/' . rawurlencode($storedSlug);
 $seoTitle = trim((string) ($content['seo_title'] ?? '')) ?: (string) $content['title'] . ' | NaukariNotice';
 $seoDescription = trim((string) ($content['meta_description'] ?? ''))
     ?: (trim((string) ($content['short_info'] ?? '')) ?: trim((string) ($content['description'] ?? '')));

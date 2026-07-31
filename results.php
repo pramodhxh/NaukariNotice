@@ -2,6 +2,22 @@
 include 'includes/db.php';
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
+$limit = 20;
+$totalQuery = $conn->query("
+SELECT
+(SELECT COUNT(*) FROM manual_contents WHERE content_type='result' AND publication_status='published')
++
+(SELECT COUNT(*) FROM results r WHERE NOT EXISTS(SELECT 1 FROM manual_contents mc WHERE mc.content_type='result' AND mc.legacy_id=r.id))
++
+(SELECT COUNT(*) FROM jobs j WHERE j.publication_status='published' AND j.deleted_at IS NULL AND (COALESCE(j.result_link_1,'')<>'' OR COALESCE(j.result_link_2,'')<>'' OR COALESCE(j.result_link_3,'')<>'' OR COALESCE(j.result_pdf,'')<>'')) total");
+$total = (int) (($totalQuery ? $totalQuery->fetch_assoc()['total'] : 0) ?? 0);
+$pages = max(1, (int) ceil($total / $limit));
+
+if ($page > $pages) {
+    header('Location: ' . rtrim(SITE_URL, '/') . '/results.php' . ($pages > 1 ? '?page=' . $pages : ''), true, 301);
+    exit;
+}
+
 $seoTitle = $page > 1
     ? 'Latest Government Exam Results – Page ' . $page . ' | NaukariNotice'
     : 'Latest Government Exam Results 2026 | NaukariNotice';
@@ -17,16 +33,7 @@ include 'includes/header.php';
 <div class="site-shell">
 <?php include 'includes/navbar.php'; include 'includes/breaking-news.php';
 
-$limit=20;$offset=($page-1)*$limit;
-
-$totalQuery=$conn->query("
-SELECT
-(SELECT COUNT(*) FROM manual_contents WHERE content_type='result' AND publication_status='published')
-+
-(SELECT COUNT(*) FROM results r WHERE NOT EXISTS(SELECT 1 FROM manual_contents mc WHERE mc.content_type='result' AND mc.legacy_id=r.id))
-+
-(SELECT COUNT(*) FROM jobs j WHERE j.publication_status='published' AND j.deleted_at IS NULL AND (COALESCE(j.result_link_1,'')<>'' OR COALESCE(j.result_link_2,'')<>'' OR COALESCE(j.result_link_3,'')<>'' OR COALESCE(j.result_pdf,'')<>'')) total");
-$total=(int)(($totalQuery?$totalQuery->fetch_assoc()['total']:0)??0);$pages=max(1,(int)ceil($total/$limit));
+$offset = ($page - 1) * $limit;
 
 $stmt=$conn->prepare("
 (
