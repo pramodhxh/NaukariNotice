@@ -30,8 +30,14 @@
         const label = (piece.color === 'w' ? 'White ' : 'Black ') + ({
             p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king'
         }[piece.type]);
-        return '<svg class="piece-svg ' + (piece.color === 'w' ? 'white' : 'black') + '" viewBox="0 0 64 64" role="img" aria-label="' + label + '">'
-            + '<text x="32" y="48" text-anchor="middle" font-size="53" font-family="Georgia, serif">' + glyph + '</text></svg>';
+        const colourClass = piece.color === 'w' ? 'white' : 'black';
+        return '<svg class="piece-svg piece-3d ' + colourClass + '" viewBox="0 0 64 68" role="img" aria-label="' + label + '">'
+            + '<ellipse class="piece-ground-shadow" cx="32" cy="61" rx="19" ry="4"></ellipse>'
+            + '<text class="piece-extrusion" x="32" y="51" text-anchor="middle" font-size="53" font-family="Georgia, Times New Roman, serif">' + glyph + '</text>'
+            + '<text class="piece-rim" x="32" y="48" text-anchor="middle" font-size="53" font-family="Georgia, Times New Roman, serif">' + glyph + '</text>'
+            + '<text class="piece-face" x="32" y="46.5" text-anchor="middle" font-size="53" font-family="Georgia, Times New Roman, serif">' + glyph + '</text>'
+            + '<text class="piece-highlight" x="31" y="45" text-anchor="middle" font-size="53" font-family="Georgia, Times New Roman, serif">' + glyph + '</text>'
+            + '</svg>';
     }
 
     function displaySquares() {
