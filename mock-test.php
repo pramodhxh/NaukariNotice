@@ -20,5 +20,6 @@ if (!$record) {
 
 $isPrivate = ($record['visibility'] ?? 'public') === 'private' && (int)($record['institute_id'] ?? 0) > 0;
 $target = $isPrivate ? '/private-test/' : '/public-test/';
-header('Location: ' . rtrim(SITE_URL, '/') . $target . rawurlencode($slug), true, 302);
+// Consolidate the retired shared URL into the single public/private canonical URL.
+header('Location: ' . rtrim(SITE_URL, '/') . $target . rawurlencode($slug), true, 301);
 exit;
