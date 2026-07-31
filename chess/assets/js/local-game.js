@@ -174,21 +174,28 @@
         historyElement.scrollTop = historyElement.scrollHeight;
     }
 
+    function capturedTrayMarkup(colour, counts) {
+        const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+        const order = ['q','r','b','n','p'];
+        const groups = order.filter(type => counts[type] > 0).map(type => {
+            const count = counts[type];
+            const side = colour === 'w' ? 'white' : 'black';
+            const label = count + ' captured ' + side + ' ' + names[type] + (count > 1 ? 's' : '');
+            return '<span class="captured-piece-group" role="img" aria-label="' + label + '">'
+                + '<img class="captured-piece-image" src="' + pieceAssets[colour + type] + '" alt="" draggable="false">'
+                + '<b>×' + count + '</b></span>';
+        });
+        return groups.length ? groups.join('') : '<span class="no-captures" aria-label="No pieces captured">—</span>';
+    }
+
     function updateCaptured() {
         const current = { w: { ...initialCounts }, b: { ...initialCounts } };
         game.board().forEach(row => row.forEach(piece => {
             if (piece) current[piece.color][piece.type] -= 1;
         }));
 
-        const order = ['q','r','b','n','p'];
-        const capturedByWhite = [];
-        const capturedByBlack = [];
-        order.forEach(type => {
-            for (let i = 0; i < current.b[type]; i++) capturedByWhite.push(pieceGlyphs['b' + type]);
-            for (let i = 0; i < current.w[type]; i++) capturedByBlack.push(pieceGlyphs['w' + type]);
-        });
-        document.getElementById('whiteCaptured').textContent = capturedByWhite.join('');
-        document.getElementById('blackCaptured').textContent = capturedByBlack.join('');
+        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('b', current.b);
+        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('w', current.w);
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
