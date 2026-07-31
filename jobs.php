@@ -6,6 +6,24 @@ require_once 'includes/job-type.php';
 $governmentJobCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
+$limit = 20;
+
+$totalQuery = $conn->query("
+    SELECT COUNT(*) AS total
+    FROM jobs
+    WHERE publication_status = 'published'
+      AND deleted_at IS NULL
+      AND {$governmentJobCondition}
+");
+$totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
+$totalRecords = (int) ($totalRow['total'] ?? 0);
+$totalPages = max(1, (int) ceil($totalRecords / $limit));
+
+if ($page > $totalPages) {
+    header('Location: ' . rtrim(SITE_URL, '/') . '/jobs.php' . ($totalPages > 1 ? '?page=' . $totalPages : ''), true, 301);
+    exit;
+}
+
 $pageTitle = 'Latest Government Jobs | Naukari Notice';
 $seoTitle = $page > 1 ? 'Latest Government Jobs – Page ' . $page . ' | NaukariNotice' : $pageTitle;
 $seoDescription = 'Browse the latest government job notifications, vacancies, eligibility, important dates, official notifications and apply online links.';
@@ -20,19 +38,7 @@ include 'includes/header.php';
 include 'includes/navbar.php';
 include 'includes/breaking-news.php';
 
-$limit = 20;
 $offset = ($page - 1) * $limit;
-
-$totalQuery = $conn->query("
-    SELECT COUNT(*) AS total
-    FROM jobs
-    WHERE publication_status = 'published'
-      AND deleted_at IS NULL
-      AND {$governmentJobCondition}
-");
-$totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
-$totalRecords = (int) ($totalRow['total'] ?? 0);
-$totalPages = max(1, (int) ceil($totalRecords / $limit));
 
 $stmt = $conn->prepare("
     SELECT id, title, slug, department, last_date
