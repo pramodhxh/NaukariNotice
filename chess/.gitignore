@@ -1,0 +1,15 @@
+# Local configuration
+.env
+includes/config.local.php
+
+# Runtime data
+storage/logs/*
+storage/cache/*
+!storage/logs/.gitkeep
+!storage/cache/.gitkeep
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
