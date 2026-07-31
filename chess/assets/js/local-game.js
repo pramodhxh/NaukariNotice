@@ -194,8 +194,8 @@
             if (piece) current[piece.color][piece.type] -= 1;
         }));
 
-        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('b', current.b);
-        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('w', current.w);
+        document.getElementById('whiteCaptured').innerHTML = capturedTrayMarkup('w', current.w);
+        document.getElementById('blackCaptured').innerHTML = capturedTrayMarkup('b', current.b);
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
