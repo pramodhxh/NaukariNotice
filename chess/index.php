@@ -5,7 +5,9 @@ declare(strict_types=1);
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">\n    <meta name="robots" content="noindex,nofollow,noarchive">\n    <meta name="googlebot" content="noindex,nofollow,noarchive">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="googlebot" content="noindex,nofollow,noarchive">
     <meta name="description" content="Play chess, challenge friends and compete in the Naukari Notice chess community.">
     <title>NN Chess Arena</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
