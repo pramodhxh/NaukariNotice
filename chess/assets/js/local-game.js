@@ -174,6 +174,11 @@
         historyElement.scrollTop = historyElement.scrollHeight;
     }
 
+    function capturedPieceMarkup(colour, type) {
+        const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+        return '<img class="captured-piece-image" src="' + pieceAssets[colour + type] + '" alt="" role="img" aria-label="Captured ' + (colour === 'w' ? 'white ' : 'black ') + names[type] + '" draggable="false">';
+    }
+
     function updateCaptured() {
         const current = { w: { ...initialCounts }, b: { ...initialCounts } };
         game.board().forEach(row => row.forEach(piece => {
@@ -184,11 +189,16 @@
         const capturedByWhite = [];
         const capturedByBlack = [];
         order.forEach(type => {
-            for (let i = 0; i < current.b[type]; i++) capturedByWhite.push(pieceGlyphs['b' + type]);
-            for (let i = 0; i < current.w[type]; i++) capturedByBlack.push(pieceGlyphs['w' + type]);
+            for (let i = 0; i < current.b[type]; i++) capturedByWhite.push(capturedPieceMarkup('b', type));
+            for (let i = 0; i < current.w[type]; i++) capturedByBlack.push(capturedPieceMarkup('w', type));
         });
-        document.getElementById('whiteCaptured').textContent = capturedByWhite.join('');
-        document.getElementById('blackCaptured').textContent = capturedByBlack.join('');
+
+        document.getElementById('whiteCaptured').innerHTML = capturedByWhite.length
+            ? capturedByWhite.join('')
+            : '<span class="no-captures" aria-label="No pieces captured">—</span>';
+        document.getElementById('blackCaptured').innerHTML = capturedByBlack.length
+            ? capturedByBlack.join('')
+            : '<span class="no-captures" aria-label="No pieces captured">—</span>';
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
