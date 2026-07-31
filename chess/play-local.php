@@ -31,7 +31,7 @@ declare(strict_types=1);
                 <b id="whiteClock">10:00</b>
                 <div class="fighter-capture-row" aria-live="polite">
                     <span>Captured</span>
-                    <div id="whiteCaptured" class="captured-piece-tray" aria-label="Pieces captured by Player 1"></div>
+                    <div id="whiteCaptured" class="captured-piece-tray" aria-label="White pieces lost by Player 1"></div>
                 </div>
             </div>
             <div class="stake-panel"><span>250 coins</span><strong>VS</strong><small>Local match</small></div>
@@ -42,14 +42,14 @@ declare(strict_types=1);
                 <b id="blackClock">10:00</b>
                 <div class="fighter-capture-row" aria-live="polite">
                     <span>Captured</span>
-                    <div id="blackCaptured" class="captured-piece-tray" aria-label="Pieces captured by Player 2"></div>
+                    <div id="blackCaptured" class="captured-piece-tray" aria-label="Black pieces lost by Player 2"></div>
                 </div>
             </div>
         </section>
 
         <section class="battle-status">
             <div id="whitePlayer" class="hidden-player current"><div class="player-avatar">W</div><strong>Player 1</strong></div>
-            <div><small>MATCH STATUS</small><h1 id="gameStatus">White to move</h1><p id="gameMessage">Select a piece, then choose a highlighted legal square.</p></div>
+            <div><small>MATCH STATUS</small><h1 id="gameStatus">White to move</h1><p id="gameMessage" hidden></p></div>
             <div id="blackPlayer" class="hidden-player"><div class="player-avatar">B</div><strong>Player 2</strong></div>
         </section>
 
