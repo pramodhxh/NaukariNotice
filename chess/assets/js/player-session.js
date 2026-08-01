@@ -172,6 +172,16 @@
         getPlayer: () => currentPlayer
     });
 
+    // Public lobby/chat can be viewed as a guest, but starting a match or
+    // sending a message requires a permanent social account.
+    document.addEventListener('click', event => {
+        const action = event.target.closest('[data-account-required]');
+        if (!action || String(currentPlayer?.accountType || 'guest') !== 'guest') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        document.querySelector('[data-modal="accountModal"]')?.click();
+    }, true);
+
     refresh().catch(() => {
         const profile = document.querySelector('.profile-orb');
         if (profile) profile.title = 'Player service temporarily unavailable';
