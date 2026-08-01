@@ -325,10 +325,9 @@
         });
 
         declineDrawOffer?.addEventListener('click', () => {
-            const opponent = opponentColour(activeActionColour);
             closeMatchActionModal(drawOfferModal);
-            showMatchNotice('♟️', 'Draw Declined',
-                playerName(opponent) + ' chose to continue the match.');
+            document.querySelector('[data-player-actions="' + activeActionColour + '"]')
+                ?.focus({ preventScroll:true });
         });
     }
 
