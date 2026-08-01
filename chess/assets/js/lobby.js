@@ -46,6 +46,10 @@
         });
     });
 
+    document.querySelector('[data-back-main]')?.addEventListener('click', () => {
+        window.location.href = '../';
+    });
+
     document.querySelector('[data-action="quick"]')?.addEventListener('click', () => {
         window.location.href = 'play-local.php';
     });

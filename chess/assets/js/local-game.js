@@ -337,6 +337,13 @@
     }
 
     function initializeMatchActions() {
+        document.querySelectorAll('[data-local-feature]').forEach(button => {
+            button.addEventListener('click', () => {
+                showMatchNotice('💬', button.dataset.localFeature + ' Coming Soon',
+                    'Match chat will unlock with player accounts and the online backend.');
+            });
+        });
+
         document.querySelectorAll('[data-player-actions]').forEach(button => {
             button.addEventListener('click', () => {
                 activeActionColour = button.dataset.playerActions === 'b' ? 'b' : 'w';

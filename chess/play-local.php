@@ -20,7 +20,7 @@ declare(strict_types=1);
         <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
         <div class="battle-spacer"></div>
         <strong class="match-label">LOCAL TABLE</strong>
-        <div class="top-actions"><button type="button" aria-label="Messages">💬</button><button id="safeRefreshTop" type="button" aria-label="Refresh and safely restore this match" title="Safe refresh">↻</button><button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button></div>
+        <div class="top-actions"><button type="button" aria-label="Messages" data-local-feature="Messages">💬</button><button id="safeRefreshTop" type="button" aria-label="Refresh and safely restore this match" title="Safe refresh">↻</button><button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button></div>
     </header>
 
     <main class="battle-main">
@@ -187,7 +187,7 @@ declare(strict_types=1);
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260802-1"></script>
+<script src="assets/js/local-game.js?v=20260802-2"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
