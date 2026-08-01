@@ -11,7 +11,7 @@ declare(strict_types=1);
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-1">
 </head>
 <body class="kingdom-body">
 <div class="mobile-arena">
