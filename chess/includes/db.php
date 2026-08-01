@@ -1,8 +1,18 @@
 <?php
 declare(strict_types=1);
 
-$configFile = __DIR__ . '/config.local.php';
-if (!is_file($configFile)) {
+$configCandidates = [
+    dirname(__DIR__, 3) . '/private/nn-chess-config.php',
+    __DIR__ . '/config.local.php',
+];
+$configFile = null;
+foreach ($configCandidates as $candidate) {
+    if (is_file($candidate) && is_readable($candidate)) {
+        $configFile = $candidate;
+        break;
+    }
+}
+if ($configFile === null) {
     throw new RuntimeException('Chess database configuration is missing.');
 }
 
