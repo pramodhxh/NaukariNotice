@@ -94,6 +94,31 @@
         renderBoard();
     }
 
+    function playMoveSound(move) {
+        const sound = window.NNSound;
+        if (!sound) return;
+
+        if (game.in_checkmate() || game.game_over()) {
+            sound.play('gameover');
+            return;
+        }
+
+        const flags = move.flags || '';
+        if (flags.includes('p')) {
+            sound.play('promotion');
+        } else if (flags.includes('k') || flags.includes('q')) {
+            sound.play('castle');
+        } else if (move.captured || flags.includes('c') || flags.includes('e')) {
+            sound.play('capture');
+        } else {
+            sound.play('move');
+        }
+
+        if (game.in_check()) {
+            window.setTimeout(() => sound.play('check'), 150);
+        }
+    }
+
     function handleSquare(squareName) {
         if (game.game_over()) return;
 
@@ -115,6 +140,7 @@
 
         const move = game.move({ from: selectedSquare, to: squareName, promotion: 'q' });
         if (!move) {
+            window.NNSound?.play('invalid');
             clearSelection();
             return;
         }
@@ -123,6 +149,7 @@
         selectedSquare = null;
         legalTargets = [];
         renderBoard();
+        playMoveSound(move);
     }
 
     function updateInterface() {
