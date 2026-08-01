@@ -175,3 +175,51 @@ body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame {
     border-style:ridge;
     box-shadow:0 24px 38px rgba(0,0,0,.68),inset 0 0 0 4px #2e1006 !important;
 }
+
+
+/* Captured pieces follow the selected board's piece set. */
+.captured-piece-glyph {
+    display:none;
+    width:16px;
+    flex:0 0 16px;
+    text-align:center;
+    font-family:"DejaVu Sans","Noto Sans Symbols 2","Segoe UI Symbol",serif;
+    font-size:18px;
+    line-height:1;
+}
+body[data-board-theme="current-default"] .captured-piece-image {
+    display:block !important;
+    filter:none !important;
+    transform:none !important;
+}
+body[data-board-theme="elegant-classic-2d"] .captured-piece-image {
+    display:none !important;
+}
+body[data-board-theme="elegant-classic-2d"] .captured-piece-glyph {
+    display:block;
+}
+body[data-board-theme="elegant-classic-2d"] .captured-piece-glyph.white {
+    color:#fff3d5;
+    -webkit-text-stroke:.5px #4b3322;
+    text-shadow:0 1px 1px rgba(54,30,15,.42);
+}
+body[data-board-theme="elegant-classic-2d"] .captured-piece-glyph.black {
+    color:#26211d;
+    -webkit-text-stroke:.5px #0b0908;
+}
+body[data-board-theme="royal-wooden-3d"] .captured-piece-glyph,
+body[data-board-theme="modern-glass-3d"] .captured-piece-glyph {
+    display:none;
+}
+body[data-board-theme="royal-wooden-3d"] .captured-piece-image[aria-label*="white"] {
+    filter:sepia(.82) saturate(1.25) hue-rotate(-13deg) brightness(1.13) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .captured-piece-image[aria-label*="black"] {
+    filter:sepia(.72) saturate(1.55) hue-rotate(-18deg) brightness(.68) contrast(1.28) !important;
+}
+body[data-board-theme="modern-glass-3d"] .captured-piece-image {
+    filter:drop-shadow(0 0 3px rgba(128,225,255,.88)) saturate(.65) contrast(1.25) !important;
+}
+@media (max-width:380px) {
+    .captured-piece-glyph { width:13px; flex-basis:13px; font-size:15px; }
+}

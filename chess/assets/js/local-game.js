@@ -246,7 +246,9 @@
             .filter(move => move.captured && move.color !== lostColour)
             .map((move, index) => {
                 const label = 'Captured ' + side + ' ' + names[move.captured] + ', capture ' + (index + 1);
-                return '<img class="captured-piece-image" src="' + pieceAssets[lostColour + move.captured] + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
+                const glyph = pieceGlyphs[lostColour + move.captured] || '';
+                return '<span class="captured-piece-glyph ' + side + '" aria-hidden="true">' + glyph + '</span>'
+                    + '<img class="captured-piece-image" src="' + pieceAssets[lostColour + move.captured] + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
             });
 
         return capturedInOrder.length
