@@ -2,7 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'nn_chess_audio_v1';
-    const defaults = { effects: true, music: false, effectsVolume: 0.92, musicVolume: 0.30 };
+    const defaults = { effects: true, music: false, effectsVolume: 1, musicVolume: 0.58 };
     let settings = { ...defaults };
     let context = null;
     let masterGain = null;
@@ -39,12 +39,12 @@
         musicGain.connect(masterGain);
         masterGain.connect(limiter);
         limiter.connect(context.destination);
-        limiter.threshold.value = -10;
+        limiter.threshold.value = -8;
         limiter.knee.value = 12;
-        limiter.ratio.value = 6;
+        limiter.ratio.value = 8;
         limiter.attack.value = 0.004;
         limiter.release.value = 0.16;
-        masterGain.gain.value = 1;
+        masterGain.gain.value = 1.15;
         applyVolumes();
         return context;
     }
@@ -76,7 +76,7 @@
             oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, options.endFrequency), start + duration);
         }
         gain.gain.setValueAtTime(0.0001, start);
-        const boostedVolume = Math.min(0.34, (options.volume || 0.16) * 1.7);
+        const boostedVolume = Math.min(0.5, (options.volume || 0.16) * 2.35);
         gain.gain.exponentialRampToValueAtTime(boostedVolume, start + Math.min(0.02, duration / 4));
         gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         oscillator.connect(gain);
@@ -101,7 +101,7 @@
         filter.type = 'bandpass';
         filter.frequency.value = 900;
         filter.Q.value = 0.8;
-        gain.gain.value = Math.min(0.3, volume * 1.6);
+        gain.gain.value = Math.min(0.45, volume * 2.1);
         source.connect(filter);
         filter.connect(gain);
         gain.connect(effectsGain);
@@ -184,23 +184,66 @@
         });
     }
 
+    function musicOscillator(frequency, start, duration, volume, type = 'sine', vibrato = false) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+
+        if (vibrato) {
+            const lfo = context.createOscillator();
+            const lfoGain = context.createGain();
+            lfo.frequency.value = 5.2;
+            lfoGain.gain.value = 3.6;
+            lfo.connect(lfoGain);
+            lfoGain.connect(oscillator.frequency);
+            lfo.start(start);
+            lfo.stop(start + duration);
+        }
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + Math.min(0.09, duration / 4));
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(gain);
+        gain.connect(musicGain);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.02);
+    }
+
+    function tablaBeat(start, accented) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(accented ? 145 : 105, start);
+        oscillator.frequency.exponentialRampToValueAtTime(accented ? 58 : 72, start + 0.13);
+        gain.gain.setValueAtTime(accented ? 0.13 : 0.085, start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+        oscillator.connect(gain);
+        gain.connect(musicGain);
+        oscillator.start(start);
+        oscillator.stop(start + 0.22);
+    }
+
     function playMusicNote() {
         if (!context || !settings.music || context.state !== 'running' || document.hidden) return;
-        const chords = [[130.81,196,261.63],[146.83,220,293.66],[116.54,174.61,233.08],[130.81,196,261.63]];
-        const chord = chords[musicStep % chords.length];
         const start = context.currentTime;
-        chord.forEach((frequency, index) => {
-            const oscillator = context.createOscillator();
-            const gain = context.createGain();
-            oscillator.type = index ? 'sine' : 'triangle';
-            oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.0001, start);
-            gain.gain.exponentialRampToValueAtTime(index ? 0.028 : 0.04, start + 0.5);
-            gain.gain.exponentialRampToValueAtTime(0.0001, start + 3.4);
-            oscillator.connect(gain);
-            gain.connect(musicGain);
-            oscillator.start(start);
-            oscillator.stop(start + 3.5);
+        const phraseDuration = 4.8;
+
+        // Tanpura-inspired Sa-Pa drone.
+        musicOscillator(130.81, start, phraseDuration, 0.075, 'triangle');
+        musicOscillator(196.00, start + 0.03, phraseDuration - 0.05, 0.052, 'sine');
+        musicOscillator(261.63, start + 0.08, phraseDuration - 0.1, 0.03, 'sine');
+
+        // Original bansuri-inspired Raga Bhupali phrase: Sa Re Ga Pa Dha.
+        const phrases = [
+            [261.63,293.66,329.63,392.00,440.00,392.00,329.63,293.66],
+            [329.63,392.00,440.00,523.25,440.00,392.00,329.63,261.63],
+            [261.63,329.63,392.00,440.00,392.00,329.63,293.66,261.63]
+        ];
+        const melody = phrases[musicStep % phrases.length];
+        melody.forEach((frequency, index) => {
+            musicOscillator(frequency, start + 0.18 + index * 0.54, 0.48, index % 4 === 0 ? 0.105 : 0.082, 'sine', true);
+            tablaBeat(start + 0.12 + index * 0.54, index % 4 === 0);
         });
         musicStep += 1;
     }
@@ -210,7 +253,7 @@
         unlock().then(() => {
             if (musicTimer) return;
             playMusicNote();
-            musicTimer = window.setInterval(playMusicNote, 3600);
+            musicTimer = window.setInterval(playMusicNote, 4800);
         });
     }
 
