@@ -86,3 +86,45 @@ body[data-board-theme="modern-glass-3d"] .piece-image {
 @media (prefers-reduced-motion:reduce) {
     .board-theme-card { transition:none; }
 }
+
+
+/* Cascade lock: the base medieval board uses nested selectors and mobile rules.
+   Keep every saved theme authoritative at all viewport sizes. */
+body.battle-body[data-board-theme="elegant-classic-2d"] .royal-board-frame .chessboard .square.light {
+    background:#f2dfbc !important;
+}
+body.battle-body[data-board-theme="elegant-classic-2d"] .royal-board-frame .chessboard .square.dark {
+    background:#956039 !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame {
+    transform:perspective(1100px) rotateX(5deg) !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame .chessboard .square.light {
+    background:linear-gradient(135deg,#f0cf91,#bd8243) !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame .chessboard .square.dark {
+    background:linear-gradient(135deg,#7b3b18,#351408) !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame .piece-image {
+    transform:translateY(-4px) scale(1.035) !important;
+    filter:drop-shadow(0 8px 3px rgba(17,5,1,.72)) saturate(.82) contrast(1.12) !important;
+}
+body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame {
+    transform:perspective(1100px) rotateX(4deg) !important;
+}
+body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame .chessboard .square.light {
+    background:linear-gradient(135deg,#b4d0dc,#577687) !important;
+}
+body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame .chessboard .square.dark {
+    background:linear-gradient(135deg,#193b50,#041019) !important;
+}
+body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame .piece-image {
+    transform:translateY(-4px) scale(1.03) !important;
+    filter:drop-shadow(0 0 7px rgba(128,225,255,.95)) drop-shadow(0 8px 3px rgba(0,0,0,.72)) saturate(.65) contrast(1.25) !important;
+}
+@media (max-width:520px) {
+    body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame,
+    body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame {
+        transform:perspective(900px) rotateX(3deg) !important;
+    }
+}

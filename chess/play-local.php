@@ -12,7 +12,7 @@ declare(strict_types=1);
     <title>Local Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-10">
-    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-1">
+    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-2">
 </head>
 <body class="kingdom-body battle-body">
 <div class="mobile-arena battle-arena">
@@ -98,7 +98,7 @@ declare(strict_types=1);
 
 <?php require __DIR__ . '/includes/board-settings.php'; ?>
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
-<script src="assets/js/board-preferences.js?v=20260801-1"></script>
+<script src="assets/js/board-preferences.js?v=20260801-2"></script>
 <script src="assets/js/sound-manager.js?v=20260801-4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="assets/js/local-game.js?v=20260801-3"></script>
