@@ -181,6 +181,16 @@
         purchase() {
             tone(440, 0.16, { type: 'sine', volume: 0.08 });
             tone(660, 0.24, { delay: 0.12, type: 'sine', volume: 0.1 });
+        },
+        elephant() {
+            tone(155, 0.72, { type: 'sawtooth', volume: 0.2, endFrequency: 365 });
+            tone(310, 0.55, { delay: 0.18, type: 'triangle', volume: 0.16, endFrequency: 185 });
+            noise(0.34, 0.065);
+        },
+        horse() {
+            tone(720, 0.2, { type: 'sawtooth', volume: 0.14, endFrequency: 1120 });
+            tone(980, 0.23, { delay: 0.13, type: 'triangle', volume: 0.12, endFrequency: 620 });
+            tone(1180, 0.16, { delay: 0.32, type: 'sine', volume: 0.1, endFrequency: 790 });
         }
     };
 
