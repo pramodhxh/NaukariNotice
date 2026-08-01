@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-4">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-5">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -199,6 +199,6 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-2"></script>
+<script src="assets/js/lobby.js?v=20260801-3"></script>
 </body>
 </html>
