@@ -41,5 +41,25 @@
         button.addEventListener('click', () => run('exiting', true));
     });
 
+    function react(rider, sound) {
+        if (!rider || rider.classList.contains('is-reacting')) return;
+        rider.classList.add('is-reacting');
+        window.NNSound?.play(sound);
+        window.setTimeout(() => rider.classList.remove('is-reacting'), 1500);
+    }
+
+    function bindReaction(selector, sound) {
+        const rider = layer.querySelector(selector);
+        rider?.addEventListener('click', () => react(rider, sound));
+        rider?.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            react(rider, sound);
+        });
+    }
+
+    bindReaction('.royal-rider-king', 'elephant');
+    bindReaction('.royal-rider-queen', 'horse');
+
     window.setTimeout(() => run('entering', true), 720);
 })();
