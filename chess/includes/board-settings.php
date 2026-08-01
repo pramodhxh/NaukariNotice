@@ -1,7 +1,7 @@
 <div class="arena-modal" id="boardSettingsModal" hidden>
     <div class="modal-backdrop" data-close-board-settings></div>
     <section class="stone-dialog board-theme-dialog" role="dialog" aria-modal="true" aria-labelledby="boardSettingsTitle">
-        <button class="modal-close" type="button" data-close-board-settings aria-label="Close board settings">×</button>
+        <button class="dialog-close" type="button" data-close-board-settings aria-label="Close board settings">×</button>
         <h2 id="boardSettingsTitle">Choose Your Chessboard</h2>
         <p class="board-theme-intro">Your saved board stays selected for every future match until you change it here.</p>
         <div class="board-theme-options">
