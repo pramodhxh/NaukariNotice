@@ -66,17 +66,17 @@ header('Expires: 0');
         </section>
 
         <section class="lobby-controls">
-            <button class="wood-button primary-action" type="button" data-action="quick">
+            <button class="wood-button primary-action" type="button" data-modal="createModal" data-table-mode="quick">
                 <span class="control-icon">▶</span><span class="control-label">Quick Play</span>
             </button>
-            <button class="wood-button" type="button" data-modal="friendModal">
+            <button class="wood-button" type="button" data-modal="createModal" data-table-mode="friend">
                 <span class="control-icon">♟</span><span class="control-label">Play with Friend</span>
             </button>
 
             <div class="side-actions">
                 <button class="round-wood" type="button" data-modal="rulesModal" aria-label="Rules">📜</button>
                 <button class="wood-button find-table" type="button" data-modal="roomModal"><span class="control-icon">♟</span><span class="control-label">Find Table</span></button>
-                <button class="round-wood" type="button" data-modal="createModal" aria-label="Create table">♟+</button>
+                <button class="round-wood" type="button" data-modal="createModal" data-table-mode="local" aria-label="Create table">♟+</button>
             </div>
         </section>
 
@@ -138,7 +138,7 @@ header('Expires: 0');
     <section class="stone-dialog" role="dialog" aria-modal="true" aria-labelledby="friendTitle">
         <button class="dialog-close" type="button" data-close>×</button>
         <div class="dialog-title" id="friendTitle">Friend Invitation</div>
-        <div class="invite-stats"><span>🪙 1,000</span><span>⏱ 10 min</span><span>+5 sec/move</span></div>
+        <div class="invite-stats"><span>🪙 <b id="friendBetValue">250</b></span><span>⏱ <b id="friendTimeValue">10</b> min</span><span>+<b id="friendIncrementValue">0</b> sec/move</span></div>
         <div class="challenger-card">
             <div class="challenger-avatar">♞</div>
             <strong>Guest Knight</strong>
@@ -146,7 +146,7 @@ header('Expires: 0');
         </div>
         <label class="invite-link-label">Challenge link</label>
         <div class="invite-link"><input value="Available after player login" readonly><button type="button">Copy</button></div>
-        <div class="dialog-actions"><a class="dialog-button play" href="play-local.php">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
+        <div class="dialog-actions"><a class="dialog-button play" id="friendLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=0">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
     </section>
 </div>
 
@@ -286,6 +286,6 @@ header('Expires: 0');
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
-<script src="assets/js/lobby.js?v=20260802-4"></script>
+<script src="assets/js/lobby.js?v=20260802-5"></script>
 </body>
 </html>
