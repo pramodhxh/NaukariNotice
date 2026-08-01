@@ -3133,3 +3133,109 @@
         transform:none;
     }
 }
+
+
+/* Connection recovery and safe-refresh controls */
+.connection-recovery {
+    position:fixed;
+    z-index:2450;
+    top:58px;
+    left:50%;
+    display:grid;
+    width:min(calc(100% - 20px),420px);
+    grid-template-columns:auto minmax(0,1fr);
+    gap:7px 9px;
+    align-items:center;
+    transform:translateX(-50%);
+    padding:9px 10px;
+    border:2px solid #b9823d;
+    border-radius:10px;
+    color:#f6dfb0;
+    background:linear-gradient(145deg,rgba(49,26,14,.98),rgba(27,15,11,.98));
+    box-shadow:0 8px 24px rgba(0,0,0,.52),inset 0 0 12px rgba(255,190,74,.08);
+    font-family:system-ui,sans-serif;
+}
+.connection-recovery[hidden] { display:none; }
+.connection-state-dot {
+    grid-row:1 / span 2;
+    width:13px;
+    height:13px;
+    border:2px solid rgba(255,255,255,.52);
+    border-radius:50%;
+    background:#e6a338;
+    box-shadow:0 0 10px #e6a338;
+}
+.connection-recovery-copy {
+    min-width:0;
+}
+.connection-recovery-copy strong,
+.connection-recovery-copy small {
+    display:block;
+}
+.connection-recovery-copy strong {
+    font-size:12px;
+    line-height:1.2;
+}
+.connection-recovery-copy small {
+    margin-top:2px;
+    color:#d5bc91;
+    font-size:9px;
+    line-height:1.25;
+}
+.connection-recovery-actions {
+    grid-column:1 / -1;
+    display:flex;
+    gap:6px;
+    justify-content:flex-end;
+}
+.connection-recovery-actions button {
+    min-height:28px;
+    padding:4px 10px;
+    border:1px solid #b77a35;
+    border-radius:6px;
+    color:#f9e5b7;
+    background:linear-gradient(#6a4326,#3f2718);
+    font:800 9px/1 system-ui,sans-serif;
+    cursor:pointer;
+}
+.connection-recovery-actions button:last-child {
+    color:#4b270f;
+    background:linear-gradient(#f0ca79,#b96b2d);
+}
+.connection-recovery[data-state="offline"] {
+    border-color:#d45035;
+    background:linear-gradient(145deg,rgba(78,23,16,.98),rgba(32,13,11,.98));
+}
+.connection-recovery[data-state="offline"] .connection-state-dot {
+    background:#ff4935;
+    box-shadow:0 0 12px #ff4935;
+    animation:connection-danger-pulse .9s ease-in-out infinite;
+}
+.connection-recovery[data-state="reconnecting"] .connection-state-dot {
+    animation:connection-retry-pulse .75s ease-in-out infinite;
+}
+.connection-recovery[data-state="online"],
+.connection-recovery[data-state="restored"] {
+    border-color:#4db58e;
+    background:linear-gradient(145deg,rgba(18,60,50,.98),rgba(20,30,23,.98));
+}
+.connection-recovery[data-state="online"] .connection-state-dot,
+.connection-recovery[data-state="restored"] .connection-state-dot {
+    background:#55d39c;
+    box-shadow:0 0 11px #55d39c;
+}
+@keyframes connection-danger-pulse {
+    0%,100% { opacity:.58;transform:scale(.8); }
+    50% { opacity:1;transform:scale(1.18); }
+}
+@keyframes connection-retry-pulse {
+    0%,100% { opacity:.5;transform:scale(.72); }
+    50% { opacity:1;transform:scale(1.14); }
+}
+@media (max-width:380px) {
+    .connection-recovery { top:54px;width:calc(100% - 12px);padding:7px 8px; }
+    .connection-recovery-actions button { padding-inline:8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .connection-recovery .connection-state-dot { animation:none !important; }
+}
