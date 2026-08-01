@@ -22,8 +22,13 @@
         layer.classList.add(kind === 'entering' ? 'is-entering' : (kind === 'wheel' ? 'is-wheel-spin' : 'is-exiting'));
 
         if (sound) {
-            window.NNSound?.play(kind === 'exiting' ? 'horse' : 'elephant');
-            window.setTimeout(() => window.NNSound?.play('horse'), kind === 'wheel' ? 520 : 780);
+            if (kind === 'exiting') {
+                window.NNSound?.play('horse');
+            } else {
+                window.NNSound?.play('elephant');
+                window.setTimeout(() => window.NNSound?.play('horse'), kind === 'wheel' ? 520 : 780);
+                window.setTimeout(() => window.NNSound?.play('swordClash'), kind === 'wheel' ? 1700 : 3400);
+            }
         }
         timer = window.setTimeout(hide, duration[kind]);
     }
@@ -38,5 +43,5 @@
         button.addEventListener('click', () => run('exiting', true));
     });
 
-    window.setTimeout(() => run('entering', false), 720);
+    window.setTimeout(() => run('entering', true), 720);
 })();
