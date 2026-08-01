@@ -17,6 +17,7 @@ header('Expires: 0');
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
+    <link rel="stylesheet" href="assets/css/social-login.css?v=20260802-1">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -47,7 +48,7 @@ header('Expires: 0');
 <div class="mobile-arena">
     <header class="kingdom-topbar">
         <button class="icon-button back-button" type="button" data-back-main aria-label="Back to main site">←</button>
-        <div class="profile-orb"><span>♞</span></div>
+        <button class="profile-orb" type="button" data-modal="accountModal" aria-label="Open player account"><span>G</span></button>
         <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button" data-modal="coinShopModal" aria-label="Buy coins">+</button></div>
         <div class="top-actions">
             <button type="button" aria-label="Messages" data-modal="featureModal" data-feature-label="Messages">💬</button>
@@ -121,6 +122,27 @@ header('Expires: 0');
         <button type="button" data-modal="featureModal" data-feature-label="Friends"><span>👥</span><small>Friends</small></button>
         <button type="button" data-modal="rewardsModal"><span>🎁</span><small>Rewards</small><b>1</b></button>
     </nav>
+</div>
+
+<div class="arena-modal" id="accountModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close account">×</button>
+        <div class="dialog-title" id="accountTitle">Secure Your Chess Profile</div>
+        <div class="account-player-card">
+            <div class="account-avatar" id="accountAvatar"><span>G</span></div>
+            <div>
+                <strong id="accountPlayerName">Guest Player</strong>
+                <small id="accountPlayerMeta">Rookie · Rating 1200</small>
+            </div>
+        </div>
+        <p class="account-copy" id="accountCopy">Connect once to keep your coins, rating, settings and match history permanently.</p>
+        <div class="social-login-actions">
+            <a class="social-login-button facebook" href="auth/facebook.php?source=lobby"><span>f</span> Continue with Facebook</a>
+            <a class="social-login-button google" href="auth/google.php?source=lobby"><span>G</span> Continue with Google</a>
+        </div>
+        <p class="account-security-note">No password is shared with NN Chess Arena. You can edit your in-game name and picture later.</p>
+    </section>
 </div>
 
 <div class="arena-modal" id="featureModal" hidden>
@@ -287,6 +309,6 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
-<script src="assets/js/player-session.js?v=20260802-1"></script>
+<script src="assets/js/player-session.js?v=20260802-2"></script>
 </body>
 </html>
