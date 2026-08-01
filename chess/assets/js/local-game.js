@@ -34,7 +34,9 @@
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
         const label = (piece.color === 'w' ? 'White ' : 'Black ') + names[piece.type];
         const asset = pieceAssets[piece.color + piece.type];
-        return '<img class="piece-image" src="' + asset + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
+        const glyph = pieceGlyphs[piece.color + piece.type] || '';
+        return '<span class="piece-glyph ' + (piece.color === 'w' ? 'white' : 'black') + '" aria-hidden="true">' + glyph + '</span>'
+            + '<img class="piece-image" src="' + asset + '" alt="" role="img" aria-label="' + label + '" draggable="false">';
     }
 
     function displaySquares() {
