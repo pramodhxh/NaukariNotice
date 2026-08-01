@@ -288,3 +288,64 @@ body.arena-body {
     .piece-arrival-hidden .piece-glyph,
     .capture-arrival-hidden { opacity:1 !important; }
 }
+
+
+/* Checked and checkmated King danger state */
+.square.king-in-check::before,
+.square.king-checkmated::before {
+    content:"";
+    position:absolute;
+    z-index:1;
+    left:13%;
+    right:13%;
+    bottom:5%;
+    height:27%;
+    border-radius:50%;
+    pointer-events:none;
+    transform-origin:center;
+    background:radial-gradient(ellipse at center,
+        rgba(255,238,210,.96) 0 8%,
+        rgba(255,76,45,.98) 24%,
+        rgba(210,0,0,.86) 52%,
+        rgba(126,0,0,.28) 72%,
+        transparent 78%);
+    box-shadow:0 0 9px rgba(255,32,20,.95),0 0 18px rgba(190,0,0,.76);
+}
+.square.king-in-check::before {
+    animation:king-check-danger 1.05s ease-in-out infinite;
+}
+.square.king-checkmated::before {
+    height:34%;
+    bottom:2%;
+    background:radial-gradient(ellipse at center,
+        #fff1d5 0 7%,
+        #ff2a1a 22%,
+        #bd0000 50%,
+        rgba(92,0,0,.38) 72%,
+        transparent 80%);
+    animation:king-checkmate-danger .52s ease-in-out infinite alternate;
+}
+.square.king-checkmated {
+    animation:king-checkmate-square .72s ease-in-out 3;
+}
+@keyframes king-check-danger {
+    0%,100% { opacity:.66; transform:scale(.76,.7); filter:blur(.2px); }
+    50% { opacity:1; transform:scale(1.08,.94); filter:blur(0); }
+}
+@keyframes king-checkmate-danger {
+    from { opacity:.78; transform:scale(.82,.74); box-shadow:0 0 9px #ff2818,0 0 17px rgba(190,0,0,.78); }
+    to { opacity:1; transform:scale(1.18,1); box-shadow:0 0 15px #ff4029,0 0 29px rgba(215,0,0,.94); }
+}
+@keyframes king-checkmate-square {
+    0%,100% { box-shadow:inset 0 0 0 0 rgba(255,0,0,0); }
+    35% { box-shadow:inset 0 0 18px 5px rgba(255,19,10,.62); }
+    55% { box-shadow:inset 0 0 6px 2px rgba(255,19,10,.25); }
+    75% { box-shadow:inset 0 0 22px 6px rgba(255,19,10,.72); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .square.king-in-check::before,
+    .square.king-checkmated::before,
+    .square.king-checkmated {
+        animation:none !important;
+    }
+}
