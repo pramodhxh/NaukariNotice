@@ -4,22 +4,8 @@
     const layer = document.getElementById('royalEntrance');
     if (!layer) return;
 
-    const DAY_KEY = 'nn_royal_intro_day';
     const duration = { entering: 5200, wheel: 4100, exiting: 2600 };
     let timer = null;
-
-    function localDay() {
-        const date = new Date();
-        return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-    }
-
-    function setDay() {
-        try { localStorage.setItem(DAY_KEY, localDay()); } catch (error) {}
-    }
-
-    function playedToday() {
-        try { return localStorage.getItem(DAY_KEY) === localDay(); } catch (error) { return false; }
-    }
 
     function hide() {
         if (timer) window.clearTimeout(timer);
@@ -43,7 +29,6 @@
     }
 
     document.getElementById('skipRoyalAnimation')?.addEventListener('click', () => {
-        setDay();
         hide();
     });
 
@@ -53,8 +38,5 @@
         button.addEventListener('click', () => run('exiting', true));
     });
 
-    if (!playedToday()) {
-        setDay();
-        window.setTimeout(() => run('entering', false), 720);
-    }
+    window.setTimeout(() => run('entering', false), 720);
 })();
