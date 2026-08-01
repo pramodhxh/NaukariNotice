@@ -246,7 +246,7 @@
     document.addEventListener('pointerdown', event => {
         unlock().then(() => { if (settings.music) startMusic(); });
         const button = event.target.closest?.('button,a');
-        if (button && !button.matches('[data-sound-toggle]')) sounds.click();
+        if (button && !button.matches('[data-sound-toggle],.square')) sounds.click();
     }, { passive: true });
 
     document.addEventListener('visibilitychange', () => {
