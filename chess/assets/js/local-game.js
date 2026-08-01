@@ -253,7 +253,17 @@
             }
 
             const piece = game.get(squareName);
-            if (piece) square.insertAdjacentHTML('beforeend', pieceSprite(piece));
+            if (piece) {
+                square.insertAdjacentHTML('beforeend', pieceSprite(piece));
+                const isThreatenedKing = piece.type === 'k'
+                    && piece.color === game.turn()
+                    && game.in_check();
+                if (isThreatenedKing) {
+                    const checkmated = game.in_checkmate();
+                    square.classList.add(checkmated ? 'king-checkmated' : 'king-in-check');
+                    square.setAttribute('aria-label', squareName + (checkmated ? ', King checkmated' : ', King in check'));
+                }
+            }
 
             const row = Math.floor(index / 8);
             const column = index % 8;
