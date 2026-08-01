@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 ?>
 <!doctype html>
 <html lang="en">
@@ -11,7 +15,32 @@ declare(strict_types=1);
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-1">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-2">
+    <style>
+    /* Critical Android layout: independent of reported viewport height. */
+    @media (max-width:699.98px) {
+        .kingdom-lobby { padding-top:205px !important; }
+        .premium-castle-scene {
+            top:3px !important;
+            right:8px !important;
+            left:8px !important;
+            height:178px !important;
+            transform:none !important;
+            overflow:visible !important;
+        }
+        .premium-castle-art {
+            width:auto !important;
+            max-width:100% !important;
+            height:auto !important;
+            max-height:178px !important;
+            object-fit:contain !important;
+        }
+        .lobby-controls {
+            position:relative !important;
+            z-index:10 !important;
+        }
+    }
+    </style>
 </head>
 <body class="kingdom-body">
 <div class="mobile-arena">
