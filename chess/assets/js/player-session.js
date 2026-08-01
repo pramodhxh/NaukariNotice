@@ -4,6 +4,7 @@
     const endpoint = 'api/v1/session.php';
     let csrfToken = '';
     let currentPlayer = null;
+    let loginProviders = { google: false, facebook: false };
 
     function publishState(state, player = null) {
         document.documentElement.dataset.playerSession = state;
@@ -140,6 +141,7 @@
         publishState('loading');
         const session = await request('GET');
         csrfToken = String(session.csrfToken || '');
+        loginProviders = { ...loginProviders, ...(session.loginProviders || {}) };
 
         if (session.authenticated && session.player) {
             renderPlayer(session.player);
@@ -149,6 +151,7 @@
 
         const created = await request('POST', { action: 'create_guest' });
         csrfToken = String(created.csrfToken || csrfToken);
+        loginProviders = { ...loginProviders, ...(created.loginProviders || {}) };
         if (!created.authenticated || !created.player) {
             throw new Error('guest_session_not_created');
         }
@@ -176,7 +179,8 @@
     // sending a message requires a permanent social account.
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-account-required]');
-        if (!action || String(currentPlayer?.accountType || 'guest') !== 'guest') return;
+        const socialLoginReady = loginProviders.google === true || loginProviders.facebook === true;
+        if (!action || !socialLoginReady || String(currentPlayer?.accountType || 'guest') !== 'guest') return;
         event.preventDefault();
         event.stopImmediatePropagation();
         document.querySelector('[data-modal="accountModal"]')?.click();
