@@ -254,6 +254,29 @@
         else if (settings.music) startMusic();
     });
 
+    const soundModal = document.getElementById('soundSettingsModal');
+    document.querySelectorAll('[data-modal="soundSettingsModal"]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (!soundModal) return;
+            soundModal.hidden = false;
+            document.body.style.overflow = 'hidden';
+            syncControls(soundModal);
+            soundModal.querySelector('.dialog-close')?.focus();
+        });
+    });
+    soundModal?.querySelectorAll('[data-close]').forEach(button => {
+        button.addEventListener('click', () => {
+            soundModal.hidden = true;
+            document.body.style.overflow = '';
+        });
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && soundModal && !soundModal.hidden) {
+            soundModal.hidden = true;
+            document.body.style.overflow = '';
+        }
+    });
+
     window.NNSound = Object.freeze({
         play,
         wheelSpin,
