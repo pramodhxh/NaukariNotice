@@ -326,8 +326,13 @@
 
         declineDrawOffer?.addEventListener('click', () => {
             closeMatchActionModal(drawOfferModal);
-            document.querySelector('[data-player-actions="' + activeActionColour + '"]')
-                ?.focus({ preventScroll:true });
+            window.requestAnimationFrame(() => {
+                const playableSquare = [...boardElement.querySelectorAll('.square')].find(square => {
+                    const piece = game.get(square.dataset.square);
+                    return piece?.color === game.turn();
+                });
+                playableSquare?.focus({ preventScroll:true });
+            });
         });
     }
 
