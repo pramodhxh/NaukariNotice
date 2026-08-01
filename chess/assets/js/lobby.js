@@ -157,6 +157,59 @@
         });
     }
 
+    function animateCoinRain(onComplete) {
+        const wallet = document.querySelector('.coin-balance');
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (!wallet || reduceMotion || !Element.prototype.animate) {
+            onComplete();
+            return;
+        }
+
+        const walletRect = wallet.getBoundingClientRect();
+        const targetX = walletRect.left + (walletRect.width / 2);
+        const targetY = walletRect.top + (walletRect.height / 2);
+        const layer = document.createElement('div');
+        layer.className = 'coin-rain-layer';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(layer);
+
+        let finishAt = 0;
+        const particleCount = window.innerWidth < 380 ? 14 : 18;
+        for (let index = 0; index < particleCount; index += 1) {
+            const particle = document.createElement('span');
+            particle.className = 'coin-rain-particle';
+            particle.textContent = '₹';
+            layer.appendChild(particle);
+
+            const startX = 12 + Math.random() * Math.max(40, window.innerWidth - 44);
+            const fallY = Math.min(window.innerHeight * (.42 + Math.random() * .25), window.innerHeight - 110);
+            const curveX = startX + (Math.random() - .5) * 65;
+            const delay = index * 34;
+            const duration = 1180 + Math.random() * 260;
+            finishAt = Math.max(finishAt, delay + duration);
+
+            particle.animate([
+                { transform:'translate3d(' + startX + 'px,-34px,0) rotate(0deg) scale(.72)', opacity:0 },
+                { transform:'translate3d(' + curveX + 'px,' + fallY + 'px,0) rotate(' + (300 + Math.random() * 280) + 'deg) scale(1)', opacity:1, offset:.56 },
+                { transform:'translate3d(' + targetX + 'px,' + targetY + 'px,0) rotate(760deg) scale(.34)', opacity:.95 }
+            ], {
+                duration,
+                delay,
+                easing:'cubic-bezier(.22,.62,.18,1)',
+                fill:'forwards'
+            });
+        }
+
+        window.setTimeout(() => {
+            layer.remove();
+            wallet.classList.remove('reward-credit');
+            void wallet.offsetWidth;
+            wallet.classList.add('reward-credit');
+            onComplete();
+            window.setTimeout(() => wallet.classList.remove('reward-credit'), 900);
+        }, finishAt + 80);
+    }
+
     spinButton?.addEventListener('click', () => {
         if (spinLocked || spinsUsedToday() >= 3) return;
         spinLocked = true;
@@ -168,14 +221,18 @@
         renderSpinAvailability();
 
         window.setTimeout(() => {
-            coins += reward;
-            rewardStorage.set('nn_chess_coins', coins);
             rewardStorage.set('nn_reward_spin_date', localDayKey());
             rewardStorage.set('nn_reward_spins_used', spinsUsedToday() + 1);
-            renderCoinBalance();
             spinResult.textContent = 'You won ' + reward.toLocaleString('en-IN') + ' coins!';
-            spinLocked = false;
             renderSpinAvailability();
+
+            animateCoinRain(() => {
+                coins += reward;
+                rewardStorage.set('nn_chess_coins', coins);
+                renderCoinBalance();
+                spinLocked = false;
+                renderSpinAvailability();
+            });
         }, 4200);
     });
 
