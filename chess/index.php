@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-2">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-3">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -47,7 +47,7 @@ header('Expires: 0');
     <header class="kingdom-topbar">
         <button class="icon-button back-button" type="button" aria-label="Back">←</button>
         <div class="profile-orb"><span>♞</span></div>
-        <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong>2,500</strong><button type="button">+</button></div>
+        <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button">+</button></div>
         <div class="top-actions">
             <button type="button" aria-label="Messages">💬</button>
             <button type="button" aria-label="Settings">⚙</button>
@@ -100,7 +100,7 @@ header('Expires: 0');
         <button type="button"><span>📜</span><small>History</small></button>
         <button class="active" type="button"><span>♟</span><small>Lobby</small></button>
         <button type="button"><span>👥</span><small>Friends</small></button>
-        <button type="button"><span>🎁</span><small>Rewards</small><b>1</b></button>
+        <button type="button" data-modal="rewardsModal"><span>🎁</span><small>Rewards</small><b>1</b></button>
     </nav>
 </div>
 
@@ -162,6 +162,40 @@ header('Expires: 0');
 <div class="arena-modal" id="rulesModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog"><button class="dialog-close" type="button" data-close>×</button><div class="dialog-title">Arena Rules</div><p class="dialog-copy">Virtual coins have no cash value. Fair play is required. Online rooms, ratings and moderation will be enabled in later development phases.</p></section></div>
 <div class="arena-modal" id="tournamentModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog"><button class="dialog-close" type="button" data-close>×</button><div class="dialog-title">Tournaments</div><p class="dialog-copy">Knockout and league tournaments are planned after multiplayer rooms and anti-cheat validation are complete.</p></section></div>
 
-<script src="assets/js/lobby.js"></script>
+<div class="arena-modal rewards-modal" id="rewardsModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog rewards-dialog" role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
+        <button class="dialog-close rewards-close" type="button" data-close>×</button>
+        <div class="dialog-title rewards-title" id="rewardsTitle">Rewards Vault</div>
+
+        <section class="wheel-section" aria-labelledby="wheelTitle">
+            <h3 id="wheelTitle">Daily Lucky Wheel</h3>
+            <div class="reward-wheel-wrap">
+                <span class="wheel-pointer" aria-hidden="true"></span>
+                <div class="reward-wheel" id="rewardWheel" aria-hidden="true">
+                    <span>50</span><span>100</span><span>200</span><span>500</span>
+                    <span>1,000</span><span>2,500</span><span>500</span><span>100</span>
+                    <i>♔</i>
+                </div>
+            </div>
+            <button class="reward-action spin-button" id="spinWheel" type="button">Spin Now</button>
+            <p class="spin-note" id="spinNote">1 free spin every 24 hours</p>
+            <p class="spin-result" id="spinResult" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="invite-reward-card" aria-labelledby="inviteRewardTitle">
+            <div class="facebook-mark" aria-hidden="true">f</div>
+            <div class="invite-reward-copy">
+                <h3 id="inviteRewardTitle">Invite &amp; Earn</h3>
+                <p>Earn 2,500 coins after your friend joins and completes their first match.</p>
+            </div>
+            <span class="invite-gift" aria-hidden="true">🎁</span>
+            <button class="reward-action facebook-invite-button" id="facebookInvite" type="button">Invite Facebook Friend</button>
+            <p class="invite-reward-status" id="inviteRewardStatus" role="status" aria-live="polite"></p>
+        </section>
+    </section>
+</div>
+
+<script src="assets/js/lobby.js?v=20260801-1"></script>
 </body>
 </html>

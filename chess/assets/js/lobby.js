@@ -81,5 +81,123 @@
         });
     });
 
+    const rewardValues = [50, 100, 200, 500, 1000, 2500, 500, 100];
+    const rewardStorage = {
+        get(key, fallback = null) {
+            try {
+                const value = window.localStorage.getItem(key);
+                return value === null ? fallback : value;
+            } catch (error) {
+                return fallback;
+            }
+        },
+        set(key, value) {
+            try { window.localStorage.setItem(key, String(value)); } catch (error) {}
+        }
+    };
+
+    const coinBalance = document.getElementById('coinBalance');
+    const rewardWheel = document.getElementById('rewardWheel');
+    const spinButton = document.getElementById('spinWheel');
+    const spinNote = document.getElementById('spinNote');
+    const spinResult = document.getElementById('spinResult');
+    const inviteButton = document.getElementById('facebookInvite');
+    const inviteStatus = document.getElementById('inviteRewardStatus');
+    let wheelRotation = 0;
+    let spinLocked = false;
+    let coins = Number(rewardStorage.get('nn_chess_coins', '2500')) || 2500;
+
+    function renderCoinBalance() {
+        if (coinBalance) coinBalance.textContent = coins.toLocaleString('en-IN');
+    }
+
+    function randomRewardIndex() {
+        if (window.crypto && window.crypto.getRandomValues) {
+            const value = new Uint32Array(1);
+            window.crypto.getRandomValues(value);
+            return value[0] % rewardValues.length;
+        }
+        return Math.floor(Math.random() * rewardValues.length);
+    }
+
+    function nextSpinAt() {
+        return Number(rewardStorage.get('nn_reward_next_spin', '0')) || 0;
+    }
+
+    function renderSpinAvailability() {
+        if (!spinButton || !spinNote) return;
+        const remaining = nextSpinAt() - Date.now();
+        if (remaining <= 0) {
+            spinButton.disabled = spinLocked;
+            spinButton.textContent = spinLocked ? 'Spinning…' : 'Spin Now';
+            spinNote.textContent = '1 free spin every 24 hours';
+            return;
+        }
+
+        const totalSeconds = Math.ceil(remaining / 1000);
+        const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+        const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+        const seconds = String(totalSeconds % 60).padStart(2, '0');
+        spinButton.disabled = true;
+        spinButton.textContent = 'Come Back Later';
+        spinNote.textContent = 'Next free spin in ' + hours + ':' + minutes + ':' + seconds;
+    }
+
+    spinButton?.addEventListener('click', () => {
+        if (spinLocked || nextSpinAt() > Date.now()) return;
+        spinLocked = true;
+        spinResult.textContent = '';
+        const index = randomRewardIndex();
+        const reward = rewardValues[index];
+        wheelRotation += 1440 + (360 - (index * 45));
+        rewardWheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
+        renderSpinAvailability();
+
+        window.setTimeout(() => {
+            coins += reward;
+            rewardStorage.set('nn_chess_coins', coins);
+            rewardStorage.set('nn_reward_next_spin', Date.now() + 86400000);
+            renderCoinBalance();
+            spinResult.textContent = 'You won ' + reward.toLocaleString('en-IN') + ' coins!';
+            spinLocked = false;
+            renderSpinAvailability();
+        }, 4200);
+    });
+
+    function referralCode() {
+        let code = rewardStorage.get('nn_referral_code');
+        if (code) return code;
+        const random = window.crypto?.getRandomValues
+            ? window.crypto.getRandomValues(new Uint32Array(2)).join('')
+            : String(Date.now()) + String(Math.floor(Math.random() * 100000));
+        code = 'NN' + random.slice(0, 12);
+        rewardStorage.set('nn_referral_code', code);
+        return code;
+    }
+
+    inviteButton?.addEventListener('click', () => {
+        const inviteUrl = new URL(window.location.href);
+        inviteUrl.search = '';
+        inviteUrl.hash = '';
+        inviteUrl.searchParams.set('ref', referralCode());
+        const shareUrl = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(inviteUrl.toString());
+        window.open(shareUrl, 'nnFacebookInvite', 'width=720,height=620,noopener,noreferrer');
+        rewardStorage.set('nn_referral_pending', '1');
+        inviteStatus.textContent = 'Invite created. Reward unlocks after your friend completes their first match.';
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (rewardStorage.get('nn_rewards_auto_open_date') !== today) {
+        window.setTimeout(() => {
+            openModal('rewardsModal');
+            rewardStorage.set('nn_rewards_auto_open_date', today);
+            renderSpinAvailability();
+        }, 500);
+    }
+
+    window.setInterval(renderSpinAvailability, 1000);
+    renderCoinBalance();
+    renderSpinAvailability();
+
     renderSettings();
 })();
