@@ -157,7 +157,7 @@ header('Expires: 0');
         <div class="dialog-title" id="createTitle">Create Table</div>
         <div class="setting-block">
             <h3>Choose Bet</h3>
-            <div class="step-control"><button data-step="-50">−</button><div><small>BET</small><strong><span id="betValue">250</span> coins</strong><em>Winner gets <span id="winValue">500</span></em></div><button data-step="50">+</button></div>
+            <div class="step-control"><button data-step="-250">−</button><div><small>BET</small><strong><span id="betValue">250</span> coins</strong><em>Winner gets <span id="winValue">500</span></em></div><button data-step="250">+</button></div>
         </div>
         <div class="setting-block">
             <h3>Duration</h3>
