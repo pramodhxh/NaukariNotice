@@ -11,7 +11,7 @@ declare(strict_types=1);
     <meta name="description" content="Play a local chess match in NN Chess Arena.">
     <title>Local Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css?v=20260801-2">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-12">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-13">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
 </head>
 <body class="kingdom-body battle-body">
@@ -26,6 +26,7 @@ declare(strict_types=1);
     <main class="battle-main">
         <section class="versus-card">
             <div class="fighter white-fighter">
+                <button class="fighter-action-trigger" type="button" data-player-actions="w" aria-label="Player 1 match actions">⋮</button>
                 <div class="fighter-avatar">♘</div>
                 <strong>Player 1</strong>
                 <small>White · 1200</small>
@@ -37,6 +38,7 @@ declare(strict_types=1);
             </div>
             <div class="stake-panel"><span>250 coins</span><strong>VS</strong><small>Local match</small></div>
             <div class="fighter black-fighter">
+                <button class="fighter-action-trigger" type="button" data-player-actions="b" aria-label="Player 2 match actions">⋮</button>
                 <div class="fighter-avatar">♞</div>
                 <strong>Player 2</strong>
                 <small>Black · 1200</small>
@@ -85,6 +87,56 @@ declare(strict_types=1);
     </div>
 </aside>
 
+<div class="arena-modal match-action-modal" id="playerActionModal" hidden>
+    <div class="modal-backdrop" data-action-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="playerActionTitle">
+        <h2 id="playerActionTitle">Player Actions</h2>
+        <p id="playerActionMessage">Choose an action for this player.</p>
+        <div class="match-action-list">
+            <button class="match-action-option surrender-action" type="button" data-match-action="surrender"><span>🏳️</span><b>Surrender Match</b></button>
+            <button class="match-action-option draw-action" type="button" data-match-action="draw"><span>🤝</span><b>Ask for Draw</b></button>
+            <button class="match-action-option kick-action" type="button" data-match-action="kick"><span>🛡️</span><b>Kick Opponent</b></button>
+        </div>
+        <button class="match-action-close" type="button" data-action-close>Cancel</button>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal" id="surrenderConfirmModal" hidden>
+    <div class="modal-backdrop" data-action-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="surrenderConfirmTitle">
+        <div class="match-notice-icon" aria-hidden="true">🏳️</div>
+        <h2 id="surrenderConfirmTitle">Confirm Surrender</h2>
+        <p id="surrenderConfirmMessage">Are you sure you want to surrender this match?</p>
+        <div class="match-confirm-actions">
+            <button class="match-confirm-button" type="button" data-action-close>Keep Playing</button>
+            <button class="match-confirm-button confirm-danger" id="confirmSurrender" type="button">Surrender</button>
+        </div>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal" id="drawOfferModal" hidden>
+    <div class="modal-backdrop"></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="drawOfferTitle">
+        <div class="match-notice-icon" aria-hidden="true">🤝</div>
+        <h2 id="drawOfferTitle">Draw Offer</h2>
+        <p id="drawOfferMessage">A player has offered a draw.</p>
+        <div class="match-confirm-actions">
+            <button class="match-confirm-button" id="declineDrawOffer" type="button">Decline</button>
+            <button class="match-confirm-button confirm-draw" id="acceptDrawOffer" type="button">Accept Draw</button>
+        </div>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal match-notice-modal" id="matchNoticeModal" hidden>
+    <div class="modal-backdrop" data-notice-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="matchNoticeTitle">
+        <div class="match-notice-icon" id="matchNoticeIcon" aria-hidden="true">🛡️</div>
+        <h2 id="matchNoticeTitle">Action Protected</h2>
+        <p id="matchNoticeMessage">This action is unavailable after the match starts.</p>
+        <button class="match-action-close" type="button" data-notice-close>Continue Match</button>
+    </section>
+</div>
+
 <div class="arena-modal checkmate-modal" id="checkmateModal" hidden>
     <div class="modal-backdrop checkmate-backdrop"></div>
     <section class="stone-dialog checkmate-dialog" role="dialog" aria-modal="true" aria-labelledby="checkmateWinner">
@@ -93,7 +145,7 @@ declare(strict_types=1);
             <i></i><i></i><i></i><i></i><i></i><i></i>
             <i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
-        <p class="checkmate-label">CHECKMATE</p>
+        <p class="checkmate-label" id="matchResultLabel">CHECKMATE</p>
         <div class="victory-trophy" aria-hidden="true">
             <span class="trophy-crown">♛</span>
             <span class="trophy-cup">🏆</span>
@@ -135,7 +187,7 @@ declare(strict_types=1);
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260801-9"></script>
+<script src="assets/js/local-game.js?v=20260801-10"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
