@@ -110,6 +110,8 @@
     const adRewardStatus = document.getElementById('adRewardStatus');
     const adProgressBar = document.getElementById('adProgressBar');
     const adPreviewStage = document.getElementById('adPreviewStage');
+    const coinShopStatus = document.getElementById('coinShopStatus');
+    const coinPackageButtons = [...document.querySelectorAll('[data-coin-package]')];
     let wheelRotation = 0;
     let spinLocked = false;
     let coins = Number(rewardStorage.get('nn_chess_coins', '2500')) || 2500;
@@ -279,6 +281,76 @@
         rewardStorage.set('nn_referral_code', code);
         return code;
     }
+
+    const COIN_PACKAGES = Object.freeze({
+        coins_5000: { priceInr: 10, coins: 5000 },
+        coins_15000: { priceInr: 20, coins: 15000 },
+        coins_25000: { priceInr: 30, coins: 25000 },
+        coins_50000: { priceInr: 50, coins: 50000 },
+        coins_100000: { priceInr: 100, coins: 100000 }
+    });
+    let purchasePending = false;
+
+    function setCoinPackageButtonsDisabled(disabled) {
+        coinPackageButtons.forEach(button => { button.disabled = disabled; });
+    }
+
+    async function purchaseCoinPackage(packageId) {
+        const selectedPackage = COIN_PACKAGES[packageId];
+        if (!selectedPackage || purchasePending) return;
+
+        /*
+         * Production hook: window.NNPaymentProvider.checkout() must call a
+         * server-side verified order flow. Never trust price or coin values
+         * supplied by the browser when the real gateway is connected.
+         */
+        const provider = window.NNPaymentProvider;
+        if (!provider || typeof provider.checkout !== 'function') {
+            if (coinShopStatus) {
+                coinShopStatus.textContent = 'Payment gateway is not connected yet. No payment was taken.';
+            }
+            return;
+        }
+
+        purchasePending = true;
+        setCoinPackageButtonsDisabled(true);
+        if (coinShopStatus) coinShopStatus.textContent = 'Opening secure payment…';
+
+        try {
+            const result = await provider.checkout({
+                packageId,
+                amountInr: selectedPackage.priceInr,
+                displayCoins: selectedPackage.coins
+            });
+            const verified = result?.verified === true
+                && result?.packageId === packageId
+                && Number(result?.coins) === selectedPackage.coins;
+
+            if (!verified) {
+                if (coinShopStatus) coinShopStatus.textContent = 'Payment was not verified. No coins were added.';
+                return;
+            }
+
+            if (coinShopStatus) coinShopStatus.textContent = 'Payment verified! Sending coins to your wallet…';
+            animateCoinRain(selectedPackage.coins, () => {
+                coins += selectedPackage.coins;
+                rewardStorage.set('nn_chess_coins', coins);
+                renderCoinBalance();
+                if (coinShopStatus) {
+                    coinShopStatus.textContent = selectedPackage.coins.toLocaleString('en-IN') + ' coins added successfully.';
+                }
+            });
+        } catch (error) {
+            if (coinShopStatus) coinShopStatus.textContent = 'Payment was cancelled or unavailable. No coins were added.';
+        } finally {
+            purchasePending = false;
+            setCoinPackageButtonsDisabled(false);
+        }
+    }
+
+    coinPackageButtons.forEach(button => {
+        button.addEventListener('click', () => purchaseCoinPackage(button.dataset.coinPackage));
+    });
 
     const MYSTERY_AD_REWARD = 5000;
     const DEVELOPMENT_AD_SECONDS = 10;
