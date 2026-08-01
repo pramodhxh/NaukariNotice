@@ -497,7 +497,7 @@
             document.body.insertAdjacentHTML('beforeend', await response.text());
 
             const script = document.createElement('script');
-            script.src = 'assets/js/royal-entrance.js?v=20260801-2';
+            script.src = 'assets/js/royal-entrance.js?v=20260801-3';
             script.defer = true;
             document.body.appendChild(script);
         } catch (error) {
