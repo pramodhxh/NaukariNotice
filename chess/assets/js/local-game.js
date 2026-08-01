@@ -18,6 +18,8 @@
     let flipped = false;
     let lastMove = null;
     let checkmateAnnounced = false;
+    let motionLocked = false;
+    const reducePieceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
 
     const statusElement = document.getElementById('gameStatus');
     const messageElement = document.getElementById('gameMessage');
@@ -45,6 +47,186 @@
         const squares = [];
         ranks.forEach(rank => displayFiles.forEach(file => squares.push(file + rank)));
         return squares;
+    }
+
+    function visiblePieceElement(container, captured = false) {
+        const selector = captured
+            ? '.captured-piece-image, .captured-piece-glyph'
+            : '.piece-image, .piece-glyph';
+        return [...container.querySelectorAll(selector)].find(element => {
+            const style = window.getComputedStyle(element);
+            return style.display !== 'none' && style.visibility !== 'hidden';
+        }) || null;
+    }
+
+    function createPieceGhost(squareName) {
+        if (reducePieceMotion) return null;
+        const square = boardElement.querySelector('[data-square="' + squareName + '"]');
+        const source = square ? visiblePieceElement(square) : null;
+        if (!source) return null;
+
+        const rect = source.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+
+        const computed = window.getComputedStyle(source);
+        const ghost = document.createElement('div');
+        ghost.className = 'piece-motion-ghost';
+        Object.assign(ghost.style, {
+            left: rect.left + 'px',
+            top: rect.top + 'px',
+            width: rect.width + 'px',
+            height: rect.height + 'px'
+        });
+
+        const visual = source.cloneNode(true);
+        visual.className = 'piece-motion-visual';
+        visual.removeAttribute('role');
+        visual.removeAttribute('aria-label');
+        visual.setAttribute('aria-hidden', 'true');
+        Object.assign(visual.style, {
+            objectFit: computed.objectFit,
+            objectPosition: computed.objectPosition,
+            filter: computed.filter,
+            color: computed.color,
+            fontFamily: computed.fontFamily,
+            fontSize: computed.fontSize,
+            fontWeight: computed.fontWeight,
+            lineHeight: computed.lineHeight,
+            textShadow: computed.textShadow,
+            webkitTextStroke: computed.webkitTextStroke,
+            transform: 'none'
+        });
+        ghost.appendChild(visual);
+        document.body.appendChild(ghost);
+        return { ghost, rect };
+    }
+
+    function takeMoveSnapshot(from, to, legalMove) {
+        const snapshot = {
+            moving: createPieceGhost(from),
+            captured: null,
+            rook: null,
+            rookTo: null
+        };
+
+        if (legalMove?.captured) {
+            const capturedSquare = (legalMove.flags || '').includes('e') ? to[0] + from[1] : to;
+            snapshot.captured = createPieceGhost(capturedSquare);
+        }
+
+        const movingPiece = game.get(from);
+        const fileDistance = Math.abs(files.indexOf(to[0]) - files.indexOf(from[0]));
+        if (movingPiece?.type === 'k' && fileDistance === 2) {
+            const kingSide = to[0] === 'g';
+            snapshot.rook = createPieceGhost((kingSide ? 'h' : 'a') + from[1]);
+            snapshot.rookTo = (kingSide ? 'f' : 'd') + from[1];
+        }
+
+        return snapshot;
+    }
+
+    function discardMoveSnapshot(snapshot) {
+        if (!snapshot) return;
+        [snapshot.moving, snapshot.captured, snapshot.rook].forEach(item => item?.ghost.remove());
+    }
+
+    function destinationPieceRect(squareName) {
+        const square = boardElement.querySelector('[data-square="' + squareName + '"]');
+        const visual = square ? visiblePieceElement(square) : null;
+        return visual ? { square, visual, rect: visual.getBoundingClientRect() } : null;
+    }
+
+    function flyGhost(item, targetRect, captured, onFinish) {
+        if (!item || !targetRect || typeof item.ghost.animate !== 'function') {
+            item?.ghost.remove();
+            onFinish?.();
+            return 0;
+        }
+
+        const dx = targetRect.left - item.rect.left;
+        const dy = targetRect.top - item.rect.top;
+        const distance = Math.hypot(dx, dy);
+        const lift = Math.min(30, Math.max(10, distance * .12));
+        const scaleX = Math.max(.18, targetRect.width / item.rect.width);
+        const scaleY = Math.max(.18, targetRect.height / item.rect.height);
+        const duration = captured
+            ? Math.min(620, Math.max(480, 430 + distance * .18))
+            : Math.min(430, Math.max(290, 250 + distance * .22));
+        const spin = dx >= 0 ? 320 : -320;
+
+        const keyframes = captured ? [
+            { transform:'translate3d(0,0,0) rotate(0deg) scale(1)', opacity:1, offset:0 },
+            { transform:'translate3d(' + (-dx * .04) + 'px,-16px,0) rotate(' + (-spin * .08) + 'deg) scale(1.08)', opacity:1, offset:.2 },
+            { transform:'translate3d(' + (dx * .58) + 'px,' + (dy * .5 - lift) + 'px,0) rotate(' + (spin * .58) + 'deg) scale(.72)', opacity:.92, offset:.62 },
+            { transform:'translate3d(' + dx + 'px,' + dy + 'px,0) rotate(' + spin + 'deg) scale(' + scaleX + ',' + scaleY + ')', opacity:.68, offset:1 }
+        ] : [
+            { transform:'translate3d(0,0,0) scale(1)', offset:0 },
+            { transform:'translate3d(' + (dx * .5) + 'px,' + (dy * .5 - lift) + 'px,0) scale(1.055)', offset:.52 },
+            { transform:'translate3d(' + dx + 'px,' + dy + 'px,0) scale(1)', offset:1 }
+        ];
+
+        const animation = item.ghost.animate(keyframes, {
+            duration,
+            easing: captured ? 'cubic-bezier(.18,.72,.16,1)' : 'cubic-bezier(.2,.72,.2,1)',
+            fill:'forwards'
+        });
+        const finish = () => {
+            item.ghost.remove();
+            onFinish?.();
+        };
+        animation.finished.then(finish, finish);
+        return duration;
+    }
+
+    function animateMoveSnapshot(snapshot, move) {
+        if (!snapshot || reducePieceMotion) {
+            discardMoveSnapshot(snapshot);
+            return 0;
+        }
+
+        let longest = 0;
+        const destination = destinationPieceRect(move.to);
+        if (destination && snapshot.moving) {
+            destination.square.classList.add('piece-arrival-hidden');
+            longest = Math.max(longest, flyGhost(snapshot.moving, destination.rect, false, () => {
+                destination.square.classList.remove('piece-arrival-hidden');
+            }));
+        } else {
+            snapshot.moving?.ghost.remove();
+        }
+
+        if (snapshot.rook && snapshot.rookTo) {
+            const rookDestination = destinationPieceRect(snapshot.rookTo);
+            if (rookDestination) {
+                rookDestination.square.classList.add('piece-arrival-hidden');
+                longest = Math.max(longest, flyGhost(snapshot.rook, rookDestination.rect, false, () => {
+                    rookDestination.square.classList.remove('piece-arrival-hidden');
+                }));
+            } else {
+                snapshot.rook.ghost.remove();
+            }
+        }
+
+        if (snapshot.captured && move.captured) {
+            const lostColour = move.color === 'w' ? 'b' : 'w';
+            const tray = document.getElementById(lostColour === 'w' ? 'whiteCaptured' : 'blackCaptured');
+            const visibleTrayPieces = tray
+                ? [...tray.querySelectorAll('.captured-piece-image, .captured-piece-glyph')].filter(element => {
+                    const style = window.getComputedStyle(element);
+                    return style.display !== 'none' && style.visibility !== 'hidden';
+                })
+                : [];
+            const arrival = visibleTrayPieces.at(-1);
+            const targetRect = arrival?.getBoundingClientRect() || tray?.getBoundingClientRect();
+            arrival?.classList.add('capture-arrival-hidden');
+            longest = Math.max(longest, flyGhost(snapshot.captured, targetRect, true, () => {
+                arrival?.classList.remove('capture-arrival-hidden');
+            }));
+        } else {
+            snapshot.captured?.ghost.remove();
+        }
+
+        return longest;
     }
 
     function renderBoard() {
@@ -157,7 +339,7 @@
     }
 
     function handleSquare(squareName) {
-        if (game.game_over()) return;
+        if (motionLocked || game.game_over()) return;
 
         if (!selectedSquare) {
             select(squareName);
@@ -175,8 +357,11 @@
             return;
         }
 
+        const legalMove = legalTargets.find(candidate => candidate.to === squareName) || null;
+        const moveSnapshot = legalMove ? takeMoveSnapshot(selectedSquare, squareName, legalMove) : null;
         const move = game.move({ from: selectedSquare, to: squareName, promotion: 'q' });
         if (!move) {
+            discardMoveSnapshot(moveSnapshot);
             window.NNSound?.play('invalid');
             clearSelection();
             return;
@@ -185,9 +370,24 @@
         lastMove = { from: move.from, to: move.to };
         selectedSquare = null;
         legalTargets = [];
+        motionLocked = !reducePieceMotion;
+        boardElement.classList.toggle('is-piece-moving', motionLocked);
         renderBoard();
-        playMoveSound(move);
-        showCheckmateCelebration();
+
+        const motionDuration = animateMoveSnapshot(moveSnapshot, move);
+        if (motionDuration) {
+            window.setTimeout(() => {
+                motionLocked = false;
+                boardElement.classList.remove('is-piece-moving');
+            }, motionDuration + 40);
+            window.setTimeout(() => playMoveSound(move), 110);
+            window.setTimeout(showCheckmateCelebration, motionDuration);
+        } else {
+            motionLocked = false;
+            boardElement.classList.remove('is-piece-moving');
+            playMoveSound(move);
+            showCheckmateCelebration();
+        }
     }
 
     function updateInterface() {
@@ -262,6 +462,7 @@
     }
 
     document.getElementById('undoMove').addEventListener('click', () => {
+        if (motionLocked) return;
         const undone = game.undo();
         if (!undone) return;
         const history = game.history({ verbose: true });
@@ -272,11 +473,13 @@
     });
 
     document.getElementById('flipBoard').addEventListener('click', () => {
+        if (motionLocked) return;
         flipped = !flipped;
         renderBoard();
     });
 
     document.getElementById('newGame').addEventListener('click', () => {
+        if (motionLocked) return;
         if (game.history().length && !window.confirm('Start a new match? Current moves will be cleared.')) return;
         resetLocalMatch();
     });
