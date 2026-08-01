@@ -3023,3 +3023,113 @@
         opacity:1;
     }
 }
+
+
+/* Honourable draw handshake celebration */
+.draw-dialog {
+    min-height:365px;
+    background:
+        radial-gradient(circle at 50% 38%,rgba(94,205,185,.18),transparent 36%),
+        linear-gradient(155deg,#102c2d,#1f1710 58%,#321b10);
+    border-color:#b99a58;
+}
+.draw-dialog .checkmate-label {
+    color:#aee5d3;
+    text-shadow:0 2px #173536,0 0 10px rgba(89,218,190,.38);
+}
+.draw-handshake-stage {
+    position:relative;
+    z-index:4;
+    display:grid;
+    width:174px;
+    height:160px;
+    margin:-2px 0 0;
+    place-items:center;
+}
+.draw-handshake-glow {
+    position:absolute;
+    width:132px;
+    height:132px;
+    border:2px solid rgba(123,231,207,.46);
+    border-radius:50%;
+    opacity:0;
+    background:radial-gradient(circle,rgba(105,229,200,.25),rgba(43,135,126,.08) 48%,transparent 70%);
+    box-shadow:0 0 24px rgba(74,218,186,.34),inset 0 0 20px rgba(89,211,185,.17);
+}
+.draw-handshake-icon {
+    position:relative;
+    z-index:3;
+    display:block;
+    transform:scale(.25) translateY(28px);
+    opacity:0;
+    font-size:98px;
+    line-height:1;
+    filter:drop-shadow(0 8px 5px rgba(0,0,0,.58)) drop-shadow(0 0 8px rgba(255,207,100,.28));
+}
+.draw-spark {
+    position:absolute;
+    z-index:4;
+    color:#d9fff4;
+    opacity:0;
+    font:900 19px/1 Georgia,serif;
+    text-shadow:0 0 9px #6ee4cc;
+}
+.draw-spark-one { top:25px;left:14px; }
+.draw-spark-two { top:17px;right:18px; }
+.draw-spark-three { right:5px;bottom:30px; }
+.draw-result-copy,
+.draw-actions {
+    opacity:0;
+}
+.draw-celebration-active .draw-handshake-icon {
+    animation:draw-handshake-arrive 1.1s cubic-bezier(.18,.78,.25,1.12) forwards,
+        draw-handshake-idle 1.8s 1.15s ease-in-out infinite;
+}
+.draw-celebration-active .draw-handshake-glow {
+    animation:draw-handshake-glow 1.3s .28s ease-in-out infinite;
+}
+.draw-celebration-active .draw-spark {
+    animation:draw-sparkle 1.15s .35s ease-in-out 2;
+}
+.draw-celebration-active .draw-spark-two { animation-delay:.5s; }
+.draw-celebration-active .draw-spark-three { animation-delay:.66s; }
+.draw-celebration-active .draw-result-copy,
+.draw-celebration-active .draw-actions {
+    animation:draw-result-reveal .42s 1.02s ease-out forwards;
+}
+@keyframes draw-handshake-arrive {
+    0% { opacity:0;transform:scale(.25) translateY(40px) rotate(-9deg); }
+    48% { opacity:1;transform:scale(1.12) translateY(-5px) rotate(5deg); }
+    66% { transform:scale(.96) translateY(3px) rotate(-5deg); }
+    82% { transform:scale(1.04) translateY(-2px) rotate(3deg); }
+    100% { opacity:1;transform:scale(1) translateY(0) rotate(0); }
+}
+@keyframes draw-handshake-idle {
+    0%,100% { transform:translateY(0) rotate(-2deg); }
+    25% { transform:translateY(-3px) rotate(3deg); }
+    50% { transform:translateY(1px) rotate(-3deg); }
+    75% { transform:translateY(-2px) rotate(2deg); }
+}
+@keyframes draw-handshake-glow {
+    0%,100% { opacity:.45;transform:scale(.86); }
+    50% { opacity:1;transform:scale(1.09); }
+}
+@keyframes draw-sparkle {
+    0%,100% { opacity:0;transform:scale(.35) rotate(0); }
+    45% { opacity:1;transform:scale(1.2) rotate(110deg); }
+}
+@keyframes draw-result-reveal {
+    from { opacity:0;transform:translateY(13px); }
+    to { opacity:1;transform:translateY(0); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .draw-celebration-active .draw-handshake-icon,
+    .draw-celebration-active .draw-handshake-glow,
+    .draw-celebration-active .draw-spark,
+    .draw-celebration-active .draw-result-copy,
+    .draw-celebration-active .draw-actions {
+        animation:none !important;
+        opacity:1;
+        transform:none;
+    }
+}
