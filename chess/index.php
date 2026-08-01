@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-7">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-8">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -50,7 +50,7 @@ header('Expires: 0');
         <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button">+</button></div>
         <div class="top-actions">
             <button type="button" aria-label="Messages">💬</button>
-            <button type="button" aria-label="Settings">⚙</button>
+            <button type="button" aria-label="Sound settings" data-modal="soundSettingsModal">⚙</button>
         </div>
     </header>
 
@@ -271,6 +271,8 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-7"></script>
+<?php require __DIR__ . '/includes/sound-settings.php'; ?>
+<script src="assets/js/sound-manager.js?v=20260801-1"></script>
+<script src="assets/js/lobby.js?v=20260801-8"></script>
 </body>
 </html>

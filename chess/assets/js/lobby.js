@@ -191,8 +191,10 @@
     function animateCoinRain(reward, onComplete) {
         const wallet = document.querySelector('.coin-balance');
         showWalletRewardMessage(reward);
+        window.NNSound?.play('coins');
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (!wallet || reduceMotion || !Element.prototype.animate) {
+            window.NNSound?.play('reward');
             onComplete();
             return;
         }
@@ -237,6 +239,7 @@
             wallet.classList.remove('reward-credit');
             void wallet.offsetWidth;
             wallet.classList.add('reward-credit');
+            window.NNSound?.play('reward');
             onComplete();
             window.setTimeout(() => wallet.classList.remove('reward-credit'), 900);
         }, finishAt + 80);
@@ -253,6 +256,7 @@
         const rotationDelta = (targetRotation - currentRotation + 360) % 360;
         wheelRotation += 1440 + rotationDelta;
         rewardWheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
+        window.NNSound?.wheelSpin(4100);
         renderSpinAvailability();
 
         window.setTimeout(() => {
@@ -332,6 +336,7 @@
             }
 
             if (coinShopStatus) coinShopStatus.textContent = 'Payment verified! Sending coins to your wallet…';
+            window.NNSound?.play('purchase');
             animateCoinRain(selectedPackage.coins, () => {
                 coins += selectedPackage.coins;
                 rewardStorage.set('nn_chess_coins', coins);
@@ -415,6 +420,7 @@
     function startRewardedAd() {
         if (adPlaying) return;
         adPlaying = true;
+        window.NNSound?.play('mystery');
         if (watchRewardedAd) {
             watchRewardedAd.disabled = true;
             watchRewardedAd.textContent = 'Ad Playing…';
