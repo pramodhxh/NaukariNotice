@@ -10,7 +10,7 @@ declare(strict_types=1);
     <meta name="googlebot" content="noindex,nofollow,noarchive">
     <meta name="description" content="Play a local chess match in NN Chess Arena.">
     <title>Local Match | NN Chess Arena</title>
-    <link rel="stylesheet" href="assets/css/app.css">
+    <link rel="stylesheet" href="assets/css/app.css?v=20260801-1">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-10">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
 </head>
@@ -101,7 +101,7 @@ declare(strict_types=1);
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260801-5"></script>
+<script src="assets/js/local-game.js?v=20260801-6"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
