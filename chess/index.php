@@ -16,6 +16,7 @@ header('Expires: 0');
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
+    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-1">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -50,7 +51,7 @@ header('Expires: 0');
         <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button">+</button></div>
         <div class="top-actions">
             <button type="button" aria-label="Messages">💬</button>
-            <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Sound settings" data-modal="soundSettingsModal">⚙</button>
+            <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
     </header>
 
@@ -271,7 +272,9 @@ header('Expires: 0');
     </section>
 </div>
 
+<?php require __DIR__ . '/includes/board-settings.php'; ?>
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
+<script src="assets/js/board-preferences.js?v=20260801-1"></script>
 <script src="assets/js/sound-manager.js?v=20260801-4"></script>
 <script src="assets/js/lobby.js?v=20260801-8"></script>
 </body>
