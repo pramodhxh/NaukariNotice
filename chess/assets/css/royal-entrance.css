@@ -22,7 +22,6 @@
 .royal-rider-king .royal-angry-face { left:36%; top:3%; }
 .royal-rider-queen .royal-angry-face { left:47%; top:7%; }
 .royal-rider.is-reacting .royal-angry-face { opacity:1; transform:scale(1) rotate(7deg); }
-.royal-entrance-layer.is-idle .royal-rider.is-reacting { animation:royal-angry-shake .62s ease-in-out 2; filter:drop-shadow(0 0 18px rgba(255,51,28,.9)); }
 .rider-spark { position:absolute; color:#ffe688; opacity:0; text-shadow:0 0 9px #ffb72f; }
 .rider-spark-one { top:22%; left:15%; }.rider-spark-two { top:8%; right:13%; }
 .royal-meeting-flare {
@@ -32,8 +31,10 @@
 }
 .royal-meeting-flare b { padding:7px 10px; border:2px solid #f4c75b; border-radius:50%; background:#672131; font-size:.62em; }
 .royal-entrance-layer.is-idle { z-index:3; background:transparent; }
+.royal-entrance-layer.is-idle.has-character-reaction { z-index:1201; }
 .royal-entrance-layer.is-idle .royal-rider-king { animation:royal-idle-king 3.8s ease-in-out infinite; }
 .royal-entrance-layer.is-idle .royal-rider-queen { animation:royal-idle-queen 4.1s ease-in-out infinite; }
+.royal-entrance-layer.is-idle .royal-rider.is-reacting { animation:royal-angry-shake .62s ease-in-out 2; filter:drop-shadow(0 0 18px rgba(255,51,28,.9)); }
 .royal-entrance-layer.is-entering .royal-rider-king { animation:king-enter 4.6s cubic-bezier(.2,.72,.18,1) forwards; }
 .royal-entrance-layer.is-entering .royal-rider-queen { animation:queen-enter 4.6s cubic-bezier(.2,.72,.18,1) forwards; }
 .royal-entrance-layer.is-entering .royal-sun-glow { animation:royal-glow 4.6s ease forwards; }
