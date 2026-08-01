@@ -244,3 +244,47 @@ body.arena-body {
     transform: translateY(-7%) scale(1.045);
     filter: drop-shadow(0 .34rem .2rem rgba(0,0,0,.58));
 }
+
+
+/* Smooth in-game piece movement and captured-piece flight */
+.piece-motion-ghost {
+    position:fixed;
+    z-index:1400;
+    display:grid;
+    place-items:center;
+    margin:0;
+    padding:0;
+    pointer-events:none;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    will-change:transform,opacity;
+    transform-origin:center;
+    contain:layout style;
+}
+.piece-motion-visual {
+    display:block !important;
+    position:static !important;
+    width:100% !important;
+    height:100% !important;
+    margin:0 !important;
+    opacity:1 !important;
+    pointer-events:none !important;
+    user-select:none !important;
+    -webkit-user-drag:none !important;
+    transition:none !important;
+}
+.piece-arrival-hidden .piece-image,
+.piece-arrival-hidden .piece-glyph,
+.capture-arrival-hidden {
+    opacity:0 !important;
+}
+.chessboard.is-piece-moving .square {
+    cursor:default;
+}
+@media (prefers-reduced-motion:reduce) {
+    .piece-motion-ghost { display:none !important; }
+    .piece-arrival-hidden .piece-image,
+    .piece-arrival-hidden .piece-glyph,
+    .capture-arrival-hidden { opacity:1 !important; }
+}
