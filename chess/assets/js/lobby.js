@@ -24,6 +24,7 @@
     document.querySelectorAll('[data-close]').forEach(button => {
         button.addEventListener('click', () => {
             const modal = button.closest('.arena-modal');
+            if (modal?.id === 'adRewardModal') cancelRewardedAdPlayback();
             if (modal) closeModal(modal);
         });
     });
@@ -104,6 +105,11 @@
     const spinResult = document.getElementById('spinResult');
     const inviteButton = document.getElementById('facebookInvite');
     const inviteStatus = document.getElementById('inviteRewardStatus');
+    const adRewardModal = document.getElementById('adRewardModal');
+    const watchRewardedAd = document.getElementById('watchRewardedAd');
+    const adRewardStatus = document.getElementById('adRewardStatus');
+    const adProgressBar = document.getElementById('adProgressBar');
+    const adPreviewStage = document.getElementById('adPreviewStage');
     let wheelRotation = 0;
     let spinLocked = false;
     let coins = Number(rewardStorage.get('nn_chess_coins', '2500')) || 2500;
@@ -273,6 +279,103 @@
         rewardStorage.set('nn_referral_code', code);
         return code;
     }
+
+    const MYSTERY_AD_REWARD = 5000;
+    const DEVELOPMENT_AD_SECONDS = 10;
+    let adPlaybackTimer = null;
+    let adPlaying = false;
+
+    function setAdProgress(percent) {
+        if (adProgressBar) adProgressBar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+    }
+
+    function cancelRewardedAdPlayback() {
+        if (adPlaybackTimer) window.clearInterval(adPlaybackTimer);
+        adPlaybackTimer = null;
+        adPlaying = false;
+        adPreviewStage?.classList.remove('playing');
+        setAdProgress(0);
+        if (watchRewardedAd) {
+            watchRewardedAd.disabled = false;
+            watchRewardedAd.textContent = 'Watch Test Ad';
+        }
+        if (adRewardStatus) adRewardStatus.textContent = 'Unlimited test rewards during development.';
+    }
+
+    function grantMysteryAdReward() {
+        adPlaying = false;
+        adPreviewStage?.classList.remove('playing');
+        setAdProgress(100);
+        if (adRewardStatus) adRewardStatus.textContent = 'Ad completed! Sending coins to your wallet…';
+
+        animateCoinRain(MYSTERY_AD_REWARD, () => {
+            coins += MYSTERY_AD_REWARD;
+            rewardStorage.set('nn_chess_coins', coins);
+            renderCoinBalance();
+            if (adRewardStatus) adRewardStatus.textContent = 'Reward received! You can watch another ad.';
+            if (watchRewardedAd) {
+                watchRewardedAd.disabled = false;
+                watchRewardedAd.textContent = 'Watch Another Test Ad';
+            }
+        });
+    }
+
+    function runDevelopmentRewardedAd() {
+        let remaining = DEVELOPMENT_AD_SECONDS;
+        setAdProgress(0);
+        if (adRewardStatus) adRewardStatus.textContent = 'Test ad playing · ' + remaining + ' seconds remaining';
+        adPreviewStage?.classList.add('playing');
+
+        adPlaybackTimer = window.setInterval(() => {
+            remaining -= 1;
+            setAdProgress(((DEVELOPMENT_AD_SECONDS - remaining) / DEVELOPMENT_AD_SECONDS) * 100);
+            if (remaining > 0) {
+                if (adRewardStatus) adRewardStatus.textContent = 'Test ad playing · ' + remaining + ' seconds remaining';
+                return;
+            }
+
+            window.clearInterval(adPlaybackTimer);
+            adPlaybackTimer = null;
+            grantMysteryAdReward();
+        }, 1000);
+    }
+
+    function startRewardedAd() {
+        if (adPlaying) return;
+        adPlaying = true;
+        if (watchRewardedAd) {
+            watchRewardedAd.disabled = true;
+            watchRewardedAd.textContent = 'Ad Playing…';
+        }
+
+        /*
+         * Production hook: provide window.NNRewardedAdProvider.show().
+         * It must resolve with { rewarded: true } only after verified completion.
+         */
+        const provider = window.NNRewardedAdProvider;
+        if (provider && typeof provider.show === 'function') {
+            if (adRewardStatus) adRewardStatus.textContent = 'Loading rewarded ad…';
+            Promise.resolve(provider.show({
+                placement: 'landing_mystery_box',
+                reward: MYSTERY_AD_REWARD
+            })).then(result => {
+                if (result?.rewarded === true) {
+                    grantMysteryAdReward();
+                    return;
+                }
+                cancelRewardedAdPlayback();
+                if (adRewardStatus) adRewardStatus.textContent = 'Ad was not completed. No coins were added.';
+            }).catch(() => {
+                cancelRewardedAdPlayback();
+                if (adRewardStatus) adRewardStatus.textContent = 'Ad is unavailable. Please try again.';
+            });
+            return;
+        }
+
+        runDevelopmentRewardedAd();
+    }
+
+    watchRewardedAd?.addEventListener('click', startRewardedAd);
 
     inviteButton?.addEventListener('click', () => {
         const inviteUrl = new URL(window.location.href);
