@@ -56,7 +56,7 @@
 
     let bet = 250;
     let time = 10;
-    let increment = 5;
+    let increment = 0;
 
     function renderSettings() {
         document.getElementById('betValue').textContent = String(bet);
