@@ -388,9 +388,7 @@ function chessOauthLinkPlayer(mysqli $database, array $config, array $rawProfile
         }
 
         $name = (string) $user['display_name'];
-        if ($user['display_name_customized_at'] === null
-            && $profile['name'] !== ''
-            && (str_starts_with($name, 'Guest ') || $name === 'Guest Player')) {
+        if ($user['display_name_customized_at'] === null && $profile['name'] !== '') {
             $name = $profile['name'];
         }
         $email = (string) ($user['email'] ?? '');
@@ -398,7 +396,7 @@ function chessOauthLinkPlayer(mysqli $database, array $config, array $rawProfile
             $email = $profile['email'];
         }
         $avatar = (string) ($user['avatar_url'] ?? '');
-        if ($user['avatar_customized_at'] === null && $avatar === '' && $profile['avatarUrl'] !== '') {
+        if ($user['avatar_customized_at'] === null && $profile['avatarUrl'] !== '') {
             $avatar = $profile['avatarUrl'];
         }
         $verifiedAt = ($profile['emailVerified'] && $email !== '') ? gmdate('Y-m-d H:i:s') : null;
