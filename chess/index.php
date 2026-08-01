@@ -164,7 +164,7 @@ header('Expires: 0');
             <div class="duration-row"><button data-time="-5">−</button><strong><span id="timeValue">10</span> min / match</strong><button data-time="5">+</button></div>
             <div class="duration-row"><button data-increment="-1">−</button><strong><span id="incrementValue">5</span> sec / move</strong><button data-increment="1">+</button></div>
         </div>
-        <a class="dialog-button play create-table-button" href="play-local.php">Create Local Table</a>
+        <a class="dialog-button play create-table-button" id="createLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=5">Create Local Table</a>
     </section>
 </div>
 
@@ -286,6 +286,6 @@ header('Expires: 0');
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
-<script src="assets/js/lobby.js?v=20260802-2"></script>
+<script src="assets/js/lobby.js?v=20260802-3"></script>
 </body>
 </html>

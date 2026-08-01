@@ -60,9 +60,14 @@
     const safeRefreshTop = document.getElementById('safeRefreshTop');
     const whiteClockElement = document.getElementById('whiteClock');
     const blackClockElement = document.getElementById('blackClock');
-    const recoveryStorageKey = 'nn_chess_local_match_v1';
-    const CLOCK_INITIAL_MS = 10 * 60 * 1000;
-    const CLOCK_INCREMENT_MS = 5 * 1000;
+    const configuredMinutes = Math.max(1, Math.min(60, Number(document.body.dataset.baseMinutes) || 10));
+    const configuredIncrement = Math.max(0, Math.min(60, Number(document.body.dataset.incrementSeconds) || 0));
+    const configuredStake = Math.max(0, Math.min(10000, Number(document.body.dataset.stakeCoins) || 0));
+    const CLOCK_INITIAL_MS = configuredMinutes * 60 * 1000;
+    const CLOCK_INCREMENT_MS = configuredIncrement * 1000;
+    const defaultTable = configuredMinutes === 10 && configuredIncrement === 5 && configuredStake === 250;
+    const recoveryStorageKey = 'nn_chess_local_match_v1'
+        + (defaultTable ? '' : '_' + configuredStake + '_' + configuredMinutes + '_' + configuredIncrement);
     let clockRemaining = { w:CLOCK_INITIAL_MS, b:CLOCK_INITIAL_MS };
     let clockLastTick = Date.now();
     let clockTimer = null;

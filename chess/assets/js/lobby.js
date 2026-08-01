@@ -63,6 +63,15 @@
         document.getElementById('winValue').textContent = String(bet * 2);
         document.getElementById('timeValue').textContent = String(time);
         document.getElementById('incrementValue').textContent = String(increment);
+        const createLink = document.getElementById('createLocalTable');
+        if (createLink) {
+            const params = new URLSearchParams({
+                bet:String(bet),
+                time:String(time),
+                increment:String(increment)
+            });
+            createLink.href = 'play-local.php?' + params.toString();
+        }
     }
 
     document.querySelectorAll('[data-step]').forEach(button => {

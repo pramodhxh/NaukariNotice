@@ -1,5 +1,19 @@
 <?php
 declare(strict_types=1);
+
+function chess_int_setting(string $key, int $default, int $minimum, int $maximum): int
+{
+    $value = filter_input(INPUT_GET, $key, FILTER_VALIDATE_INT);
+    if ($value === false || $value === null) {
+        return $default;
+    }
+
+    return max($minimum, min($maximum, $value));
+}
+
+$localBet = chess_int_setting('bet', 250, 0, 10000);
+$localMinutes = chess_int_setting('time', 10, 1, 60);
+$localIncrement = chess_int_setting('increment', 5, 0, 60);
 ?>
 <!doctype html>
 <html lang="en">
@@ -14,7 +28,7 @@ declare(strict_types=1);
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
 </head>
-<body class="kingdom-body battle-body">
+<body class="kingdom-body battle-body" data-base-minutes="<?php echo $localMinutes; ?>" data-increment-seconds="<?php echo $localIncrement; ?>" data-stake-coins="<?php echo $localBet; ?>">
 <div class="mobile-arena battle-arena">
     <header class="kingdom-topbar battle-topbar">
         <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
@@ -30,19 +44,19 @@ declare(strict_types=1);
                 <div class="fighter-avatar">♘</div>
                 <strong>Player 1</strong>
                 <small>White · 1200</small>
-                <b id="whiteClock">10:00</b>
+                <b id="whiteClock"><?php echo $localMinutes; ?>:00</b>
                 <div class="fighter-capture-row" aria-live="polite">
                     <span>Captured</span>
                     <div id="whiteCaptured" class="captured-piece-tray" aria-label="White pieces lost by Player 1"></div>
                 </div>
             </div>
-            <div class="stake-panel"><span>250 coins</span><strong>VS</strong><small>Local match</small></div>
+            <div class="stake-panel"><span><?php echo number_format($localBet); ?> coins</span><strong>VS</strong><small><?php echo $localMinutes; ?>+<?php echo $localIncrement; ?> local</small></div>
             <div class="fighter black-fighter">
                 <button class="fighter-action-trigger" type="button" data-player-actions="b" aria-label="Player 2 match actions">⋮</button>
                 <div class="fighter-avatar">♞</div>
                 <strong>Player 2</strong>
                 <small>Black · 1200</small>
-                <b id="blackClock">10:00</b>
+                <b id="blackClock"><?php echo $localMinutes; ?>:00</b>
                 <div class="fighter-capture-row" aria-live="polite">
                     <span>Captured</span>
                     <div id="blackCaptured" class="captured-piece-tray" aria-label="Black pieces lost by Player 2"></div>
@@ -187,7 +201,7 @@ declare(strict_types=1);
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260802-2"></script>
+<script src="assets/js/local-game.js?v=20260802-3"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
