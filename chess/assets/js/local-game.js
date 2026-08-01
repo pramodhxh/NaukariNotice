@@ -232,7 +232,7 @@
 
     function closeMatchActionModal(modal) {
         if (!modal) return;
-        modal.classList.remove('action-active');
+        modal.classList.remove('action-active','notice-active');
         modal.hidden = true;
         if (!document.querySelector('.match-action-modal:not([hidden])')) {
             document.body.style.overflow = '';
