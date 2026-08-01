@@ -326,7 +326,8 @@
 
         declineDrawOffer?.addEventListener('click', () => {
             closeMatchActionModal(drawOfferModal);
-            boardElement.focus({ preventScroll:true });
+            document.querySelector('[data-player-actions="' + activeActionColour + '"]')
+                ?.focus({ preventScroll:true });
         });
     }
 
