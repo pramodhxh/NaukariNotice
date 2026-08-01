@@ -30,6 +30,63 @@ function chessGuestDisplayName(mixed $requestedName, string $publicId): string
     return 'Guest ' . strtoupper(substr(str_replace('-', '', $publicId), -6));
 }
 
+function chessRememberCookieName(array $config): string
+{
+    $name = preg_replace('/[^a-zA-Z0-9_]/', '', (string) ($config['remember_cookie_name'] ?? 'nn_chess_remember'));
+    return $name !== '' ? $name : 'nn_chess_remember';
+}
+
+function chessRememberLifetime(array $config): int
+{
+    $days = max(1, min(365, (int) ($config['remember_days'] ?? 90)));
+    return $days * 86400;
+}
+
+function chessRememberCookieParts(array $config): ?array
+{
+    $value = (string) ($_COOKIE[chessRememberCookieName($config)] ?? '');
+    if (!preg_match('/\A([a-f0-9]{32})\.([a-f0-9]{64})\z/D', $value, $matches)) {
+        return null;
+    }
+
+    return ['selector' => $matches[1], 'validator' => $matches[2], 'value' => $value];
+}
+
+function chessSetRememberCookie(array $config, string $value, int $expiresAt): void
+{
+    $name = chessRememberCookieName($config);
+    setcookie($name, $value, [
+        'expires' => $expiresAt,
+        'path' => '/chess/',
+        'secure' => chessApiIsHttps(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    $_COOKIE[$name] = $value;
+}
+
+function chessClearRememberCookie(array $config): void
+{
+    $name = chessRememberCookieName($config);
+    setcookie($name, '', [
+        'expires' => time() - 42000,
+        'path' => '/chess/',
+        'secure' => chessApiIsHttps(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    unset($_COOKIE[$name]);
+}
+
+function chessEstablishPlayerSession(int $userId, int $sessionVersion): void
+{
+    session_regenerate_id(true);
+    $_SESSION['chess_user_id'] = $userId;
+    $_SESSION['chess_session_version'] = $sessionVersion;
+    $_SESSION['authenticated_at'] = time();
+    chessApiRotateCsrfToken();
+}
+
 function chessCurrentPlayer(mysqli $database): ?array
 {
     $userId = filter_var($_SESSION['chess_user_id'] ?? null, FILTER_VALIDATE_INT);
@@ -51,7 +108,11 @@ function chessCurrentPlayer(mysqli $database): ?array
     $statement->close();
 
     if (!$player || $player['status'] !== 'active' || (int) $player['session_version'] !== (int) $sessionVersion) {
-        unset($_SESSION['chess_user_id'], $_SESSION['chess_session_version']);
+        unset(
+            $_SESSION['chess_user_id'],
+            $_SESSION['chess_session_version'],
+            $_SESSION['chess_remember_ready']
+        );
         return null;
     }
 
@@ -63,6 +124,115 @@ function chessCurrentPlayer(mysqli $database): ?array
         'gamesPlayed' => (int) $player['games_played'],
         'coinBalance' => (int) $player['coin_balance'],
     ];
+}
+
+function chessDeleteRememberSelector(mysqli $database, string $selector): void
+{
+    $statement = $database->prepare('DELETE FROM chess_remember_tokens WHERE selector = ?');
+    $statement->bind_param('s', $selector);
+    $statement->execute();
+    $statement->close();
+}
+
+function chessIssueRememberToken(mysqli $database, array $config, int $userId): void
+{
+    $existing = chessRememberCookieParts($config);
+    if ($existing !== null) {
+        chessDeleteRememberSelector($database, $existing['selector']);
+    }
+
+    $database->query('DELETE FROM chess_remember_tokens WHERE expires_at <= UTC_TIMESTAMP()');
+
+    $selector = bin2hex(random_bytes(16));
+    $validator = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $validator, true);
+    $expiresAt = time() + chessRememberLifetime($config);
+    $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
+
+    $statement = $database->prepare(
+        'INSERT INTO chess_remember_tokens (selector, user_id, token_hash, expires_at) '
+        . 'VALUES (?, ?, ?, ?)'
+    );
+    $statement->bind_param('siss', $selector, $userId, $tokenHash, $expiresAtSql);
+    $statement->execute();
+    $statement->close();
+
+    chessSetRememberCookie($config, $selector . '.' . $validator, $expiresAt);
+    $_SESSION['chess_remember_ready'] = true;
+}
+
+function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
+{
+    $parts = chessRememberCookieParts($config);
+    if ($parts === null) {
+        if (isset($_COOKIE[chessRememberCookieName($config)])) {
+            chessClearRememberCookie($config);
+        }
+        return null;
+    }
+
+    $selector = $parts['selector'];
+    $statement = $database->prepare(
+        'SELECT t.user_id, t.token_hash, u.status, u.session_version '
+        . 'FROM chess_remember_tokens t '
+        . 'INNER JOIN chess_users u ON u.id = t.user_id '
+        . 'WHERE t.selector = ? AND t.expires_at > UTC_TIMESTAMP() LIMIT 1'
+    );
+    $statement->bind_param('s', $selector);
+    $statement->execute();
+    $row = $statement->get_result()->fetch_assoc();
+    $statement->close();
+
+    $providedHash = hash('sha256', $parts['validator'], true);
+    if (!$row || $row['status'] !== 'active' || !hash_equals((string) $row['token_hash'], $providedHash)) {
+        chessDeleteRememberSelector($database, $selector);
+        chessClearRememberCookie($config);
+        return null;
+    }
+
+    $userId = (int) $row['user_id'];
+    $sessionVersion = (int) $row['session_version'];
+    chessEstablishPlayerSession($userId, $sessionVersion);
+    $_SESSION['chess_remember_ready'] = true;
+
+    $rotatedValidator = bin2hex(random_bytes(32));
+    $rotatedHash = hash('sha256', $rotatedValidator, true);
+    $expiresAt = time() + chessRememberLifetime($config);
+    $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
+    $statement = $database->prepare(
+        'UPDATE chess_remember_tokens '
+        . 'SET token_hash = ?, last_used_at = UTC_TIMESTAMP(), expires_at = ? WHERE selector = ?'
+    );
+    $statement->bind_param('sss', $rotatedHash, $expiresAtSql, $selector);
+    $statement->execute();
+    $statement->close();
+
+    $statement = $database->prepare(
+        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP(), last_login_at = UTC_TIMESTAMP() WHERE id = ?'
+    );
+    $statement->bind_param('i', $userId);
+    $statement->execute();
+    $statement->close();
+
+    chessSetRememberCookie($config, $selector . '.' . $rotatedValidator, $expiresAt);
+    return chessCurrentPlayer($database);
+}
+
+function chessResolvePlayer(mysqli $database, array $config): ?array
+{
+    $player = chessCurrentPlayer($database);
+    if ($player === null) {
+        return chessRestoreRememberedPlayer($database, $config);
+    }
+
+    if (empty($_SESSION['chess_remember_ready'])) {
+        $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
+        if ($userId > 0) {
+            chessIssueRememberToken($database, $config, $userId);
+        }
+    }
+
+    return $player;
 }
 
 function chessLimitGuestCreation(mysqli $database, array $config): void
@@ -104,7 +274,7 @@ function chessLimitGuestCreation(mysqli $database, array $config): void
 
 function chessCreateGuestPlayer(mysqli $database, array $config, array $payload): array
 {
-    $existing = chessCurrentPlayer($database);
+    $existing = chessResolvePlayer($database, $config);
     if ($existing !== null) {
         return $existing;
     }
@@ -163,17 +333,15 @@ function chessCreateGuestPlayer(mysqli $database, array $config, array $payload)
             $statement->close();
         }
 
+        chessIssueRememberToken($database, $config, $userId);
         $database->commit();
     } catch (Throwable $error) {
         $database->rollback();
         throw $error;
     }
 
-    session_regenerate_id(true);
-    $_SESSION['chess_user_id'] = $userId;
-    $_SESSION['chess_session_version'] = 1;
-    $_SESSION['authenticated_at'] = time();
-    chessApiRotateCsrfToken();
+    chessEstablishPlayerSession($userId, 1);
+    $_SESSION['chess_remember_ready'] = true;
 
     $player = chessCurrentPlayer($database);
     if ($player === null) {
@@ -183,8 +351,14 @@ function chessCreateGuestPlayer(mysqli $database, array $config, array $payload)
     return $player;
 }
 
-function chessLogoutPlayer(): void
+function chessLogoutPlayer(mysqli $database, array $config): void
 {
+    $parts = chessRememberCookieParts($config);
+    if ($parts !== null) {
+        chessDeleteRememberSelector($database, $parts['selector']);
+    }
+    chessClearRememberCookie($config);
+
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();

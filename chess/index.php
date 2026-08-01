@@ -287,5 +287,6 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
+<script src="assets/js/player-session.js?v=20260802-1"></script>
 </body>
 </html>
