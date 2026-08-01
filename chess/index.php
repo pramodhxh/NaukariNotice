@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-3">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-4">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -178,8 +178,11 @@ header('Expires: 0');
                     <i>♔</i>
                 </div>
             </div>
+            <div class="spin-tickets" id="spinTickets" aria-label="Three daily wheel spins">
+                <span></span><span></span><span></span>
+            </div>
             <button class="reward-action spin-button" id="spinWheel" type="button">Spin Now</button>
-            <p class="spin-note" id="spinNote">1 free spin every 24 hours</p>
+            <p class="spin-note" id="spinNote">3 free spins every day</p>
             <p class="spin-result" id="spinResult" role="status" aria-live="polite"></p>
         </section>
 
@@ -196,6 +199,6 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-1"></script>
+<script src="assets/js/lobby.js?v=20260801-2"></script>
 </body>
 </html>

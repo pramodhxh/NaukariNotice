@@ -100,6 +100,7 @@
     const rewardWheel = document.getElementById('rewardWheel');
     const spinButton = document.getElementById('spinWheel');
     const spinNote = document.getElementById('spinNote');
+    const spinTickets = document.getElementById('spinTickets');
     const spinResult = document.getElementById('spinResult');
     const inviteButton = document.getElementById('facebookInvite');
     const inviteStatus = document.getElementById('inviteRewardStatus');
@@ -120,31 +121,44 @@
         return Math.floor(Math.random() * rewardValues.length);
     }
 
-    function nextSpinAt() {
-        return Number(rewardStorage.get('nn_reward_next_spin', '0')) || 0;
+    function localDayKey() {
+        const date = new Date();
+        return date.getFullYear() + '-'
+            + String(date.getMonth() + 1).padStart(2, '0') + '-'
+            + String(date.getDate()).padStart(2, '0');
+    }
+
+    function spinsUsedToday() {
+        const today = localDayKey();
+        if (rewardStorage.get('nn_reward_spin_date') !== today) {
+            rewardStorage.set('nn_reward_spin_date', today);
+            rewardStorage.set('nn_reward_spins_used', '0');
+            return 0;
+        }
+        return Math.max(0, Math.min(3, Number(rewardStorage.get('nn_reward_spins_used', '0')) || 0));
     }
 
     function renderSpinAvailability() {
         if (!spinButton || !spinNote) return;
-        const remaining = nextSpinAt() - Date.now();
-        if (remaining <= 0) {
-            spinButton.disabled = spinLocked;
-            spinButton.textContent = spinLocked ? 'Spinning…' : 'Spin Now';
-            spinNote.textContent = '1 free spin every 24 hours';
-            return;
-        }
+        const used = spinsUsedToday();
+        const remaining = Math.max(0, 3 - used);
 
-        const totalSeconds = Math.ceil(remaining / 1000);
-        const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const seconds = String(totalSeconds % 60).padStart(2, '0');
-        spinButton.disabled = true;
-        spinButton.textContent = 'Come Back Later';
-        spinNote.textContent = 'Next free spin in ' + hours + ':' + minutes + ':' + seconds;
+        spinButton.disabled = spinLocked || remaining === 0;
+        spinButton.textContent = spinLocked
+            ? 'Spinning…'
+            : (remaining === 0 ? 'Come Back Tomorrow' : (used ? 'Spin Again' : 'Spin Now'));
+        spinNote.textContent = remaining
+            ? remaining + ' of 3 free spins remaining today'
+            : '3 spins used · Resets at midnight';
+
+        spinTickets?.querySelectorAll('span').forEach((ticket, index) => {
+            ticket.classList.toggle('used', index < used);
+            ticket.setAttribute('aria-label', index < used ? 'Spin used' : 'Spin available');
+        });
     }
 
     spinButton?.addEventListener('click', () => {
-        if (spinLocked || nextSpinAt() > Date.now()) return;
+        if (spinLocked || spinsUsedToday() >= 3) return;
         spinLocked = true;
         spinResult.textContent = '';
         const index = randomRewardIndex();
@@ -156,7 +170,8 @@
         window.setTimeout(() => {
             coins += reward;
             rewardStorage.set('nn_chess_coins', coins);
-            rewardStorage.set('nn_reward_next_spin', Date.now() + 86400000);
+            rewardStorage.set('nn_reward_spin_date', localDayKey());
+            rewardStorage.set('nn_reward_spins_used', spinsUsedToday() + 1);
             renderCoinBalance();
             spinResult.textContent = 'You won ' + reward.toLocaleString('en-IN') + ' coins!';
             spinLocked = false;
