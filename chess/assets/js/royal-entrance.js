@@ -54,7 +54,12 @@
 
     function bindReaction(selector, sound) {
         const rider = layer.querySelector(selector);
-        rider?.addEventListener('click', () => react(rider, sound));
+        if (!rider) return;
+
+        rider.querySelectorAll('img').forEach(image => image.draggable = false);
+        rider.addEventListener('contextmenu', event => event.preventDefault());
+        rider.addEventListener('dragstart', event => event.preventDefault());
+        rider.addEventListener('click', () => react(rider, sound));
         rider?.addEventListener('keydown', event => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
             event.preventDefault();
