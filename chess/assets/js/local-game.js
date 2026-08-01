@@ -255,7 +255,7 @@
         matchNoticeModal.hidden = false;
         document.body.style.overflow = 'hidden';
         window.requestAnimationFrame(() => matchNoticeModal.classList.add('notice-active'));
-        window.setTimeout(() => matchNoticeModal.querySelector('[data-notice-close]')?.focus(), 460);
+        window.setTimeout(() => matchNoticeModal.querySelector('button[data-notice-close]')?.focus(), 460);
     }
 
     function initializeMatchActions() {
@@ -666,6 +666,7 @@
         if ((!agreedDraw && (!game.game_over() || game.in_checkmate())) || drawAnnounced || !drawModal) return;
         drawAnnounced = true;
         drawResultMessage.textContent = drawReason();
+        if (agreedDraw) window.NNSound?.play('gameover');
 
         drawModal.hidden = false;
         document.body.style.overflow = 'hidden';
