@@ -73,7 +73,7 @@ declare(strict_types=1);
 </div>
 
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
-<script src="assets/js/sound-manager.js?v=20260801-1"></script>
+<script src="assets/js/sound-manager.js?v=20260801-2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="assets/js/local-game.js?v=20260801-2"></script>
 <script>
