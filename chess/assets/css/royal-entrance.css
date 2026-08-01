@@ -10,8 +10,19 @@
 }
 .royal-rider { position:absolute; bottom:7%; width:min(48vw,390px); will-change:transform; filter:drop-shadow(0 18px 14px rgba(18,7,4,.45)); }
 .royal-rider img { display:block; width:100%; height:auto; object-fit:contain; user-select:none; -webkit-user-drag:none; }
-.royal-rider-king { left:2%; }
-.royal-rider-queen { right:4%; width:min(35vw,285px); }
+.royal-rider-king { left:2%; pointer-events:auto; cursor:pointer; }
+.royal-rider-queen { right:4%; width:min(35vw,285px); pointer-events:auto; cursor:pointer; }
+.royal-rider:focus-visible { outline:3px solid #ffd66c; outline-offset:5px; border-radius:40%; }
+.royal-angry-face {
+    position:absolute; z-index:2; display:grid; place-items:center; width:clamp(30px,6vw,48px); aspect-ratio:1;
+    border:2px solid #ffd66c; border-radius:50%; opacity:0; transform:scale(.25) rotate(-18deg);
+    background:radial-gradient(circle at 35% 30%,#fff2b8,#e1442f 72%); box-shadow:0 0 20px #ff3b20;
+    font-size:clamp(20px,4.5vw,35px); transition:opacity .16s ease,transform .2s ease;
+}
+.royal-rider-king .royal-angry-face { left:36%; top:3%; }
+.royal-rider-queen .royal-angry-face { left:47%; top:7%; }
+.royal-rider.is-reacting .royal-angry-face { opacity:1; transform:scale(1) rotate(7deg); }
+.royal-entrance-layer.is-idle .royal-rider.is-reacting { animation:royal-angry-shake .62s ease-in-out 2; filter:drop-shadow(0 0 18px rgba(255,51,28,.9)); }
 .rider-spark { position:absolute; color:#ffe688; opacity:0; text-shadow:0 0 9px #ffb72f; }
 .rider-spark-one { top:22%; left:15%; }.rider-spark-two { top:8%; right:13%; }
 .royal-meeting-flare {
@@ -55,6 +66,7 @@
 @keyframes queen-exit { 0%,100%{transform:translateY(0) rotate(0)} 35%{transform:translateY(-10px) rotate(2deg)} 65%{transform:translateY(3px) rotate(-1deg)} }
 @keyframes royal-idle-king { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-7px) rotate(-.7deg)} }
 @keyframes royal-idle-queen { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-6px) rotate(.7deg)} }
+@keyframes royal-angry-shake { 0%,100%{transform:translateX(0) rotate(0)} 20%{transform:translateX(-9px) rotate(-2deg)} 40%{transform:translateX(9px) rotate(2deg)} 60%{transform:translateX(-6px) rotate(-1deg)} 80%{transform:translateX(6px) rotate(1deg)} }
 @media (max-width:520px) {
     .royal-rider { width:62vw; bottom:13%; }
     .royal-rider-queen { width:43vw; right:2%; bottom:11%; }
