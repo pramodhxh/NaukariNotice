@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-6">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-7">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -94,6 +94,13 @@ header('Expires: 0');
             </button>
         </section>
     </main>
+
+    <button class="coin-shop-launch" type="button" data-modal="coinShopModal" aria-label="Open coin shop">
+        <span class="shop-sparkles" aria-hidden="true"></span>
+        <span class="shop-bag-art" aria-hidden="true"><i>₹</i></span>
+        <strong>BUY COINS</strong>
+        <small>Best Value</small>
+    </button>
 
     <button class="mystery-box-launch" type="button" data-modal="adRewardModal" aria-label="Watch an ad and receive 5,000 coins">
         <span class="mystery-rays" aria-hidden="true"></span>
@@ -210,6 +217,37 @@ header('Expires: 0');
     </section>
 </div>
 
+<div class="arena-modal coin-shop-modal" id="coinShopModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog coin-shop-dialog" role="dialog" aria-modal="true" aria-labelledby="coinShopTitle">
+        <button class="dialog-close coin-shop-close" type="button" data-close>×</button>
+        <div class="dialog-title coin-shop-title" id="coinShopTitle">Royal Coin Shop</div>
+        <div class="coin-shop-hero" aria-hidden="true">
+            <span class="coin-shop-vault">₹</span>
+            <div><strong>Fill Your Treasury</strong><small>Choose a coin package</small></div>
+        </div>
+        <div class="coin-package-list">
+            <button class="coin-package" type="button" data-coin-package="coins_5000">
+                <span class="package-coin">₹</span><strong>5,000 Coins</strong><b>₹10</b>
+            </button>
+            <button class="coin-package popular" type="button" data-coin-package="coins_15000">
+                <em>POPULAR</em><span class="package-coin">₹</span><strong>15,000 Coins</strong><b>₹20</b>
+            </button>
+            <button class="coin-package" type="button" data-coin-package="coins_25000">
+                <span class="package-coin">₹</span><strong>25,000 Coins</strong><b>₹30</b>
+            </button>
+            <button class="coin-package best-value" type="button" data-coin-package="coins_50000">
+                <em>BEST VALUE</em><span class="package-coin">₹</span><strong>50,000 Coins</strong><b>₹50</b>
+            </button>
+            <button class="coin-package royal" type="button" data-coin-package="coins_100000">
+                <span class="package-coin">₹</span><strong>100,000 Coins</strong><b>₹100</b>
+            </button>
+        </div>
+        <p class="coin-shop-status" id="coinShopStatus" role="status" aria-live="polite">Secure payment gateway will be connected before launch.</p>
+        <p class="coin-shop-note">Coins are credited only after verified payment confirmation.</p>
+    </section>
+</div>
+
 <div class="arena-modal ad-reward-modal" id="adRewardModal" hidden>
     <div class="modal-backdrop" data-close></div>
     <section class="stone-dialog ad-reward-dialog" role="dialog" aria-modal="true" aria-labelledby="adRewardTitle">
@@ -233,6 +271,6 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-6"></script>
+<script src="assets/js/lobby.js?v=20260801-7"></script>
 </body>
 </html>
