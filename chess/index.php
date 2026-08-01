@@ -15,7 +15,7 @@ header('Expires: 0');
     <meta name="description" content="NN Chess Arena development lobby.">
     <title>NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-5">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-6">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -94,6 +94,17 @@ header('Expires: 0');
             </button>
         </section>
     </main>
+
+    <button class="mystery-box-launch" type="button" data-modal="adRewardModal" aria-label="Watch an ad and receive 5,000 coins">
+        <span class="mystery-rays" aria-hidden="true"></span>
+        <span class="mystery-box-art" aria-hidden="true">
+            <i class="mystery-lid"></i>
+            <i class="mystery-case"></i>
+            <b>?</b>
+        </span>
+        <strong>FREE ₹5K</strong>
+        <small>Watch Ad</small>
+    </button>
 
     <nav class="kingdom-bottom-nav" aria-label="Arena navigation">
         <button type="button"><span>🏆</span><small>Ranks</small></button>
@@ -199,6 +210,29 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-5"></script>
+<div class="arena-modal ad-reward-modal" id="adRewardModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog ad-reward-dialog" role="dialog" aria-modal="true" aria-labelledby="adRewardTitle">
+        <button class="dialog-close ad-reward-close" type="button" data-close>×</button>
+        <div class="dialog-title ad-reward-title" id="adRewardTitle">Mystery Reward</div>
+        <span class="development-ad-badge">DEVELOPMENT TEST AD</span>
+        <div class="ad-preview-stage" id="adPreviewStage" aria-hidden="true">
+            <span class="ad-preview-glow"></span>
+            <span class="ad-preview-crown">♛</span>
+            <strong>NN CHESS ARENA</strong>
+            <small>Rewarded adventure preview</small>
+        </div>
+        <div class="ad-reward-offer">
+            <span class="ad-offer-coin">₹</span>
+            <div><small>WATCH &amp; RECEIVE</small><strong>5,000 COINS</strong></div>
+        </div>
+        <div class="ad-progress-track" aria-hidden="true"><span id="adProgressBar"></span></div>
+        <p class="ad-reward-status" id="adRewardStatus" role="status" aria-live="polite">Unlimited test rewards during development.</p>
+        <button class="reward-action ad-watch-button" id="watchRewardedAd" type="button">Watch Test Ad</button>
+        <p class="ad-provider-note">A real rewarded-ad provider will replace this test experience before launch.</p>
+    </section>
+</div>
+
+<script src="assets/js/lobby.js?v=20260801-6"></script>
 </body>
 </html>
