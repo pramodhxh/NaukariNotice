@@ -7,16 +7,18 @@
     const duration = { entering: 5200, wheel: 4100, exiting: 2600 };
     let timer = null;
 
-    function hide() {
+    function settle() {
         if (timer) window.clearTimeout(timer);
         timer = null;
-        layer.className = 'royal-entrance-layer';
-        layer.hidden = true;
+        layer.className = 'royal-entrance-layer is-idle';
+        layer.hidden = false;
     }
 
     function run(kind, sound = true) {
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        hide();
+        if (timer) window.clearTimeout(timer);
+        timer = null;
+        layer.className = 'royal-entrance-layer';
         layer.hidden = false;
         void layer.offsetWidth;
         layer.classList.add(kind === 'entering' ? 'is-entering' : (kind === 'wheel' ? 'is-wheel-spin' : 'is-exiting'));
@@ -30,12 +32,8 @@
                 window.setTimeout(() => window.NNSound?.play('swordClash'), kind === 'wheel' ? 1700 : 3400);
             }
         }
-        timer = window.setTimeout(hide, duration[kind]);
+        timer = window.setTimeout(settle, duration[kind]);
     }
-
-    document.getElementById('skipRoyalAnimation')?.addEventListener('click', () => {
-        hide();
-    });
 
     document.getElementById('spinWheel')?.addEventListener('click', () => run('wheel', true));
 

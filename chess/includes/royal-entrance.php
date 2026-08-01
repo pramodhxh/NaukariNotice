@@ -18,5 +18,4 @@
     <div class="royal-meeting-flare" aria-hidden="true">
         <span>♔</span><b>VS</b><span>♕</span>
     </div>
-    <button class="royal-animation-skip" id="skipRoyalAnimation" type="button">Skip</button>
 </section>
