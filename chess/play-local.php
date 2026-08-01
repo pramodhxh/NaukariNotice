@@ -11,7 +11,7 @@ declare(strict_types=1);
     <meta name="description" content="Play a local chess match in NN Chess Arena.">
     <title>Local Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-8">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
 </head>
 <body class="kingdom-body battle-body">
 <div class="mobile-arena battle-arena">
@@ -19,7 +19,7 @@ declare(strict_types=1);
         <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
         <div class="battle-spacer"></div>
         <strong class="match-label">LOCAL TABLE</strong>
-        <div class="top-actions"><button type="button" aria-label="Messages">💬</button><button type="button" aria-label="Sound settings" data-modal="soundSettingsModal">⚙</button></div>
+        <div class="top-actions"><button type="button" aria-label="Messages">💬</button><button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Sound settings" data-modal="soundSettingsModal">⚙</button></div>
     </header>
 
     <main class="battle-main">
@@ -73,7 +73,7 @@ declare(strict_types=1);
 </div>
 
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
-<script src="assets/js/sound-manager.js?v=20260801-3"></script>
+<script src="assets/js/sound-manager.js?v=20260801-4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script src="assets/js/local-game.js?v=20260801-2"></script>
 <script>
