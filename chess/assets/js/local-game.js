@@ -18,6 +18,7 @@
     let flipped = false;
     let lastMove = null;
     let checkmateAnnounced = false;
+    let drawAnnounced = false;
     let motionLocked = false;
     const reducePieceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
 
@@ -31,6 +32,9 @@
     const checkmateWinner = document.getElementById('checkmateWinner');
     const checkmateMessage = document.getElementById('checkmateMessage');
     const playAgainAfterCheckmate = document.getElementById('playAgainAfterCheckmate');
+    const drawModal = document.getElementById('drawModal');
+    const drawResultMessage = document.getElementById('drawResultMessage');
+    const playAgainAfterDraw = document.getElementById('playAgainAfterDraw');
 
     function pieceSprite(piece) {
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -335,6 +339,32 @@
         window.setTimeout(() => playAgainAfterCheckmate?.focus(), 520);
     }
 
+    function drawReason() {
+        if (game.in_stalemate()) return 'Neither player has a legal move — stalemate.';
+        if (game.in_threefold_repetition()) return 'The same position appeared three times.';
+        if (game.insufficient_material()) return 'Neither side has enough material to checkmate.';
+        return 'The match ended under the fifty-move draw rule.';
+    }
+
+    function showDrawCelebration() {
+        if (!game.game_over() || game.in_checkmate() || drawAnnounced || !drawModal) return;
+        drawAnnounced = true;
+        drawResultMessage.textContent = drawReason();
+
+        drawModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => drawModal.classList.add('draw-celebration-active'));
+        window.setTimeout(() => playAgainAfterDraw?.focus(), 1180);
+    }
+
+    function showGameEndCelebration() {
+        if (game.in_checkmate()) {
+            showGameEndCelebration();
+        } else if (game.game_over()) {
+            showDrawCelebration();
+        }
+    }
+
     function resetLocalMatch() {
         game.reset();
         selectedSquare = null;
@@ -342,8 +372,11 @@
         lastMove = null;
         flipped = false;
         checkmateAnnounced = false;
+        drawAnnounced = false;
         checkmateModal?.classList.remove('celebration-active');
+        drawModal?.classList.remove('draw-celebration-active');
         if (checkmateModal) checkmateModal.hidden = true;
+        if (drawModal) drawModal.hidden = true;
         document.body.style.overflow = '';
         renderBoard();
     }
@@ -396,7 +429,7 @@
             motionLocked = false;
             boardElement.classList.remove('is-piece-moving');
             playMoveSound(move);
-            showCheckmateCelebration();
+            showGameEndCelebration();
         }
     }
 
@@ -495,6 +528,7 @@
     });
 
     playAgainAfterCheckmate?.addEventListener('click', resetLocalMatch);
+    playAgainAfterDraw?.addEventListener('click', resetLocalMatch);
 
     renderBoard();
 })();
