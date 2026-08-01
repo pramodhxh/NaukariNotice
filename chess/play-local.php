@@ -12,7 +12,7 @@ declare(strict_types=1);
     <title>Local Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-10">
-    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-3">
+    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
 </head>
 <body class="kingdom-body battle-body">
 <div class="mobile-arena battle-arena">
