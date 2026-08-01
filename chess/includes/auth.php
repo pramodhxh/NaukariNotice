@@ -195,13 +195,15 @@ function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
     chessEstablishPlayerSession($userId, $sessionVersion);
     $_SESSION['chess_remember_ready'] = true;
 
+    $rotatedValidator = bin2hex(random_bytes(32));
+    $rotatedHash = hash('sha256', $rotatedValidator, true);
     $expiresAt = time() + chessRememberLifetime($config);
     $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
     $statement = $database->prepare(
         'UPDATE chess_remember_tokens '
-        . 'SET last_used_at = UTC_TIMESTAMP(), expires_at = ? WHERE selector = ?'
+        . 'SET token_hash = ?, last_used_at = UTC_TIMESTAMP(), expires_at = ? WHERE selector = ?'
     );
-    $statement->bind_param('ss', $expiresAtSql, $selector);
+    $statement->bind_param('sss', $rotatedHash, $expiresAtSql, $selector);
     $statement->execute();
     $statement->close();
 
@@ -212,7 +214,7 @@ function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
     $statement->execute();
     $statement->close();
 
-    chessSetRememberCookie($config, $parts['value'], $expiresAt);
+    chessSetRememberCookie($config, $selector . '.' . $rotatedValidator, $expiresAt);
     return chessCurrentPlayer($database);
 }
 
