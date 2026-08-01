@@ -240,7 +240,7 @@
         spinResult.textContent = '';
         const index = randomRewardIndex();
         const reward = rewardValues[index];
-        wheelRotation += 1440 + (360 - (index * 45));
+        wheelRotation += 1440 + (337.5 - (index * 45));
         rewardWheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
         renderSpinAvailability();
 
