@@ -50,29 +50,66 @@
         window.location.href = '../';
     });
 
-    document.querySelector('[data-action="quick"]')?.addEventListener('click', () => {
-        window.location.href = 'play-local.php';
-    });
-
     let bet = 250;
     let time = 10;
     let increment = 0;
+    let tableLaunchMode = 'local';
 
     function renderSettings() {
         document.getElementById('betValue').textContent = String(bet);
         document.getElementById('winValue').textContent = String(bet * 2);
         document.getElementById('timeValue').textContent = String(time);
         document.getElementById('incrementValue').textContent = String(increment);
+        const params = new URLSearchParams({
+            bet:String(bet),
+            time:String(time),
+            increment:String(increment)
+        });
+        const tableUrl = 'play-local.php?' + params.toString();
         const createLink = document.getElementById('createLocalTable');
+        const createTitle = document.getElementById('createTitle');
         if (createLink) {
-            const params = new URLSearchParams({
-                bet:String(bet),
-                time:String(time),
-                increment:String(increment)
-            });
-            createLink.href = 'play-local.php?' + params.toString();
+            createLink.href = tableLaunchMode === 'friend' ? '#' : tableUrl;
+            createLink.textContent = tableLaunchMode === 'quick'
+                ? 'Start Quick Match'
+                : tableLaunchMode === 'friend'
+                    ? 'Continue to Invite'
+                    : 'Create Local Table';
         }
+        if (createTitle) {
+            createTitle.textContent = tableLaunchMode === 'quick'
+                ? 'Quick Play Settings'
+                : tableLaunchMode === 'friend'
+                    ? 'Friend Match Settings'
+                    : 'Create Table';
+        }
+
+        const friendBet = document.getElementById('friendBetValue');
+        const friendTime = document.getElementById('friendTimeValue');
+        const friendIncrement = document.getElementById('friendIncrementValue');
+        const friendLocalTable = document.getElementById('friendLocalTable');
+        if (friendBet) friendBet.textContent = bet.toLocaleString('en-IN');
+        if (friendTime) friendTime.textContent = String(time);
+        if (friendIncrement) friendIncrement.textContent = String(increment);
+        if (friendLocalTable) friendLocalTable.href = tableUrl;
     }
+
+    document.querySelectorAll('[data-table-mode]').forEach(button => {
+        button.addEventListener('click', () => {
+            tableLaunchMode = ['quick','friend','local'].includes(button.dataset.tableMode)
+                ? button.dataset.tableMode
+                : 'local';
+            renderSettings();
+        });
+    });
+
+    document.getElementById('createLocalTable')?.addEventListener('click', event => {
+        if (tableLaunchMode !== 'friend') return;
+        event.preventDefault();
+        renderSettings();
+        closeModal(document.getElementById('createModal'));
+        openModal('friendModal');
+    });
 
     document.querySelectorAll('[data-step]').forEach(button => {
         button.addEventListener('click', () => {
