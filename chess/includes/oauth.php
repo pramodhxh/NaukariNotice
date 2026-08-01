@@ -207,25 +207,21 @@ function chessOauthGoogleProfile(array $config, array $attempt, string $code): a
 function chessOauthFacebookProfile(array $config, string $code): array
 {
     $version = trim((string) $config['facebook_graph_version']);
-    $tokenUrl = 'https://graph.facebook.com/' . rawurlencode($version) . '/oauth/access_token?'
-        . http_build_query([
-            'client_id' => trim((string) $config['facebook_app_id']),
-            'client_secret' => trim((string) $config['facebook_app_secret']),
-            'redirect_uri' => chessOauthRedirectUri($config, 'facebook'),
-            'code' => $code,
-        ]);
-    $token = chessOauthHttpJson($tokenUrl);
+    $tokenUrl = 'https://graph.facebook.com/' . rawurlencode($version) . '/oauth/access_token';
+    $token = chessOauthHttpJson($tokenUrl, 'POST', [
+        'client_id' => trim((string) $config['facebook_app_id']),
+        'client_secret' => trim((string) $config['facebook_app_secret']),
+        'redirect_uri' => chessOauthRedirectUri($config, 'facebook'),
+        'code' => $code,
+    ]);
     $accessToken = trim((string) ($token['access_token'] ?? ''));
     if ($accessToken === '') {
         throw new RuntimeException('Facebook did not return an access token.');
     }
 
     $profileUrl = 'https://graph.facebook.com/' . rawurlencode($version) . '/me?'
-        . http_build_query([
-            'fields' => 'id,name,email,picture.width(512).height(512)',
-            'access_token' => $accessToken,
-        ]);
-    $profile = chessOauthHttpJson($profileUrl);
+        . http_build_query(['fields' => 'id,name,email,picture.width(512).height(512)']);
+    $profile = chessOauthHttpJson($profileUrl, 'GET', [], ['Authorization: Bearer ' . $accessToken]);
 
     return [
         'providerUserId' => (string) ($profile['id'] ?? ''),
