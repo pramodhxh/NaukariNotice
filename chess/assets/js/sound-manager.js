@@ -18,6 +18,11 @@
     let effectsGain = null;
     let musicTimer = null;
     let musicStep = 0;
+    const recordedSoundUrls = Object.freeze({
+        elephant: 'https://upload.wikimedia.org/wikipedia/commons/4/40/Elephant_voice_-_trumpeting.ogg',
+        horse: 'https://upload.wikimedia.org/wikipedia/commons/d/db/Wiehern.ogg'
+    });
+    const recordedSoundPool = new Map();
 
     function clampVolume(value, fallback = 1) {
         const number = Number(value);
@@ -126,6 +131,20 @@
         source.start();
     }
 
+    function playRecorded(name, volume = 1) {
+        if (!settings.effects || !recordedSoundUrls[name]) return;
+        let template = recordedSoundPool.get(name);
+        if (!template) {
+            template = new Audio(recordedSoundUrls[name]);
+            template.preload = 'auto';
+            template.crossOrigin = 'anonymous';
+            recordedSoundPool.set(name, template);
+        }
+        const audio = template.cloneNode(true);
+        audio.volume = Math.min(1, settings.masterVolume * settings.effectsVolume * volume);
+        audio.play().catch(() => {});
+    }
+
     const sounds = {
         click() {
             tone(330, 0.055, { type: 'triangle', volume: 0.08, endFrequency: 240 });
@@ -183,14 +202,21 @@
             tone(660, 0.24, { delay: 0.12, type: 'sine', volume: 0.1 });
         },
         elephant() {
-            tone(155, 0.72, { type: 'sawtooth', volume: 0.2, endFrequency: 365 });
-            tone(310, 0.55, { delay: 0.18, type: 'triangle', volume: 0.16, endFrequency: 185 });
-            noise(0.34, 0.065);
+            playRecorded('elephant', 1);
         },
         horse() {
-            tone(720, 0.2, { type: 'sawtooth', volume: 0.14, endFrequency: 1120 });
-            tone(980, 0.23, { delay: 0.13, type: 'triangle', volume: 0.12, endFrequency: 620 });
-            tone(1180, 0.16, { delay: 0.32, type: 'sine', volume: 0.1, endFrequency: 790 });
+            playRecorded('horse', 1);
+        },
+        swordClash() {
+            noise(0.22, 0.19);
+            [1260,1780,2380].forEach((frequency,index) =>
+                tone(frequency,0.7 - index * 0.1,{delay:index * 0.025,type:'triangle',volume:0.2,endFrequency:frequency * 0.62})
+            );
+            tone(410,0.28,{type:'sawtooth',volume:0.15,endFrequency:150});
+            window.setTimeout(() => {
+                noise(0.13,0.12);
+                tone(1540,0.42,{type:'triangle',volume:0.16,endFrequency:760});
+            }, 260);
         }
     };
 
