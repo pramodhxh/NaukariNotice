@@ -486,7 +486,7 @@
 
         const stylesheet = document.createElement('link');
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = 'assets/css/royal-entrance.css?v=20260801-4';
+        stylesheet.href = 'assets/css/royal-entrance.css?v=20260801-5';
         document.head.appendChild(stylesheet);
 
         try {
@@ -497,7 +497,7 @@
             document.body.insertAdjacentHTML('beforeend', await response.text());
 
             const script = document.createElement('script');
-            script.src = 'assets/js/royal-entrance.js?v=20260801-6';
+            script.src = 'assets/js/royal-entrance.js?v=20260801-7';
             script.defer = true;
             document.body.appendChild(script);
         } catch (error) {

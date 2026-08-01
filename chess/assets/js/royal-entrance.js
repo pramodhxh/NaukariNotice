@@ -44,8 +44,12 @@
     function react(rider, sound) {
         if (!rider || rider.classList.contains('is-reacting')) return;
         rider.classList.add('is-reacting');
+        layer.classList.add('has-character-reaction');
         window.NNSound?.play(sound);
-        window.setTimeout(() => rider.classList.remove('is-reacting'), 1500);
+        window.setTimeout(() => {
+            rider.classList.remove('is-reacting');
+            layer.classList.remove('has-character-reaction');
+        }, 1500);
     }
 
     function bindReaction(selector, sound) {
@@ -60,6 +64,14 @@
 
     bindReaction('.royal-rider-king', 'elephant');
     bindReaction('.royal-rider-queen', 'horse');
+
+    document.addEventListener('click', event => {
+        const queen = layer.querySelector('.royal-rider-queen');
+        if (!queen || queen.contains(event.target) || event.target.closest?.('button,a,input,select,textarea')) return;
+        const rect = queen.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+        react(queen, 'horse');
+    });
 
     window.setTimeout(() => run('entering', true), 720);
 })();
