@@ -2,17 +2,23 @@
     'use strict';
 
     const STORAGE_KEY = 'nn_chess_audio_v1';
-    const defaults = { effects: true, music: false, effectsVolume: 0.65, musicVolume: 0.18 };
+    const defaults = { effects: true, music: false, effectsVolume: 0.92, musicVolume: 0.30 };
     let settings = { ...defaults };
     let context = null;
     let masterGain = null;
+    let limiter = null;
     let musicGain = null;
     let effectsGain = null;
     let musicTimer = null;
     let musicStep = 0;
 
     try {
-        settings = { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        settings = {
+            ...defaults,
+            effects: typeof saved.effects === 'boolean' ? saved.effects : defaults.effects,
+            music: typeof saved.music === 'boolean' ? saved.music : defaults.music
+        };
     } catch (error) {}
 
     function save() {
@@ -26,12 +32,19 @@
         if (!AudioContext) return null;
         context = new AudioContext();
         masterGain = context.createGain();
+        limiter = context.createDynamicsCompressor();
         effectsGain = context.createGain();
         musicGain = context.createGain();
         effectsGain.connect(masterGain);
         musicGain.connect(masterGain);
-        masterGain.connect(context.destination);
-        masterGain.gain.value = 0.82;
+        masterGain.connect(limiter);
+        limiter.connect(context.destination);
+        limiter.threshold.value = -10;
+        limiter.knee.value = 12;
+        limiter.ratio.value = 6;
+        limiter.attack.value = 0.004;
+        limiter.release.value = 0.16;
+        masterGain.gain.value = 1;
         applyVolumes();
         return context;
     }
@@ -63,7 +76,8 @@
             oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, options.endFrequency), start + duration);
         }
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(options.volume || 0.16, start + Math.min(0.02, duration / 4));
+        const boostedVolume = Math.min(0.34, (options.volume || 0.16) * 1.7);
+        gain.gain.exponentialRampToValueAtTime(boostedVolume, start + Math.min(0.02, duration / 4));
         gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         oscillator.connect(gain);
         gain.connect(effectsGain);
@@ -87,7 +101,7 @@
         filter.type = 'bandpass';
         filter.frequency.value = 900;
         filter.Q.value = 0.8;
-        gain.gain.value = volume;
+        gain.gain.value = Math.min(0.3, volume * 1.6);
         source.connect(filter);
         filter.connect(gain);
         gain.connect(effectsGain);
