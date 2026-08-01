@@ -3239,3 +3239,163 @@
 @media (prefers-reduced-motion:reduce) {
     .connection-recovery .connection-state-dot { animation:none !important; }
 }
+
+
+/* In-game player actions: surrender, draw offer and protected kick */
+.fighter { position:relative; }
+.fighter-action-trigger {
+    position:absolute;
+    z-index:8;
+    top:0;
+    display:grid;
+    width:24px;
+    height:24px;
+    place-items:center;
+    padding:0;
+    border:1px solid #c99245;
+    border-radius:50%;
+    color:#ffe3a3;
+    background:linear-gradient(#72411f,#351b10);
+    box-shadow:0 2px 4px rgba(0,0,0,.55);
+    font:900 18px/1 system-ui,sans-serif;
+    cursor:pointer;
+}
+.white-fighter .fighter-action-trigger { left:0; }
+.black-fighter .fighter-action-trigger { right:0; }
+.fighter-action-trigger:focus-visible {
+    outline:2px solid #ffe07a;
+    outline-offset:2px;
+}
+.match-action-modal { z-index:2550; }
+.match-action-dialog {
+    display:flex;
+    width:min(92%,340px);
+    min-height:310px;
+    flex-direction:column;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    padding:22px 17px 17px;
+    border:4px ridge #b77a34;
+    color:#f5dfb2;
+    background:
+        radial-gradient(circle at 50% 17%,rgba(255,190,63,.14),transparent 32%),
+        linear-gradient(155deg,#4a2817,#20140f 68%);
+    box-shadow:inset 0 0 28px rgba(0,0,0,.6),0 12px 30px rgba(0,0,0,.62);
+    text-align:center;
+}
+.match-action-dialog h2 {
+    margin:0;
+    color:#ffe09a;
+    font:900 23px/1.1 Georgia,serif;
+    text-shadow:0 2px #4a1e0b;
+}
+.match-action-dialog p {
+    max-width:280px;
+    margin:0;
+    color:#d9c29b;
+    font:11px/1.42 system-ui,sans-serif;
+}
+.match-action-list {
+    display:grid;
+    width:100%;
+    max-width:265px;
+    gap:7px;
+}
+.match-action-option,
+.match-confirm-button {
+    display:grid;
+    min-height:40px;
+    grid-template-columns:28px 1fr;
+    gap:7px;
+    align-items:center;
+    padding:7px 11px;
+    border:2px ridge #9d642f;
+    border-radius:7px;
+    color:#f8e1b0;
+    background:linear-gradient(#724225,#3d2417);
+    box-shadow:0 3px 0 #241108;
+    font:800 11px/1 system-ui,sans-serif;
+    text-align:left;
+    cursor:pointer;
+}
+.match-action-option span { font-size:19px; }
+.match-action-option.draw-action {
+    border-color:#4f9f83;
+    background:linear-gradient(#306d5d,#1d3e37);
+}
+.match-action-option.kick-action {
+    border-color:#6e7d89;
+    color:#d4d8d9;
+    background:linear-gradient(#3d4a51,#222b30);
+}
+.match-action-option.surrender-action {
+    border-color:#bf543a;
+    background:linear-gradient(#833823,#4b2017);
+}
+.match-action-close {
+    min-height:32px;
+    padding:5px 17px;
+    border:1px solid #997047;
+    border-radius:6px;
+    color:#e4c99b;
+    background:#38251a;
+    font:800 10px system-ui,sans-serif;
+}
+.match-confirm-actions {
+    display:grid;
+    width:100%;
+    max-width:265px;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-top:4px;
+}
+.match-confirm-actions .match-confirm-button {
+    display:grid;
+    min-height:40px;
+    grid-template-columns:1fr;
+    place-items:center;
+    text-align:center;
+}
+.match-confirm-button.confirm-danger {
+    border-color:#d45c3c;
+    color:#fff0d0;
+    background:linear-gradient(#9a4028,#551f17);
+}
+.match-confirm-button.confirm-draw {
+    border-color:#5ab596;
+    color:#eafff7;
+    background:linear-gradient(#347966,#1d493f);
+}
+.match-notice-icon {
+    display:grid;
+    width:105px;
+    height:105px;
+    place-items:center;
+    border:3px solid rgba(244,203,107,.55);
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(255,207,96,.18),rgba(37,23,16,.12) 65%);
+    box-shadow:0 0 22px rgba(255,190,55,.24),inset 0 0 17px rgba(255,205,96,.12);
+    font-size:60px;
+}
+.match-notice-modal.notice-active .match-notice-icon {
+    animation:match-notice-arrive .7s cubic-bezier(.18,.82,.25,1.18) forwards,
+        match-notice-idle 2s .75s ease-in-out infinite;
+}
+@keyframes match-notice-arrive {
+    0% { opacity:0;transform:scale(.25) rotate(-18deg); }
+    65% { opacity:1;transform:scale(1.13) rotate(6deg); }
+    100% { opacity:1;transform:scale(1) rotate(0); }
+}
+@keyframes match-notice-idle {
+    0%,100% { transform:translateY(0); }
+    50% { transform:translateY(-5px); }
+}
+@media (max-width:380px), (max-height:650px) {
+    .fighter-action-trigger { width:20px;height:20px;font-size:15px; }
+    .match-action-dialog { min-height:285px;padding:16px 13px 13px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .match-notice-modal.notice-active .match-notice-icon { animation:none !important; }
+}

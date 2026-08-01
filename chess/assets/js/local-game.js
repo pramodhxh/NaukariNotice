@@ -19,6 +19,9 @@
     let lastMove = null;
     let checkmateAnnounced = false;
     let drawAnnounced = false;
+    let manualGameResult = null;
+    let activeActionColour = 'w';
+    let suppressRecoverySave = false;
     let motionLocked = false;
     const reducePieceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
 
@@ -35,6 +38,21 @@
     const drawModal = document.getElementById('drawModal');
     const drawResultMessage = document.getElementById('drawResultMessage');
     const playAgainAfterDraw = document.getElementById('playAgainAfterDraw');
+    const matchResultLabel = document.getElementById('matchResultLabel');
+    const playerActionModal = document.getElementById('playerActionModal');
+    const playerActionTitle = document.getElementById('playerActionTitle');
+    const playerActionMessage = document.getElementById('playerActionMessage');
+    const surrenderConfirmModal = document.getElementById('surrenderConfirmModal');
+    const surrenderConfirmMessage = document.getElementById('surrenderConfirmMessage');
+    const confirmSurrender = document.getElementById('confirmSurrender');
+    const drawOfferModal = document.getElementById('drawOfferModal');
+    const drawOfferMessage = document.getElementById('drawOfferMessage');
+    const acceptDrawOffer = document.getElementById('acceptDrawOffer');
+    const declineDrawOffer = document.getElementById('declineDrawOffer');
+    const matchNoticeModal = document.getElementById('matchNoticeModal');
+    const matchNoticeIcon = document.getElementById('matchNoticeIcon');
+    const matchNoticeTitle = document.getElementById('matchNoticeTitle');
+    const matchNoticeMessage = document.getElementById('matchNoticeMessage');
     const connectionRecovery = document.getElementById('connectionRecovery');
     const connectionRecoveryTitle = document.getElementById('connectionRecoveryTitle');
     const connectionRecoveryMessage = document.getElementById('connectionRecoveryMessage');
@@ -51,8 +69,9 @@
     }
 
     function saveMatchProgress() {
+        if (suppressRecoverySave) return true;
         const moves = game.history();
-        if (!moves.length) {
+        if (!moves.length && !manualGameResult) {
             clearSavedMatch();
             return true;
         }
@@ -62,6 +81,7 @@
                 pgn: game.pgn(),
                 fen: game.fen(),
                 flipped,
+                manualGameResult,
                 savedAt: Date.now()
             }));
             return true;
@@ -78,15 +98,19 @@
         } catch (error) {
             return false;
         }
-        if (!saved || saved.version !== 1 || typeof saved.pgn !== 'string' || !saved.pgn.trim()) return false;
+        if (!saved || saved.version !== 1 || typeof saved.pgn !== 'string') return false;
+        if (!saved.pgn.trim() && !saved.manualGameResult) return false;
 
         game.reset();
-        if (!game.load_pgn(saved.pgn)) {
+        if (saved.pgn.trim() && !game.load_pgn(saved.pgn)) {
             clearSavedMatch();
             game.reset();
             return false;
         }
         flipped = Boolean(saved.flipped);
+        manualGameResult = saved.manualGameResult && typeof saved.manualGameResult === 'object'
+            ? saved.manualGameResult
+            : null;
         const history = game.history({ verbose:true });
         lastMove = history.length ? { from:history.at(-1).from, to:history.at(-1).to } : null;
         return true;
@@ -185,6 +209,127 @@
         } else if (restored) {
             showRecoveryState('restored', 'Match restored', 'Position, moves and captured pieces were recovered.', 3500);
         }
+    }
+
+    function playerName(colour) {
+        return colour === 'w' ? 'Player 1' : 'Player 2';
+    }
+
+    function colourName(colour) {
+        return colour === 'w' ? 'White' : 'Black';
+    }
+
+    function opponentColour(colour) {
+        return colour === 'w' ? 'b' : 'w';
+    }
+
+    function openMatchActionModal(modal) {
+        if (!modal) return;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => modal.classList.add('action-active'));
+    }
+
+    function closeMatchActionModal(modal) {
+        if (!modal) return;
+        modal.classList.remove('action-active','notice-active');
+        modal.hidden = true;
+        if (!document.querySelector('.match-action-modal:not([hidden])')) {
+            document.body.style.overflow = '';
+        }
+    }
+
+    function closeAllMatchActionModals() {
+        document.querySelectorAll('.match-action-modal').forEach(modal => {
+            modal.classList.remove('action-active','notice-active');
+            modal.hidden = true;
+        });
+        document.body.style.overflow = '';
+    }
+
+    function showMatchNotice(icon, title, message) {
+        if (!matchNoticeModal) return;
+        matchNoticeIcon.textContent = icon;
+        matchNoticeTitle.textContent = title;
+        matchNoticeMessage.textContent = message;
+        matchNoticeModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => matchNoticeModal.classList.add('notice-active'));
+        window.setTimeout(() => matchNoticeModal.querySelector('button[data-notice-close]')?.focus(), 460);
+    }
+
+    function initializeMatchActions() {
+        document.querySelectorAll('[data-player-actions]').forEach(button => {
+            button.addEventListener('click', () => {
+                activeActionColour = button.dataset.playerActions === 'b' ? 'b' : 'w';
+                if (manualGameResult || game.game_over()) {
+                    showMatchNotice('🏁', 'Match Finished', 'Choose Play Again or return to the lobby from the result screen.');
+                    return;
+                }
+                if (motionLocked) {
+                    showMatchNotice('⏳', 'Move in Progress', 'Wait for the piece animation to finish before choosing an action.');
+                    return;
+                }
+                playerActionTitle.textContent = playerName(activeActionColour) + ' Actions';
+                playerActionMessage.textContent = colourName(activeActionColour)
+                    + ' may surrender or offer a draw. Kick is locked after the match starts.';
+                openMatchActionModal(playerActionModal);
+            });
+        });
+
+        document.querySelectorAll('[data-action-close]').forEach(button => {
+            button.addEventListener('click', () => closeMatchActionModal(button.closest('.match-action-modal')));
+        });
+        document.querySelectorAll('[data-notice-close]').forEach(button => {
+            button.addEventListener('click', () => closeMatchActionModal(matchNoticeModal));
+        });
+
+        document.querySelector('[data-match-action="surrender"]')?.addEventListener('click', () => {
+            closeMatchActionModal(playerActionModal);
+            surrenderConfirmMessage.textContent = playerName(activeActionColour)
+                + ' (' + colourName(activeActionColour) + ') will lose the match. This cannot be undone.';
+            openMatchActionModal(surrenderConfirmModal);
+        });
+
+        document.querySelector('[data-match-action="draw"]')?.addEventListener('click', () => {
+            closeMatchActionModal(playerActionModal);
+            const opponent = opponentColour(activeActionColour);
+            drawOfferMessage.textContent = playerName(activeActionColour) + ' offers a draw to '
+                + playerName(opponent) + '. The opponent must accept to end the match.';
+            openMatchActionModal(drawOfferModal);
+        });
+
+        document.querySelector('[data-match-action="kick"]')?.addEventListener('click', () => {
+            closeMatchActionModal(playerActionModal);
+            showMatchNotice('🛡️', 'Opponent Protected',
+                'The match has already started. Neither player can kick the opponent now.');
+        });
+
+        confirmSurrender?.addEventListener('click', () => {
+            const winner = opponentColour(activeActionColour);
+            manualGameResult = { type:'surrender', loser:activeActionColour, winner };
+            checkmateAnnounced = false;
+            closeAllMatchActionModals();
+            saveMatchProgress();
+            updateInterface();
+            showGameEndCelebration();
+        });
+
+        acceptDrawOffer?.addEventListener('click', () => {
+            manualGameResult = { type:'agreed-draw', offeredBy:activeActionColour };
+            drawAnnounced = false;
+            closeAllMatchActionModals();
+            saveMatchProgress();
+            updateInterface();
+            showGameEndCelebration();
+        });
+
+        declineDrawOffer?.addEventListener('click', () => {
+            const opponent = opponentColour(activeActionColour);
+            closeMatchActionModal(drawOfferModal);
+            showMatchNotice('♟️', 'Draw Declined',
+                playerName(opponent) + ' chose to continue the match.');
+        });
     }
 
     function pieceSprite(piece) {
@@ -476,6 +621,7 @@
     function showCheckmateCelebration() {
         if (!game.in_checkmate() || checkmateAnnounced || !checkmateModal) return;
         checkmateAnnounced = true;
+        if (matchResultLabel) matchResultLabel.textContent = 'CHECKMATE';
 
         const whiteWon = game.turn() === 'b';
         const winnerColor = whiteWon ? 'White' : 'Black';
@@ -490,7 +636,25 @@
         window.setTimeout(() => playAgainAfterCheckmate?.focus(), 520);
     }
 
+    function showSurrenderCelebration() {
+        if (manualGameResult?.type !== 'surrender' || checkmateAnnounced || !checkmateModal) return;
+        checkmateAnnounced = true;
+        const winner = manualGameResult.winner;
+        if (matchResultLabel) matchResultLabel.textContent = 'SURRENDER';
+        checkmateWinner.textContent = colourName(winner) + ' Wins!';
+        checkmateMessage.textContent = playerName(manualGameResult.loser) + ' surrendered. '
+            + playerName(winner) + ' wins the match.';
+
+        checkmateModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => checkmateModal.classList.add('celebration-active'));
+        window.NNSound?.play('gameover');
+        window.setTimeout(() => window.NNSound?.play('reward'), 420);
+        window.setTimeout(() => playAgainAfterCheckmate?.focus(), 560);
+    }
+
     function drawReason() {
+        if (manualGameResult?.type === 'agreed-draw') return 'Both players agreed to end the match as a draw.';
         if (game.in_stalemate()) return 'Neither player has a legal move — stalemate.';
         if (game.in_threefold_repetition()) return 'The same position appeared three times.';
         if (game.insufficient_material()) return 'Neither side has enough material to checkmate.';
@@ -498,9 +662,11 @@
     }
 
     function showDrawCelebration() {
-        if (!game.game_over() || game.in_checkmate() || drawAnnounced || !drawModal) return;
+        const agreedDraw = manualGameResult?.type === 'agreed-draw';
+        if ((!agreedDraw && (!game.game_over() || game.in_checkmate())) || drawAnnounced || !drawModal) return;
         drawAnnounced = true;
         drawResultMessage.textContent = drawReason();
+        if (agreedDraw) window.NNSound?.play('gameover');
 
         drawModal.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -509,14 +675,17 @@
     }
 
     function showGameEndCelebration() {
-        if (game.in_checkmate()) {
+        if (manualGameResult?.type === 'surrender') {
+            showSurrenderCelebration();
+        } else if (game.in_checkmate()) {
             showCheckmateCelebration();
-        } else if (game.game_over()) {
+        } else if (manualGameResult?.type === 'agreed-draw' || game.game_over()) {
             showDrawCelebration();
         }
     }
 
     function resetLocalMatch() {
+        suppressRecoverySave = false;
         clearSavedMatch();
         game.reset();
         selectedSquare = null;
@@ -525,6 +694,9 @@
         flipped = false;
         checkmateAnnounced = false;
         drawAnnounced = false;
+        manualGameResult = null;
+        if (matchResultLabel) matchResultLabel.textContent = 'CHECKMATE';
+        closeAllMatchActionModals();
         checkmateModal?.classList.remove('celebration-active');
         drawModal?.classList.remove('draw-celebration-active');
         if (checkmateModal) checkmateModal.hidden = true;
@@ -534,7 +706,7 @@
     }
 
     function handleSquare(squareName) {
-        if (motionLocked || game.game_over()) return;
+        if (motionLocked || manualGameResult || game.game_over()) return;
 
         if (!selectedSquare) {
             select(squareName);
@@ -591,7 +763,13 @@
         let title = side + ' to move';
         let message = 'Select a piece, then choose a highlighted legal square.';
 
-        if (game.in_checkmate()) {
+        if (manualGameResult?.type === 'surrender') {
+            title = playerName(manualGameResult.loser) + ' surrendered';
+            message = playerName(manualGameResult.winner) + ' wins the match.';
+        } else if (manualGameResult?.type === 'agreed-draw') {
+            title = 'Draw by agreement';
+            message = 'Both players agreed to a draw.';
+        } else if (game.in_checkmate()) {
             title = 'Checkmate';
             message = (game.turn() === 'w' ? 'Black' : 'White') + ' wins the match.';
         } else if (game.in_stalemate()) {
@@ -613,8 +791,9 @@
 
         statusElement.textContent = title;
         messageElement.textContent = message;
-        whitePlayer.classList.toggle('current', game.turn() === 'w' && !game.game_over());
-        blackPlayer.classList.toggle('current', game.turn() === 'b' && !game.game_over());
+        const matchActive = !manualGameResult && !game.game_over();
+        whitePlayer.classList.toggle('current', game.turn() === 'w' && matchActive);
+        blackPlayer.classList.toggle('current', game.turn() === 'b' && matchActive);
         updateHistory();
         updateCaptured();
     }
@@ -685,13 +864,17 @@
     playAgainAfterCheckmate?.addEventListener('click', resetLocalMatch);
     playAgainAfterDraw?.addEventListener('click', resetLocalMatch);
     document.querySelectorAll('.checkmate-lobby-button').forEach(link => {
-        link.addEventListener('click', clearSavedMatch);
+        link.addEventListener('click', () => {
+            suppressRecoverySave = true;
+            clearSavedMatch();
+        });
     });
 
     const restoredMatch = restoreMatchProgress();
     initializeRecovery(restoredMatch);
+    initializeMatchActions();
     renderBoard();
-    if (restoredMatch && game.game_over()) {
+    if (restoredMatch && (manualGameResult || game.game_over())) {
         window.setTimeout(showGameEndCelebration, 420);
     }
 })();
