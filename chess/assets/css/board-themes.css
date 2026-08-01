@@ -128,3 +128,50 @@ body.battle-body[data-board-theme="modern-glass-3d"] .royal-board-frame .piece-i
         transform:perspective(900px) rotateX(3deg) !important;
     }
 }
+
+
+/* Distinct piece sets for each selectable board. */
+.piece-glyph {
+    position:relative;
+    z-index:3;
+    display:none;
+    width:100%;
+    text-align:center;
+    font-family:"DejaVu Sans","Noto Sans Symbols 2","Segoe UI Symbol",serif;
+    font-size:clamp(30px,9.4vw,62px);
+    line-height:1;
+    pointer-events:none;
+}
+body.battle-body[data-board-theme="elegant-classic-2d"] .piece-image {
+    display:none !important;
+}
+body.battle-body[data-board-theme="elegant-classic-2d"] .piece-glyph {
+    display:block;
+    transform:translateY(-1px);
+}
+body.battle-body[data-board-theme="elegant-classic-2d"] .piece-glyph.white {
+    color:#fff3d5;
+    -webkit-text-stroke:1px #4b3322;
+    text-shadow:0 2px 1px rgba(54,30,15,.42);
+}
+body.battle-body[data-board-theme="elegant-classic-2d"] .piece-glyph.black {
+    color:#26211d;
+    -webkit-text-stroke:1px #0b0908;
+    text-shadow:0 2px 1px rgba(255,238,203,.24);
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .piece-glyph,
+body.battle-body[data-board-theme="modern-glass-3d"] .piece-glyph,
+body.battle-body[data-board-theme="current-default"] .piece-glyph {
+    display:none;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .piece-image[aria-label^="White"] {
+    filter:sepia(.82) saturate(1.25) hue-rotate(-13deg) brightness(1.13) drop-shadow(0 8px 3px rgba(34,12,3,.7)) !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .piece-image[aria-label^="Black"] {
+    filter:sepia(.72) saturate(1.55) hue-rotate(-18deg) brightness(.68) contrast(1.28) drop-shadow(0 8px 3px rgba(12,3,1,.82)) !important;
+}
+body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame {
+    border-width:7px;
+    border-style:ridge;
+    box-shadow:0 24px 38px rgba(0,0,0,.68),inset 0 0 0 4px #2e1006 !important;
+}
