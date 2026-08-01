@@ -199,6 +199,6 @@ header('Expires: 0');
     </section>
 </div>
 
-<script src="assets/js/lobby.js?v=20260801-4"></script>
+<script src="assets/js/lobby.js?v=20260801-5"></script>
 </body>
 </html>
