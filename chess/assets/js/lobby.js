@@ -113,7 +113,7 @@
 
     document.querySelectorAll('[data-step]').forEach(button => {
         button.addEventListener('click', () => {
-            bet = Math.max(0, Math.min(10000, bet + Number(button.dataset.step)));
+            bet = Math.max(50, bet + Number(button.dataset.step));
             renderSettings();
         });
     });

@@ -286,6 +286,6 @@ header('Expires: 0');
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
-<script src="assets/js/lobby.js?v=20260802-5"></script>
+<script src="assets/js/lobby.js?v=20260802-6"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ function chess_int_setting(string $key, int $default, int $minimum, int $maximum
     return max($minimum, min($maximum, $value));
 }
 
-$localBet = chess_int_setting('bet', 250, 0, 10000);
+$localBet = chess_int_setting('bet', 250, 50, PHP_INT_MAX);
 $localMinutes = chess_int_setting('time', 10, 1, 60);
 $localIncrement = chess_int_setting('increment', 0, 0, 60);
 ?>
