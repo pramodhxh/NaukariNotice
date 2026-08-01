@@ -42,7 +42,6 @@
         if (ctx.state === 'suspended') {
             try { await ctx.resume(); } catch (error) {}
         }
-        if (settings.music) startMusic();
         return ctx.state === 'running';
     }
 
@@ -245,7 +244,7 @@
 
     document.addEventListener('nn:sound-state', () => syncControls());
     document.addEventListener('pointerdown', event => {
-        unlock();
+        unlock().then(() => { if (settings.music) startMusic(); });
         const button = event.target.closest?.('button,a');
         if (button && !button.matches('[data-sound-toggle]')) sounds.click();
     }, { passive: true });
