@@ -175,3 +175,13 @@ body.battle-body[data-board-theme="royal-wooden-3d"] .royal-board-frame {
     border-style:ridge;
     box-shadow:0 24px 38px rgba(0,0,0,.68),inset 0 0 0 4px #2e1006 !important;
 }
+
+
+/* Captured trays always use the original default-board piece artwork.
+   Board appearance themes affect only pieces that are still on the board. */
+body[data-board-theme] .captured-piece-tray .captured-piece-image {
+    display:block !important;
+    transform:none !important;
+    filter:none !important;
+    opacity:1 !important;
+}
