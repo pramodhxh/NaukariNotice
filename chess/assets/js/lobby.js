@@ -157,8 +157,32 @@
         });
     }
 
-    function animateCoinRain(onComplete) {
+    function showWalletRewardMessage(reward) {
+        document.querySelector('.wallet-reward-message')?.remove();
+        const message = document.createElement('div');
+        message.className = 'wallet-reward-message';
+        message.setAttribute('role', 'status');
+        message.setAttribute('aria-live', 'polite');
+
+        const title = document.createElement('strong');
+        title.textContent = 'Congratulations!';
+        const amount = document.createElement('b');
+        amount.textContent = '+₹' + reward.toLocaleString('en-IN');
+        const detail = document.createElement('span');
+        detail.textContent = 'coins added to your wallet';
+
+        message.append(title, amount, detail);
+        document.body.appendChild(message);
+        window.setTimeout(() => message.classList.add('show'), 20);
+        window.setTimeout(() => {
+            message.classList.remove('show');
+            window.setTimeout(() => message.remove(), 280);
+        }, 2100);
+    }
+
+    function animateCoinRain(reward, onComplete) {
         const wallet = document.querySelector('.coin-balance');
+        showWalletRewardMessage(reward);
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (!wallet || reduceMotion || !Element.prototype.animate) {
             onComplete();
@@ -226,7 +250,7 @@
             spinResult.textContent = 'You won ' + reward.toLocaleString('en-IN') + ' coins!';
             renderSpinAvailability();
 
-            animateCoinRain(() => {
+            animateCoinRain(reward, () => {
                 coins += reward;
                 rewardStorage.set('nn_chess_coins', coins);
                 renderCoinBalance();
