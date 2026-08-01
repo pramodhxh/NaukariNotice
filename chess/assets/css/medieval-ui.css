@@ -274,6 +274,13 @@
 .fighter strong { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px; }
 .fighter small { color:#d5aa78;font:10px system-ui; }
 .fighter b { margin-top:3px;padding:2px 8px;border-radius:4px;color:#ffdb61;background:#351b11;font:700 13px system-ui; }
+.fighter b.clock-low {
+    color:#fff;
+    background:#9d1f18;
+    box-shadow:0 0 0 2px rgba(255,99,76,.35),0 0 14px rgba(255,54,35,.55);
+    animation:clock-danger-pulse .9s ease-in-out infinite alternate;
+}
+@keyframes clock-danger-pulse { to { transform:scale(1.05);filter:brightness(1.2); } }
 .stake-panel { display:grid;justify-items:center;color:#ffe178;text-align:center;font-family:system-ui; }
 .stake-panel span { font-size:11px; }
 .stake-panel strong { color:#fff0c5;font:900 25px Georgia; }

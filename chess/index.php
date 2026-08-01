@@ -115,12 +115,22 @@ header('Expires: 0');
     </button>
 
     <nav class="kingdom-bottom-nav" aria-label="Arena navigation">
-        <button type="button"><span>🏆</span><small>Ranks</small></button>
-        <button type="button"><span>📜</span><small>History</small></button>
-        <button class="active" type="button"><span>♟</span><small>Lobby</small></button>
-        <button type="button"><span>👥</span><small>Friends</small></button>
+        <button type="button" data-modal="featureModal" data-feature-label="Ranks"><span>🏆</span><small>Ranks</small></button>
+        <button type="button" data-modal="featureModal" data-feature-label="History"><span>📜</span><small>History</small></button>
+        <button class="active" type="button" aria-current="page"><span>♟</span><small>Lobby</small></button>
+        <button type="button" data-modal="featureModal" data-feature-label="Friends"><span>👥</span><small>Friends</small></button>
         <button type="button" data-modal="rewardsModal"><span>🎁</span><small>Rewards</small><b>1</b></button>
     </nav>
+</div>
+
+<div class="arena-modal" id="featureModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog" role="dialog" aria-modal="true" aria-labelledby="featureModalTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close">×</button>
+        <div class="dialog-title" id="featureModalTitle">Feature Coming Soon</div>
+        <p id="featureModalMessage">This area will unlock with player accounts and the online backend.</p>
+        <div class="dialog-actions"><button class="dialog-button play" type="button" data-close>Back to Lobby</button></div>
+    </section>
 </div>
 
 <div class="arena-modal" id="friendModal" hidden>
@@ -276,6 +286,6 @@ header('Expires: 0');
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
-<script src="assets/js/lobby.js?v=20260801-13"></script>
+<script src="assets/js/lobby.js?v=20260802-1"></script>
 </body>
 </html>

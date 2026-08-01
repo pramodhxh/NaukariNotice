@@ -35,6 +35,17 @@
         if (modal) closeModal(modal);
     });
 
+    document.querySelectorAll('[data-feature-label]').forEach(button => {
+        button.addEventListener('click', () => {
+            const label = button.dataset.featureLabel || 'Feature';
+            const title = document.getElementById('featureModalTitle');
+            const message = document.getElementById('featureModalMessage');
+            if (title) title.textContent = label + ' Coming Soon';
+            if (message) message.textContent = label
+                + ' will unlock with player accounts and the online backend. Your current chess game remains fully playable.';
+        });
+    });
+
     document.querySelector('[data-action="quick"]')?.addEventListener('click', () => {
         window.location.href = 'play-local.php';
     });
