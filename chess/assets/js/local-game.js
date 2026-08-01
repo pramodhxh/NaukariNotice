@@ -134,7 +134,7 @@
         showRecoveryState('reconnecting', 'Reconnecting…', 'Checking the server without changing your game.');
         try {
             const response = await window.fetch(window.location.href, {
-                method:'HEAD',
+                method:'GET',
                 cache:'no-store',
                 credentials:'same-origin'
             });
