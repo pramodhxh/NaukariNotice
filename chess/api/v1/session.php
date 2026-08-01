@@ -11,7 +11,7 @@ try {
 
     $method = chessApiRequireMethod('GET', 'POST', 'DELETE');
     if ($method === 'GET') {
-        $player = chessCurrentPlayer($chessDb);
+        $player = chessResolvePlayer($chessDb, $config);
         chessApiSuccess([
             'authenticated' => $player !== null,
             'player' => $player,
@@ -27,7 +27,7 @@ try {
             chessApiError('unsupported_action', 'This session action is not supported.', 422);
         }
 
-        $existing = chessCurrentPlayer($chessDb);
+        $existing = chessResolvePlayer($chessDb, $config);
         if ($existing !== null) {
             chessApiSuccess([
                 'authenticated' => true,
@@ -44,10 +44,9 @@ try {
         ], 201);
     }
 
-    chessLogoutPlayer();
+    chessLogoutPlayer($chessDb, $config);
     chessApiSuccess(['authenticated' => false, 'player' => null]);
 } catch (Throwable $error) {
     error_log('[NN Chess API][' . chessApiRequestId() . '] ' . $error->getMessage());
     chessApiError('service_unavailable', 'The player service is temporarily unavailable.', 503);
 }
-
