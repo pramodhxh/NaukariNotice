@@ -17,7 +17,7 @@ try {
 } catch (Throwable $error) {
     error_log('[NN Chess OAuth][facebook] ' . $error->getMessage());
     $fallback = isset($config) && is_array($config)
-        ? chessOauthAppUrl($config)
+        ? rtrim((string) ($config['app_url'] ?? 'https://www.naukarinotice.in/chess'), '/')
         : 'https://www.naukarinotice.in/chess';
     header('Location: ' . $fallback . '/?login=failed&provider=facebook', true, 303);
     exit;
