@@ -11,7 +11,7 @@
             <i aria-hidden="true"></i>
         </label>
         <label class="sound-setting-row">
-            <span><b>Background Music</b><small>Soft medieval arena ambience</small></span>
+            <span><b>Background Music</b><small>Indian raga, tanpura and tabla ambience</small></span>
             <input type="checkbox" data-sound-toggle="music" aria-label="Enable background music">
             <i aria-hidden="true"></i>
         </label>
