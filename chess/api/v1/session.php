@@ -9,6 +9,12 @@ try {
     require dirname(__DIR__, 2) . '/includes/db.php';
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
 
+    require_once dirname(__DIR__, 2) . '/includes/oauth.php';
+    $loginProviders = [
+        'google' => chessOauthConfigReady($config, 'google'),
+        'facebook' => chessOauthConfigReady($config, 'facebook'),
+    ];
+
     $method = chessApiRequireMethod('GET', 'POST', 'DELETE');
     if ($method === 'GET') {
         $player = chessResolvePlayer($chessDb, $config);
@@ -16,6 +22,7 @@ try {
             'authenticated' => $player !== null,
             'player' => $player,
             'csrfToken' => chessApiCsrfToken(),
+            'loginProviders' => $loginProviders,
         ]);
     }
 
@@ -33,6 +40,7 @@ try {
                 'authenticated' => true,
                 'player' => $existing,
                 'csrfToken' => chessApiCsrfToken(),
+            'loginProviders' => $loginProviders,
             ]);
         }
 
@@ -41,6 +49,7 @@ try {
             'authenticated' => true,
             'player' => $player,
             'csrfToken' => chessApiCsrfToken(),
+            'loginProviders' => $loginProviders,
         ], 201);
     }
 
