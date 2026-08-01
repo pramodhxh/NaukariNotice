@@ -1,2 +1,5 @@
 Require all denied
 
+<Files "royal-entrance.php">
+    Require all granted
+</Files>
