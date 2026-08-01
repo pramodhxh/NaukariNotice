@@ -359,7 +359,7 @@
 
     function showGameEndCelebration() {
         if (game.in_checkmate()) {
-            showGameEndCelebration();
+            showCheckmateCelebration();
         } else if (game.game_over()) {
             showDrawCelebration();
         }
@@ -424,7 +424,7 @@
                 boardElement.classList.remove('is-piece-moving');
             }, motionDuration + 40);
             window.setTimeout(() => playMoveSound(move), 110);
-            window.setTimeout(showCheckmateCelebration, motionDuration);
+            window.setTimeout(showGameEndCelebration, motionDuration);
         } else {
             motionLocked = false;
             boardElement.classList.remove('is-piece-moving');
