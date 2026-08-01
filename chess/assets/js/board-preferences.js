@@ -24,7 +24,13 @@
 
     function applyTheme(value) {
         const theme = validTheme(value);
+        const previousTheme = document.body.dataset.boardTheme || '';
         document.body.dataset.boardTheme = theme;
+        if (previousTheme && previousTheme !== theme) {
+            document.dispatchEvent(new CustomEvent('nn:board-theme-changed', {
+                detail: { theme, previousTheme }
+            }));
+        }
         document.querySelectorAll('[data-current-board-name]').forEach(node => {
             const label = document.querySelector('input[name="board_theme"][value="' + theme + '"]')?.dataset.label;
             node.textContent = label || 'Current Default';
