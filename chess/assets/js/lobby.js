@@ -486,18 +486,18 @@
 
         const stylesheet = document.createElement('link');
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = 'assets/css/royal-entrance.css?v=20260801-1';
+        stylesheet.href = 'assets/css/royal-entrance.css?v=20260801-2';
         document.head.appendChild(stylesheet);
 
         try {
-            const response = await fetch('includes/royal-entrance.php?v=20260801-1', {
+            const response = await fetch('includes/royal-entrance.php?v=20260801-2', {
                 credentials: 'same-origin'
             });
             if (!response.ok) return;
             document.body.insertAdjacentHTML('beforeend', await response.text());
 
             const script = document.createElement('script');
-            script.src = 'assets/js/royal-entrance.js?v=20260801-1';
+            script.src = 'assets/js/royal-entrance.js?v=20260801-2';
             script.defer = true;
             document.body.appendChild(script);
         } catch (error) {
