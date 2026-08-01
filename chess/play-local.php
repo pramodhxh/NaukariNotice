@@ -11,7 +11,7 @@ declare(strict_types=1);
     <meta name="description" content="Play a local chess match in NN Chess Arena.">
     <title>Local Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css">
-    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-10">
 </head>
 <body class="kingdom-body battle-body">
 <div class="mobile-arena battle-arena">
@@ -72,10 +72,33 @@ declare(strict_types=1);
     </main>
 </div>
 
+<div class="arena-modal checkmate-modal" id="checkmateModal" hidden>
+    <div class="modal-backdrop checkmate-backdrop"></div>
+    <section class="stone-dialog checkmate-dialog" role="dialog" aria-modal="true" aria-labelledby="checkmateWinner">
+        <div class="victory-rays" aria-hidden="true"></div>
+        <div class="victory-confetti" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p class="checkmate-label">CHECKMATE</p>
+        <div class="victory-trophy" aria-hidden="true">
+            <span class="trophy-crown">♛</span>
+            <span class="trophy-cup">🏆</span>
+            <span class="trophy-glow"></span>
+        </div>
+        <h2 id="checkmateWinner">White Wins!</h2>
+        <p id="checkmateMessage">Player 1 conquered the board.</p>
+        <div class="checkmate-actions">
+            <button class="dialog-button play checkmate-play-again" id="playAgainAfterCheckmate" type="button">♟ Play Again</button>
+            <a class="dialog-button checkmate-lobby-button" href="./">Back to Lobby</a>
+        </div>
+    </section>
+</div>
+
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/sound-manager.js?v=20260801-4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260801-2"></script>
+<script src="assets/js/local-game.js?v=20260801-3"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');

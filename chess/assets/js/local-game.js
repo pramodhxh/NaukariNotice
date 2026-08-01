@@ -17,6 +17,7 @@
     let legalTargets = [];
     let flipped = false;
     let lastMove = null;
+    let checkmateAnnounced = false;
 
     const statusElement = document.getElementById('gameStatus');
     const messageElement = document.getElementById('gameMessage');
@@ -24,6 +25,10 @@
     const countElement = document.getElementById('moveCount');
     const whitePlayer = document.getElementById('whitePlayer');
     const blackPlayer = document.getElementById('blackPlayer');
+    const checkmateModal = document.getElementById('checkmateModal');
+    const checkmateWinner = document.getElementById('checkmateWinner');
+    const checkmateMessage = document.getElementById('checkmateMessage');
+    const playAgainAfterCheckmate = document.getElementById('playAgainAfterCheckmate');
 
     function pieceSprite(piece) {
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -119,6 +124,36 @@
         }
     }
 
+    function showCheckmateCelebration() {
+        if (!game.in_checkmate() || checkmateAnnounced || !checkmateModal) return;
+        checkmateAnnounced = true;
+
+        const whiteWon = game.turn() === 'b';
+        const winnerColor = whiteWon ? 'White' : 'Black';
+        const winnerName = whiteWon ? 'Player 1' : 'Player 2';
+        checkmateWinner.textContent = winnerColor + ' Wins!';
+        checkmateMessage.textContent = winnerName + ' conquered the board by checkmate.';
+
+        checkmateModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        window.requestAnimationFrame(() => checkmateModal.classList.add('celebration-active'));
+        window.setTimeout(() => window.NNSound?.play('reward'), 380);
+        window.setTimeout(() => playAgainAfterCheckmate?.focus(), 520);
+    }
+
+    function resetLocalMatch() {
+        game.reset();
+        selectedSquare = null;
+        legalTargets = [];
+        lastMove = null;
+        flipped = false;
+        checkmateAnnounced = false;
+        checkmateModal?.classList.remove('celebration-active');
+        if (checkmateModal) checkmateModal.hidden = true;
+        document.body.style.overflow = '';
+        renderBoard();
+    }
+
     function handleSquare(squareName) {
         if (game.game_over()) return;
 
@@ -150,6 +185,7 @@
         legalTargets = [];
         renderBoard();
         playMoveSound(move);
+        showCheckmateCelebration();
     }
 
     function updateInterface() {
@@ -238,13 +274,10 @@
 
     document.getElementById('newGame').addEventListener('click', () => {
         if (game.history().length && !window.confirm('Start a new match? Current moves will be cleared.')) return;
-        game.reset();
-        selectedSquare = null;
-        legalTargets = [];
-        lastMove = null;
-        flipped = false;
-        renderBoard();
+        resetLocalMatch();
     });
+
+    playAgainAfterCheckmate?.addEventListener('click', resetLocalMatch);
 
     renderBoard();
 })();
