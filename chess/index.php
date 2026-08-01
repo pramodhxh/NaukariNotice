@@ -46,11 +46,11 @@ header('Expires: 0');
 <body class="kingdom-body">
 <div class="mobile-arena">
     <header class="kingdom-topbar">
-        <button class="icon-button back-button" type="button" aria-label="Back">←</button>
+        <button class="icon-button back-button" type="button" data-back-main aria-label="Back to main site">←</button>
         <div class="profile-orb"><span>♞</span></div>
-        <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button">+</button></div>
+        <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button" data-modal="coinShopModal" aria-label="Buy coins">+</button></div>
         <div class="top-actions">
-            <button type="button" aria-label="Messages">💬</button>
+            <button type="button" aria-label="Messages" data-modal="featureModal" data-feature-label="Messages">💬</button>
             <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
     </header>
@@ -188,8 +188,8 @@ header('Expires: 0');
     </section>
 </div>
 
-<div class="arena-modal" id="rulesModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog"><button class="dialog-close" type="button" data-close>×</button><div class="dialog-title">Arena Rules</div><p class="dialog-copy">Virtual coins have no cash value. Fair play is required. Online rooms, ratings and moderation will be enabled in later development phases.</p></section></div>
-<div class="arena-modal" id="tournamentModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog"><button class="dialog-close" type="button" data-close>×</button><div class="dialog-title">Tournaments</div><p class="dialog-copy">Knockout and league tournaments are planned after multiplayer rooms and anti-cheat validation are complete.</p></section></div>
+<div class="arena-modal" id="rulesModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog" role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><button class="dialog-close" type="button" data-close aria-label="Close rules">×</button><div class="dialog-title" id="rulesTitle">Arena Rules</div><p class="dialog-copy">Virtual coins have no cash value. Fair play is required. Online rooms, ratings and moderation will be enabled in later development phases.</p></section></div>
+<div class="arena-modal" id="tournamentModal" hidden><div class="modal-backdrop" data-close></div><section class="stone-dialog" role="dialog" aria-modal="true" aria-labelledby="tournamentTitle"><button class="dialog-close" type="button" data-close aria-label="Close tournaments">×</button><div class="dialog-title" id="tournamentTitle">Tournaments</div><p class="dialog-copy">Knockout and league tournaments are planned after multiplayer rooms and anti-cheat validation are complete.</p></section></div>
 
 <div class="arena-modal rewards-modal" id="rewardsModal" hidden>
     <div class="modal-backdrop" data-close></div>
@@ -286,6 +286,6 @@ header('Expires: 0');
 <?php require __DIR__ . '/includes/sound-settings.php'; ?>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
-<script src="assets/js/lobby.js?v=20260802-1"></script>
+<script src="assets/js/lobby.js?v=20260802-2"></script>
 </body>
 </html>
