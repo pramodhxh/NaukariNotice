@@ -35,6 +35,157 @@
     const drawModal = document.getElementById('drawModal');
     const drawResultMessage = document.getElementById('drawResultMessage');
     const playAgainAfterDraw = document.getElementById('playAgainAfterDraw');
+    const connectionRecovery = document.getElementById('connectionRecovery');
+    const connectionRecoveryTitle = document.getElementById('connectionRecoveryTitle');
+    const connectionRecoveryMessage = document.getElementById('connectionRecoveryMessage');
+    const retryConnection = document.getElementById('retryConnection');
+    const safeRefresh = document.getElementById('safeRefresh');
+    const safeRefreshTop = document.getElementById('safeRefreshTop');
+    const recoveryStorageKey = 'nn_chess_local_match_v1';
+    let reconnectTimer = null;
+    let reconnectInFlight = false;
+    let recoveryHideTimer = null;
+
+    function clearSavedMatch() {
+        try { window.localStorage.removeItem(recoveryStorageKey); } catch (error) {}
+    }
+
+    function saveMatchProgress() {
+        const moves = game.history();
+        if (!moves.length) {
+            clearSavedMatch();
+            return true;
+        }
+        try {
+            window.localStorage.setItem(recoveryStorageKey, JSON.stringify({
+                version: 1,
+                pgn: game.pgn(),
+                fen: game.fen(),
+                flipped,
+                savedAt: Date.now()
+            }));
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function restoreMatchProgress() {
+        let saved = null;
+        try {
+            const raw = window.localStorage.getItem(recoveryStorageKey);
+            saved = raw ? JSON.parse(raw) : null;
+        } catch (error) {
+            return false;
+        }
+        if (!saved || saved.version !== 1 || typeof saved.pgn !== 'string' || !saved.pgn.trim()) return false;
+
+        game.reset();
+        if (!game.load_pgn(saved.pgn)) {
+            clearSavedMatch();
+            game.reset();
+            return false;
+        }
+        flipped = Boolean(saved.flipped);
+        const history = game.history({ verbose:true });
+        lastMove = history.length ? { from:history.at(-1).from, to:history.at(-1).to } : null;
+        return true;
+    }
+
+    function showRecoveryState(state, title, message, autoHide = 0) {
+        if (!connectionRecovery) return;
+        if (recoveryHideTimer) window.clearTimeout(recoveryHideTimer);
+        recoveryHideTimer = null;
+        connectionRecovery.dataset.state = state;
+        connectionRecoveryTitle.textContent = title;
+        connectionRecoveryMessage.textContent = message;
+        connectionRecovery.hidden = false;
+        if (autoHide) {
+            recoveryHideTimer = window.setTimeout(() => {
+                connectionRecovery.hidden = true;
+                recoveryHideTimer = null;
+            }, autoHide);
+        }
+    }
+
+    function startAutoReconnect() {
+        if (reconnectTimer) return;
+        reconnectTimer = window.setInterval(() => {
+            if (navigator.onLine) attemptReconnect(false);
+        }, 6000);
+    }
+
+    function stopAutoReconnect() {
+        if (!reconnectTimer) return;
+        window.clearInterval(reconnectTimer);
+        reconnectTimer = null;
+    }
+
+    async function attemptReconnect(manual = false) {
+        if (reconnectInFlight) return false;
+        if (!navigator.onLine) {
+            showRecoveryState('offline', 'Connection interrupted', 'Match saved. Auto-reconnect will keep trying.');
+            startAutoReconnect();
+            return false;
+        }
+
+        reconnectInFlight = true;
+        if (retryConnection) retryConnection.disabled = true;
+        showRecoveryState('reconnecting', 'Reconnecting…', 'Checking the server without changing your game.');
+        try {
+            const response = await window.fetch(window.location.href, {
+                method:'HEAD',
+                cache:'no-store',
+                credentials:'same-origin'
+            });
+            if (!response.ok) throw new Error('Connection check failed');
+            stopAutoReconnect();
+            showRecoveryState('online', 'Connected again', 'Your saved match is ready to continue.', manual ? 0 : 2600);
+            return true;
+        } catch (error) {
+            showRecoveryState('offline', 'Still offline', 'Progress is safe on this device. Retry when the network returns.');
+            startAutoReconnect();
+            return false;
+        } finally {
+            reconnectInFlight = false;
+            if (retryConnection) retryConnection.disabled = false;
+        }
+    }
+
+    async function refreshMatchSafely(event) {
+        const button = event?.currentTarget;
+        saveMatchProgress();
+        if (button) button.disabled = true;
+        const connected = await attemptReconnect(true);
+        if (connected) {
+            window.location.reload();
+            return;
+        }
+        if (button) button.disabled = false;
+    }
+
+    function initializeRecovery(restored) {
+        retryConnection?.addEventListener('click', () => attemptReconnect(true));
+        safeRefresh?.addEventListener('click', refreshMatchSafely);
+        safeRefreshTop?.addEventListener('click', refreshMatchSafely);
+        window.addEventListener('offline', () => {
+            saveMatchProgress();
+            showRecoveryState('offline', 'Connection interrupted', 'Match saved. Auto-reconnect is active.');
+            startAutoReconnect();
+        });
+        window.addEventListener('online', () => attemptReconnect(false));
+        window.addEventListener('pagehide', saveMatchProgress);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveMatchProgress();
+        });
+
+        if (!navigator.onLine) {
+            showRecoveryState('offline', 'You are offline', 'The match is playable and saved on this device.');
+            startAutoReconnect();
+        } else if (restored) {
+            showRecoveryState('restored', 'Match restored', 'Position, moves and captured pieces were recovered.', 3500);
+        }
+    }
 
     function pieceSprite(piece) {
         const names = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -366,6 +517,7 @@
     }
 
     function resetLocalMatch() {
+        clearSavedMatch();
         game.reset();
         selectedSquare = null;
         legalTargets = [];
@@ -413,6 +565,7 @@
         lastMove = { from: move.from, to: move.to };
         selectedSquare = null;
         legalTargets = [];
+        saveMatchProgress();
         motionLocked = !reducePieceMotion;
         boardElement.classList.toggle('is-piece-moving', motionLocked);
         renderBoard();
@@ -513,12 +666,14 @@
         selectedSquare = null;
         legalTargets = [];
         renderBoard();
+        saveMatchProgress();
     });
 
     document.getElementById('flipBoard').addEventListener('click', () => {
         if (motionLocked) return;
         flipped = !flipped;
         renderBoard();
+        saveMatchProgress();
     });
 
     document.getElementById('newGame').addEventListener('click', () => {
@@ -529,6 +684,14 @@
 
     playAgainAfterCheckmate?.addEventListener('click', resetLocalMatch);
     playAgainAfterDraw?.addEventListener('click', resetLocalMatch);
+    document.querySelectorAll('.checkmate-lobby-button').forEach(link => {
+        link.addEventListener('click', clearSavedMatch);
+    });
 
+    const restoredMatch = restoreMatchProgress();
+    initializeRecovery(restoredMatch);
     renderBoard();
+    if (restoredMatch && game.game_over()) {
+        window.setTimeout(showGameEndCelebration, 420);
+    }
 })();
