@@ -40,7 +40,7 @@ try {
                 'authenticated' => true,
                 'player' => $existing,
                 'csrfToken' => chessApiCsrfToken(),
-            'loginProviders' => $loginProviders,
+                'loginProviders' => $loginProviders,
             ]);
         }
 
