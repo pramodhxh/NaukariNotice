@@ -17,6 +17,7 @@ header('Expires: 0');
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
+    <link rel="stylesheet" href="assets/css/social-login.css?v=20260802-1">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -47,10 +48,10 @@ header('Expires: 0');
 <div class="mobile-arena">
     <header class="kingdom-topbar">
         <button class="icon-button back-button" type="button" data-back-main aria-label="Back to main site">←</button>
-        <div class="profile-orb"><span>♞</span></div>
+        <button class="profile-orb" type="button" data-modal="accountModal" aria-label="Open player account"><span>G</span></button>
         <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button" data-modal="coinShopModal" aria-label="Buy coins">+</button></div>
         <div class="top-actions">
-            <button type="button" aria-label="Messages" data-modal="featureModal" data-feature-label="Messages">💬</button>
+            <button type="button" aria-label="Messages" data-modal="featureModal" data-account-required data-feature-label="Messages">💬</button>
             <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
     </header>
@@ -66,10 +67,10 @@ header('Expires: 0');
         </section>
 
         <section class="lobby-controls">
-            <button class="wood-button primary-action" type="button" data-modal="createModal" data-table-mode="quick">
+            <button class="wood-button primary-action" type="button" data-modal="createModal" data-table-mode="quick" data-account-required>
                 <span class="control-icon">▶</span><span class="control-label">Quick Play</span>
             </button>
-            <button class="wood-button" type="button" data-modal="createModal" data-table-mode="friend">
+            <button class="wood-button" type="button" data-modal="createModal" data-table-mode="friend" data-account-required>
                 <span class="control-icon">♟</span><span class="control-label">Play with Friend</span>
             </button>
 
@@ -123,6 +124,27 @@ header('Expires: 0');
     </nav>
 </div>
 
+<div class="arena-modal" id="accountModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close account">×</button>
+        <div class="dialog-title" id="accountTitle">Secure Your Chess Profile</div>
+        <div class="account-player-card">
+            <div class="account-avatar" id="accountAvatar"><span>G</span></div>
+            <div>
+                <strong id="accountPlayerName">Guest Player</strong>
+                <small id="accountPlayerMeta">Rookie · Rating 1200</small>
+            </div>
+        </div>
+        <p class="account-copy" id="accountCopy">Connect once to keep your coins, rating, settings and match history permanently.</p>
+        <div class="social-login-actions">
+            <a class="social-login-button facebook" href="auth/facebook.php?source=lobby"><span>f</span> Continue with Facebook</a>
+            <a class="social-login-button google" href="auth/google.php?source=lobby"><span>G</span> Continue with Google</a>
+        </div>
+        <p class="account-security-note">No password is shared with NN Chess Arena. You can edit your in-game name and picture later.</p>
+    </section>
+</div>
+
 <div class="arena-modal" id="featureModal" hidden>
     <div class="modal-backdrop" data-close></div>
     <section class="stone-dialog" role="dialog" aria-modal="true" aria-labelledby="featureModalTitle">
@@ -146,7 +168,7 @@ header('Expires: 0');
         </div>
         <label class="invite-link-label">Challenge link</label>
         <div class="invite-link"><input value="Available after player login" readonly><button type="button">Copy</button></div>
-        <div class="dialog-actions"><a class="dialog-button play" id="friendLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=0">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
+        <div class="dialog-actions"><a class="dialog-button play" id="friendLocalTable" data-account-required href="play-local.php?bet=250&amp;time=10&amp;increment=0">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
     </section>
 </div>
 
@@ -164,7 +186,7 @@ header('Expires: 0');
             <div class="duration-row"><button data-time="-5">−</button><strong><span id="timeValue">10</span> min / match</strong><button data-time="5">+</button></div>
             <div class="duration-row"><button data-increment="-1">−</button><strong>Bonus <span id="incrementValue">0</span> sec / move</strong><button data-increment="1">+</button></div>
         </div>
-        <a class="dialog-button play create-table-button" id="createLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=0">Create Local Table</a>
+        <a class="dialog-button play create-table-button" id="createLocalTable" data-account-required href="play-local.php?bet=250&amp;time=10&amp;increment=0">Create Local Table</a>
     </section>
 </div>
 
@@ -182,7 +204,7 @@ header('Expires: 0');
             ];
             foreach ($rooms as [$name,$icon,$tables,$players]):
             ?>
-            <button class="room-card" type="button"><span><?php echo $icon; ?></span><strong><?php echo htmlspecialchars($name); ?></strong><small>▦ <?php echo $tables; ?> · 👤 <?php echo $players; ?></small></button>
+            <button class="room-card" type="button" data-account-required><span><?php echo $icon; ?></span><strong><?php echo htmlspecialchars($name); ?></strong><small>▦ <?php echo $tables; ?> · 👤 <?php echo $players; ?></small></button>
             <?php endforeach; ?>
         </div>
     </section>
@@ -287,6 +309,6 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
-<script src="assets/js/player-session.js?v=20260802-1"></script>
+<script src="assets/js/player-session.js?v=20260802-2"></script>
 </body>
 </html>

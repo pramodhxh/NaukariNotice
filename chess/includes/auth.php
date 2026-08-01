@@ -97,7 +97,7 @@ function chessCurrentPlayer(mysqli $database): ?array
 
     $statement = $database->prepare(
         'SELECT u.id, u.public_id, u.display_name, u.account_type, u.rating, u.games_played, '
-        . 'u.status, u.session_version, COALESCE(a.balance, 0) AS coin_balance '
+        . 'u.status, u.session_version, u.avatar_url, u.player_title, COALESCE(a.balance, 0) AS coin_balance '
         . 'FROM chess_users u '
         . 'LEFT JOIN chess_coin_accounts a ON a.user_id = u.id '
         . 'WHERE u.id = ? LIMIT 1'
@@ -120,6 +120,8 @@ function chessCurrentPlayer(mysqli $database): ?array
         'id' => (string) $player['public_id'],
         'displayName' => (string) $player['display_name'],
         'accountType' => (string) $player['account_type'],
+        'avatarUrl' => (string) ($player['avatar_url'] ?? ''),
+        'title' => (string) ($player['player_title'] ?? 'Rookie'),
         'rating' => (int) $player['rating'],
         'gamesPlayed' => (int) $player['games_played'],
         'coinBalance' => (int) $player['coin_balance'],

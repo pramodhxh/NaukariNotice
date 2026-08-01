@@ -20,4 +20,15 @@ return [
     'db_name' => 'u968242288_nn_chess',
     'db_user' => 'REPLACE_WITH_CHESS_DATABASE_USER',
     'db_pass' => 'REPLACE_WITH_CHESS_DATABASE_PASSWORD',
+
+    // Google OAuth Web application credentials.
+    'google_client_id' => 'REPLACE_WITH_GOOGLE_CLIENT_ID',
+    'google_client_secret' => 'REPLACE_WITH_GOOGLE_CLIENT_SECRET',
+    'google_redirect_uri' => 'https://www.naukarinotice.in/chess/auth/google.php',
+
+    // Meta App credentials. Copy the active Graph API version shown in the Meta dashboard.
+    'facebook_app_id' => 'REPLACE_WITH_FACEBOOK_APP_ID',
+    'facebook_app_secret' => 'REPLACE_WITH_FACEBOOK_APP_SECRET',
+    'facebook_graph_version' => 'REPLACE_WITH_ACTIVE_GRAPH_API_VERSION',
+    'facebook_redirect_uri' => 'https://www.naukarinotice.in/chess/auth/facebook.php',
 ];
