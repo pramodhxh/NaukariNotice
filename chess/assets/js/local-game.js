@@ -124,9 +124,10 @@
             ? saved.manualGameResult
             : null;
         if (saved.clocks && Number.isFinite(saved.clocks.w) && Number.isFinite(saved.clocks.b)) {
+            const recoveredClockCap = CLOCK_INCREMENT_MS === 0 ? CLOCK_INITIAL_MS : Number.POSITIVE_INFINITY;
             clockRemaining = {
-                w:Math.max(0, saved.clocks.w),
-                b:Math.max(0, saved.clocks.b)
+                w:Math.min(recoveredClockCap, Math.max(0, saved.clocks.w)),
+                b:Math.min(recoveredClockCap, Math.max(0, saved.clocks.b))
             };
             if (!manualGameResult && !game.game_over() && Number.isFinite(saved.savedAt)) {
                 const active = game.turn();
