@@ -8,6 +8,11 @@ declare(strict_types=1);
 return [
     'app_env' => 'development',
     'app_url' => 'https://www.naukarinotice.in/chess',
+    // Generate with: php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+    'app_key' => 'REPLACE_WITH_AT_LEAST_64_RANDOM_HEX_CHARACTERS',
+    'session_name' => 'nn_chess_session',
+    'opening_bonus_coins' => 1000,
+    'guest_creations_per_day' => 5,
     'db_host' => 'localhost',
     'db_port' => 3306,
     'db_name' => 'u968242288_nn_chess',
