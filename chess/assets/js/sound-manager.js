@@ -184,8 +184,135 @@
         }
     };
 
+    function soundProfile() {
+        const theme = document.body?.dataset.boardTheme || 'current-default';
+        return ['current-default','elegant-classic-2d','royal-wooden-3d','modern-glass-3d'].includes(theme)
+            ? theme
+            : 'current-default';
+    }
+
+    const themedSounds = {
+        'elegant-classic-2d': {
+            themePreview() {
+                [392,440,523.25,659.25].forEach((frequency,index) =>
+                    tone(frequency,0.34,{delay:index * 0.09,type:'sine',volume:0.17,endFrequency:frequency * 1.025})
+                );
+            },
+            move() {
+                tone(523.25,0.16,{type:'sine',volume:0.16,endFrequency:587.33});
+                tone(783.99,0.12,{delay:0.07,type:'sine',volume:0.1});
+            },
+            capture() {
+                noise(0.1,0.075);
+                tone(392,0.25,{type:'triangle',volume:0.18,endFrequency:261.63});
+                tone(196,0.22,{delay:0.04,type:'sine',volume:0.13,endFrequency:110});
+            },
+            check() {
+                [659.25,783.99,987.77].forEach((frequency,index) =>
+                    tone(frequency,0.24,{delay:index * 0.08,type:'sine',volume:0.17})
+                );
+            },
+            castle() {
+                [261.63,392,523.25,659.25].forEach((frequency,index) =>
+                    tone(frequency,0.3,{delay:index * 0.085,type:'triangle',volume:0.16})
+                );
+            },
+            promotion() {
+                [523.25,659.25,783.99,1046.5].forEach((frequency,index) =>
+                    tone(frequency,0.38,{delay:index * 0.1,type:'sine',volume:0.19,endFrequency:frequency * 1.03})
+                );
+            },
+            gameover() {
+                [783.99,659.25,523.25,392,261.63].forEach((frequency,index) =>
+                    tone(frequency,0.45,{delay:index * 0.15,type:'sine',volume:0.19})
+                );
+            }
+        },
+        'royal-wooden-3d': {
+            themePreview() {
+                noise(0.16,0.11);
+                [196,293.66,392,587.33].forEach((frequency,index) =>
+                    tone(frequency,0.42,{delay:index * 0.1,type:index < 2 ? 'sawtooth' : 'triangle',volume:0.19})
+                );
+            },
+            move() {
+                noise(0.08,0.085);
+                tone(174.61,0.2,{type:'triangle',volume:0.18,endFrequency:130.81});
+                tone(349.23,0.15,{delay:0.04,type:'sawtooth',volume:0.1,endFrequency:293.66});
+            },
+            capture() {
+                noise(0.2,0.14);
+                tone(146.83,0.3,{type:'sawtooth',volume:0.2,endFrequency:55});
+                tone(293.66,0.22,{delay:0.05,type:'triangle',volume:0.16,endFrequency:98});
+            },
+            check() {
+                [293.66,440,587.33,880].forEach((frequency,index) =>
+                    tone(frequency,0.3,{delay:index * 0.075,type:'sawtooth',volume:0.17,endFrequency:frequency * 1.02})
+                );
+            },
+            castle() {
+                noise(0.18,0.1);
+                [130.81,196,261.63,392].forEach((frequency,index) =>
+                    tone(frequency,0.38,{delay:index * 0.1,type:'triangle',volume:0.19})
+                );
+            },
+            promotion() {
+                [261.63,392,523.25,659.25,783.99].forEach((frequency,index) =>
+                    tone(frequency,0.44,{delay:index * 0.1,type:index % 2 ? 'sawtooth' : 'triangle',volume:0.2})
+                );
+            },
+            gameover() {
+                noise(0.28,0.12);
+                [523.25,392,293.66,196,130.81].forEach((frequency,index) =>
+                    tone(frequency,0.5,{delay:index * 0.16,type:'triangle',volume:0.2})
+                );
+            }
+        },
+        'modern-glass-3d': {
+            themePreview() {
+                [261.63,392,523.25,783.99,1046.5].forEach((frequency,index) =>
+                    tone(frequency,0.5,{delay:index * 0.08,type:index % 2 ? 'triangle' : 'sine',volume:0.18,endFrequency:frequency * 1.015})
+                );
+            },
+            move() {
+                tone(659.25,0.18,{type:'sine',volume:0.17,endFrequency:987.77});
+                tone(1318.51,0.16,{delay:0.05,type:'triangle',volume:0.12,endFrequency:1046.5});
+            },
+            capture() {
+                noise(0.14,0.09);
+                tone(987.77,0.26,{type:'triangle',volume:0.18,endFrequency:246.94});
+                tone(164.81,0.3,{delay:0.03,type:'sine',volume:0.14,endFrequency:82.41});
+            },
+            check() {
+                [523.25,783.99,1046.5,1567.98].forEach((frequency,index) =>
+                    tone(frequency,0.32,{delay:index * 0.07,type:'sine',volume:0.18})
+                );
+            },
+            castle() {
+                [196,392,587.33,783.99,1174.66].forEach((frequency,index) =>
+                    tone(frequency,0.4,{delay:index * 0.08,type:'triangle',volume:0.18})
+                );
+            },
+            promotion() {
+                [392,523.25,783.99,1046.5,1567.98].forEach((frequency,index) =>
+                    tone(frequency,0.48,{delay:index * 0.09,type:'sine',volume:0.2})
+                );
+            },
+            gameover() {
+                [1046.5,783.99,523.25,392,196].forEach((frequency,index) => {
+                    tone(frequency,0.56,{delay:index * 0.15,type:'sine',volume:0.2});
+                    tone(frequency / 2,0.6,{delay:index * 0.15,type:'triangle',volume:0.11});
+                });
+            }
+        }
+    };
+
     function play(name) {
-        unlock().then(() => sounds[name]?.());
+        unlock().then(() => {
+            const profileSound = themedSounds[soundProfile()]?.[name];
+            if (profileSound) profileSound();
+            else sounds[name]?.();
+        });
     }
 
     function wheelSpin(duration = 4100) {
@@ -268,27 +395,57 @@
         const start = context.currentTime;
         const phraseDuration = 4.2;
 
-        // Strong Sa-Pa tanpura foundation for an Indian arena atmosphere.
-        musicOscillator(130.81, start, phraseDuration, 0.12, 'triangle');
-        musicOscillator(196.00, start + 0.02, phraseDuration - 0.03, 0.085, 'sine');
-        musicOscillator(261.63, start + 0.05, phraseDuration - 0.08, 0.055, 'sine');
+        const profile = soundProfile();
+        const arrangements = {
+            'current-default': {
+                drone:[130.81,196,261.63], type:'sine', drum:'dhol',
+                phrases:[
+                    [392,440,523.25,587.33,659.25,587.33,523.25,440,392,523.25],
+                    [329.63,392,440,523.25,659.25,783.99,659.25,523.25,440,392]
+                ]
+            },
+            'elegant-classic-2d': {
+                drone:[130.81,196,261.63], type:'sine', drum:'tabla',
+                phrases:[
+                    [392,440,523.25,587.33,659.25,587.33,523.25,440,392,329.63],
+                    [329.63,392,440,523.25,587.33,659.25,783.99,659.25,523.25,392]
+                ]
+            },
+            'royal-wooden-3d': {
+                drone:[110,164.81,220], type:'triangle', drum:'dhol',
+                phrases:[
+                    [293.66,349.23,440,523.25,587.33,523.25,440,349.23,293.66,392],
+                    [261.63,392,466.16,587.33,698.46,587.33,466.16,392,293.66,261.63]
+                ]
+            },
+            'modern-glass-3d': {
+                drone:[130.81,261.63,392], type:'triangle', drum:'tabla',
+                phrases:[
+                    [523.25,659.25,783.99,1046.5,783.99,659.25,523.25,783.99,1046.5,1318.51],
+                    [392,523.25,659.25,783.99,987.77,1174.66,987.77,783.99,659.25,523.25]
+                ]
+            }
+        };
+        const arrangement = arrangements[profile] || arrangements['current-default'];
 
-        // Original high-energy Krishna-flute-inspired sports melody.
-        const phrases = [
-            [392.00,440.00,523.25,587.33,659.25,587.33,523.25,440.00,392.00,523.25],
-            [329.63,392.00,440.00,523.25,659.25,783.99,659.25,523.25,440.00,392.00],
-            [392.00,523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00,392.00]
-        ];
-        const melody = phrases[musicStep % phrases.length];
-        melody.forEach((frequency, index) => {
-            const noteStart = start + 0.08 + index * 0.4;
-            musicOscillator(frequency, noteStart, 0.36, index % 5 === 0 ? 0.19 : 0.15, 'sine', true);
-            dholBeat(noteStart, index % 5 === 0 || index % 5 === 3);
+        arrangement.drone.forEach((frequency,index) => {
+            musicOscillator(frequency,start + index * 0.025,phraseDuration - index * 0.04,
+                index === 0 ? 0.13 : (index === 1 ? 0.09 : 0.06),index === 0 ? 'triangle' : 'sine');
         });
 
-        // A short rising stadium flourish at the end of each phrase.
-        [523.25,659.25,783.99].forEach((frequency, index) => {
-            musicOscillator(frequency, start + 3.55 + index * 0.15, 0.48, 0.105, 'triangle', true);
+        const melody = arrangement.phrases[musicStep % arrangement.phrases.length];
+        melody.forEach((frequency,index) => {
+            const noteStart = start + 0.08 + index * 0.4;
+            musicOscillator(frequency,noteStart,0.37,index % 5 === 0 ? 0.2 : 0.16,arrangement.type,true);
+            if (arrangement.drum === 'tabla') tablaBeat(noteStart,index % 5 === 0 || index % 5 === 3);
+            else dholBeat(noteStart,index % 5 === 0 || index % 5 === 3);
+        });
+
+        const flourish = profile === 'modern-glass-3d'
+            ? [783.99,1046.5,1318.51]
+            : (profile === 'royal-wooden-3d' ? [392,523.25,698.46] : [523.25,659.25,783.99]);
+        flourish.forEach((frequency,index) => {
+            musicOscillator(frequency,start + 3.55 + index * 0.15,0.48,0.115,arrangement.type,true);
         });
         musicStep += 1;
     }
@@ -373,6 +530,11 @@
     });
 
     document.addEventListener('nn:sound-state', () => syncControls());
+    document.addEventListener('nn:board-theme-changed', () => {
+        stopMusic();
+        play('themePreview');
+        if (settings.music) startMusic();
+    });
     document.addEventListener('pointerdown', event => {
         unlock().then(() => { if (settings.music) startMusic(); });
         const button = event.target.closest?.('button,a');
