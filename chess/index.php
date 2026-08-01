@@ -18,7 +18,7 @@ declare(strict_types=1);
     <header class="kingdom-topbar">
         <button class="icon-button back-button" type="button" aria-label="Back">←</button>
         <div class="profile-orb"><span>♞</span></div>
-        <div class="coin-balance"><span class="coin">NN</span><strong>2,500</strong><button type="button">+</button></div>
+        <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong>2,500</strong><button type="button">+</button></div>
         <div class="top-actions">
             <button type="button" aria-label="Messages">💬</button>
             <button type="button" aria-label="Settings">⚙</button>

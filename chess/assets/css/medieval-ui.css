@@ -1145,3 +1145,160 @@
         margin-top:1px;
     }
 }
+
+
+/* Final premium lobby balance */
+.coin {
+    font-size:16px;
+    text-shadow:0 1px rgba(255,244,155,.8),0 2px 2px rgba(95,48,0,.38);
+}
+.premium-tournament::before {
+    content:"";
+    position:absolute;
+    z-index:-4;
+    left:50%;
+    bottom:-7px;
+    width:194px;
+    height:45px;
+    transform:translateX(-50%);
+    border:1px solid rgba(220,151,56,.45);
+    border-radius:50%;
+    background:
+        radial-gradient(ellipse,rgba(255,183,51,.28) 0 18%,rgba(125,75,30,.22) 38%,rgba(27,17,13,.72) 70%);
+    box-shadow:
+        inset 0 0 0 3px rgba(177,108,38,.14),
+        0 0 20px rgba(255,153,26,.18);
+}
+.flame-orbit-fire::before {
+    inset:0;
+    border:0;
+    background:conic-gradient(
+        from -8deg,
+        #ffcf3d 0deg,
+        #ff6a0b 82deg,
+        #ffb51f 170deg,
+        #56cfff 190deg,
+        #245dff 276deg,
+        #2dbdff 350deg,
+        #ffcf3d 360deg
+    );
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+    box-shadow:none;
+}
+.flame-orbit-arcane {
+    opacity:.68;
+}
+.tournament-title {
+    right:6px;
+    left:6px;
+}
+.kingdom-bottom-nav button {
+    color:#e1bd82;
+    text-shadow:0 1px 2px #130906;
+}
+.kingdom-bottom-nav .active {
+    color:#ffe08a;
+}
+
+@media (max-width:699.98px) {
+    .kingdom-lobby {
+        padding-top:220px;
+    }
+    .premium-castle-scene {
+        height:205px;
+    }
+    .tournament-zone {
+        min-height:151px;
+        margin-top:6px;
+    }
+    .premium-tournament {
+        width:166px;
+        height:149px;
+    }
+    .tournament-rune {
+        width:132px;
+        height:132px;
+    }
+    .flame-orbit {
+        width:124px;
+        height:124px;
+    }
+    .flame-orbit-arcane {
+        width:114px;
+        height:114px;
+    }
+    .tournament-cup-art {
+        top:25px;
+        width:76px;
+        height:76px;
+    }
+    .premium-tournament .alert-badge {
+        top:18px;
+    }
+    .premium-tournament::before {
+        width:184px;
+        height:42px;
+    }
+    .kingdom-bottom-nav span {
+        filter:sepia(.35) brightness(1.12);
+    }
+}
+
+@media (max-width:699.98px) and (max-height:700px) {
+    .kingdom-lobby {
+        padding-top:194px;
+    }
+    .premium-castle-scene {
+        height:181px;
+    }
+    .tournament-zone {
+        min-height:124px;
+        margin-top:3px;
+    }
+    .premium-tournament {
+        width:143px;
+        height:121px;
+    }
+    .tournament-rune {
+        width:108px;
+        height:108px;
+    }
+    .flame-orbit {
+        width:102px;
+        height:102px;
+    }
+    .flame-orbit-arcane {
+        width:94px;
+        height:94px;
+    }
+    .tournament-cup-art {
+        top:17px;
+        width:62px;
+        height:62px;
+    }
+    .premium-tournament .alert-badge {
+        top:11px;
+        width:18px;
+        height:18px;
+        font-size:10px;
+    }
+    .tournament-title {
+        right:4px;
+        bottom:0;
+        left:4px;
+        padding:3px 5px 2px;
+    }
+    .tournament-title strong {
+        font-size:12px;
+    }
+    .tournament-title small {
+        display:block;
+        font-size:8px;
+    }
+    .premium-tournament::before {
+        bottom:-5px;
+        width:154px;
+        height:34px;
+    }
+}
