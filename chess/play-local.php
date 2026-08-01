@@ -101,7 +101,7 @@ declare(strict_types=1);
 <script src="assets/js/board-preferences.js?v=20260801-2"></script>
 <script src="assets/js/sound-manager.js?v=20260801-4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260801-4"></script>
+<script src="assets/js/local-game.js?v=20260801-5"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
