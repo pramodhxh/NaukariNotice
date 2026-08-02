@@ -282,6 +282,71 @@
         detail.scrollIntoView({ behavior:'smooth', block:'nearest' });
     }
 
+    function makeProfileDialogMovable(modal) {
+        const dialog = modal?.querySelector('.stone-dialog');
+        const handle = dialog?.querySelector('.dialog-title');
+        if (!dialog || !handle) return;
+
+        let offsetX = 0;
+        let offsetY = 0;
+        let drag = null;
+
+        const applyPosition = () => {
+            dialog.style.setProperty('--profile-drag-x', offsetX + 'px');
+            dialog.style.setProperty('--profile-drag-y', offsetY + 'px');
+        };
+
+        const resetPosition = () => {
+            offsetX = 0;
+            offsetY = 0;
+            applyPosition();
+        };
+
+        handle.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            const rect = dialog.getBoundingClientRect();
+            drag = {
+                pointerId: event.pointerId,
+                startClientX: event.clientX,
+                startClientY: event.clientY,
+                startOffsetX: offsetX,
+                startOffsetY: offsetY,
+                rect
+            };
+            handle.setPointerCapture?.(event.pointerId);
+            handle.classList.add('dragging');
+            event.preventDefault();
+        });
+
+        handle.addEventListener('pointermove', event => {
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            const viewportWidth = document.documentElement.clientWidth;
+            const viewportHeight = document.documentElement.clientHeight;
+            const deltaX = event.clientX - drag.startClientX;
+            const deltaY = event.clientY - drag.startClientY;
+            const minimumDeltaX = 8 - drag.rect.left;
+            const maximumDeltaX = viewportWidth - 8 - drag.rect.right;
+            const minimumDeltaY = 8 - drag.rect.top;
+            const maximumDeltaY = viewportHeight - 8 - drag.rect.bottom;
+            offsetX = drag.startOffsetX + Math.max(minimumDeltaX, Math.min(maximumDeltaX, deltaX));
+            offsetY = drag.startOffsetY + Math.max(minimumDeltaY, Math.min(maximumDeltaY, deltaY));
+            applyPosition();
+        });
+
+        const finishDrag = event => {
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            handle.releasePointerCapture?.(event.pointerId);
+            handle.classList.remove('dragging');
+            drag = null;
+        };
+        handle.addEventListener('pointerup', finishDrag);
+        handle.addEventListener('pointercancel', finishDrag);
+        handle.addEventListener('dblclick', resetPosition);
+        window.addEventListener('resize', resetPosition);
+        window.addEventListener('orientationchange', resetPosition);
+        applyPosition();
+    }
+
     window.addEventListener('nn:player-session', event => {
         if (event.detail?.player) renderProfile(event.detail.player);
     });
@@ -306,7 +371,9 @@
     });
     byId('historyDetailClose')?.addEventListener('click', () => { byId('historyDetail').hidden = true; });
 
+    makeProfileDialogMovable(accountModal);
+    makeProfileDialogMovable(editModal);
+
     // Keep the generated avatar asset path explicit for cache discovery tools.
     document.documentElement.dataset.avatarAssetBase = avatarBase;
 })();
-
