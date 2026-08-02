@@ -14,11 +14,14 @@ if ($isAndroidShell) {
 $style = '<link rel="stylesheet" href="assets/css/private-waiting-room.css?v=20260803-1">';
 $script = '<script src="assets/js/private-waiting-room.js?v=20260803-1"></script>';
 
-if (str_contains($html, '</head>')) {
-    $html = str_replace('</head>', $style . "\n</head>", $html, 1);
+$headPosition = stripos($html, '</head>');
+if ($headPosition !== false) {
+    $html = substr_replace($html, $style . "\n", $headPosition, 0);
 }
-if (str_contains($html, '</body>')) {
-    $html = str_replace('</body>', $script . "\n</body>", $html, 1);
+
+$bodyPosition = stripos($html, '</body>');
+if ($bodyPosition !== false) {
+    $html = substr_replace($html, $script . "\n", $bodyPosition, 0);
 }
 
 echo $html;
