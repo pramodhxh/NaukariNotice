@@ -97,6 +97,17 @@ try {
         $statement->bind_param('si', $avatarUrl, $userId);
         $statement->execute();
         $statement->close();
+
+        $previousAvatarPath = (string) parse_url((string) ($player['avatarUrl'] ?? ''), PHP_URL_PATH);
+        if (str_starts_with($previousAvatarPath, 'uploads/avatars/')) {
+            $previousFile = basename($previousAvatarPath);
+            if (preg_match('/\A[a-f0-9-]{36}\.webp\z/i', $previousFile)) {
+                $previousAbsolutePath = dirname(__DIR__, 2) . '/uploads/avatars/' . $previousFile;
+                if (is_file($previousAbsolutePath)) {
+                    @unlink($previousAbsolutePath);
+                }
+            }
+        }
     }
 
     $updated = chessCurrentPlayer($chessDb);
