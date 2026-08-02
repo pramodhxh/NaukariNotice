@@ -402,6 +402,6 @@ header('Expires: 0');
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
 <script src="assets/js/player-session.js?v=20260802-4"></script>
-<script src="assets/js/player-profile.js?v=20260802-2"></script>
+<script src="assets/js/player-profile.js?v=20260802-3"></script>
 </body>
 </html>
