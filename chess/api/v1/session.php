@@ -10,9 +10,17 @@ try {
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
 
     require_once dirname(__DIR__, 2) . '/includes/oauth.php';
+    require_once dirname(__DIR__, 2) . '/includes/google-id-token.php';
     $loginProviders = [
         'google' => chessOauthConfigReady($config, 'google'),
         'facebook' => chessOauthConfigReady($config, 'facebook'),
+    ];
+    $googleServerClientId = chessGoogleIdTokenConfigReady($config)
+        ? trim((string) $config['google_client_id'])
+        : '';
+    $androidAuth = [
+        'googleCredentialManager' => $googleServerClientId !== '',
+        'googleServerClientId' => $googleServerClientId,
     ];
 
     $method = chessApiRequireMethod('GET', 'POST', 'DELETE');
@@ -23,6 +31,7 @@ try {
             'player' => $player,
             'csrfToken' => chessApiCsrfToken(),
             'loginProviders' => $loginProviders,
+            'androidAuth' => $androidAuth,
         ]);
     }
 
@@ -41,6 +50,7 @@ try {
                 'player' => $existing,
                 'csrfToken' => chessApiCsrfToken(),
                 'loginProviders' => $loginProviders,
+                'androidAuth' => $androidAuth,
             ]);
         }
 
@@ -50,6 +60,7 @@ try {
             'player' => $player,
             'csrfToken' => chessApiCsrfToken(),
             'loginProviders' => $loginProviders,
+            'androidAuth' => $androidAuth,
         ], 201);
     }
 
