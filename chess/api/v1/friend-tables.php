@@ -15,7 +15,49 @@ try {
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
 
+    // Waiting tables use updated_at as an owner heartbeat. The friend lobby
+    // refreshes every four seconds, so a table that has not been refreshed for
+    // 90 seconds belongs to a closed tab, expired session or disconnected app.
+    $staleAfterSeconds = 90;
+    $staleCondition = "r.status = 'waiting' AND r.updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
+        . $staleAfterSeconds . ' SECOND)';
+
+    $lastCleanupAt = (int) ($_SESSION['chess_friend_cleanup_at'] ?? 0);
+    if ($method === 'POST' || time() - $lastCleanupAt >= 15) {
+        $chessDb->query(
+            "UPDATE chess_room_join_requests j INNER JOIN chess_rooms r ON r.id = j.room_id "
+            . "SET j.status = 'cancelled', j.resolved_at = COALESCE(j.resolved_at, UTC_TIMESTAMP(3)) "
+            . "WHERE j.status = 'countdown' AND " . $staleCondition
+        );
+        $chessDb->query(
+            "UPDATE chess_table_invites i INNER JOIN chess_rooms r ON r.id = i.room_id "
+            . "SET i.status = 'cancelled', i.responded_at = COALESCE(i.responded_at, UTC_TIMESTAMP()) "
+            . "WHERE i.status IN ('pending','opened') AND " . $staleCondition
+        );
+        $chessDb->query(
+            "UPDATE chess_rooms SET status = 'closed', table_code = NULL, access_code_hash = NULL, "
+            . "updated_at = UTC_TIMESTAMP() WHERE status = 'waiting' "
+            . "AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL " . $staleAfterSeconds . ' SECOND)'
+        );
+        $_SESSION['chess_friend_cleanup_at'] = time();
+    }
+
     if ($method === 'GET') {
+        if ($userId > 0) {
+            $heartbeat = $chessDb->prepare(
+                "UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() "
+                . "WHERE created_by = ? AND status = 'waiting'"
+            );
+            $heartbeat->bind_param('i', $userId);
+            $heartbeat->execute();
+            $heartbeat->close();
+
+            $lastSeen = $chessDb->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
+            $lastSeen->bind_param('i', $userId);
+            $lastSeen->execute();
+            $lastSeen->close();
+        }
+
         $lobbies = chessFriendLobbies();
         $lobbySummary = [];
         foreach ($lobbies as $key => $lobby) {
