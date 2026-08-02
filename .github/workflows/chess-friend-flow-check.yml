@@ -1,0 +1,49 @@
+name: Check Chess Friend Flow
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - agent/chess-online-lobby-foundation
+    paths:
+      - 'chess/**'
+      - '.github/workflows/chess-friend-flow-check.yml'
+  pull_request:
+    paths:
+      - 'chess/**'
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+
+      - name: Check PHP syntax
+        run: |
+          php -l chess/play-friend.php
+          php -l chess/play-online.php
+          php -l chess/includes/friend-tables.php
+          php -l chess/api/v1/friend-tables.php
+          php -l chess/api/v1/friend-table.php
+          php -l chess/api/v1/friend-table-invites.php
+
+      - name: Check JavaScript syntax
+        run: node --check chess/assets/js/play-friend.js
+
+      - name: Check required workflow files
+        run: |
+          test -s chess/migrations/006_add_friend_table_workflow.sql
+          test -s chess/assets/css/play-friend.css
+          grep -q 'CHESS_FRIEND_COUNTDOWN_SECONDS = 5' chess/includes/friend-tables.php
+          grep -q 'checked' chess/play-friend.php
