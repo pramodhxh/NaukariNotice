@@ -24,9 +24,18 @@ try {
     $limit = 15;
 
     foreach (['from' => $dateFrom, 'to' => $dateTo] as $field => $date) {
-        if ($date !== '' && !preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $date)) {
+        $parsedDate = $date === '' ? null : DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $dateErrors = DateTimeImmutable::getLastErrors();
+        if ($date !== '' && (
+            $parsedDate === false
+            || $parsedDate->format('Y-m-d') !== $date
+            || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+        )) {
             chessApiError('invalid_date', 'Please provide a valid history ' . $field . ' date.', 422);
         }
+    }
+    if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
+        chessApiError('invalid_date_range', 'The start date cannot be after the end date.', 422);
     }
     if (!in_array($resultFilter, ['all', 'win', 'draw', 'loss'], true)) {
         chessApiError('invalid_result_filter', 'Please select a valid match result.', 422);

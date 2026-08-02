@@ -102,11 +102,16 @@
     }
 
     async function apiJson(url, options = {}) {
+        const { headers: suppliedHeaders = {}, ...requestOptions } = options;
         const response = await fetch(url, {
             credentials: 'same-origin',
             cache: 'no-store',
-            headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) },
-            ...options
+            ...requestOptions,
+            headers: {
+                Accept: 'application/json',
+                ...(requestOptions.body ? { 'Content-Type': 'application/json' } : {}),
+                ...suppliedHeaders
+            }
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok || !payload?.ok) throw new Error(payload?.error?.message || 'Request could not be completed.');
