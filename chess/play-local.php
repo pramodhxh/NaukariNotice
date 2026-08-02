@@ -11,7 +11,7 @@ function chess_int_setting(string $key, int $default, int $minimum, int $maximum
     return max($minimum, min($maximum, $value));
 }
 
-$localBet = chess_int_setting('bet', 250, 50, PHP_INT_MAX);
+$localBet = chess_int_setting('bet', 250, 50, 9007199254740991);
 $localMinutes = chess_int_setting('time', 10, 1, 60);
 $localIncrement = chess_int_setting('increment', 0, 0, 60);
 ?>
@@ -201,7 +201,7 @@ $localIncrement = chess_int_setting('increment', 0, 0, 60);
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script src="assets/js/local-game.js?v=20260802-5"></script>
+<script src="assets/js/local-game.js?v=20260802-6"></script>
 <script>
 document.getElementById('showMoves').addEventListener('click', function () {
     const panel = document.getElementById('historyPanel');
