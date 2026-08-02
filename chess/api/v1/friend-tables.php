@@ -88,9 +88,9 @@ try {
     $entryCoins = chessRoomInteger(
         $payload['entryCoins'] ?? 250,
         0,
-        10000,
+        1000000000,
         'invalid_entry_coins',
-        'Bet must be between 0 and 10,000 coins.'
+        'Bet must be between 0 and 1,000,000,000 coins.'
     );
     $baseMinutes = chessRoomInteger(
         $payload['baseMinutes'] ?? 10,
