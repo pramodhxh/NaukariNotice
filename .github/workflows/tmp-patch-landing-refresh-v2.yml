@@ -1,0 +1,40 @@
+name: Temporary landing refresh v2 patch
+
+on:
+  push:
+    branches: ["hotfix/landing-pull-refresh-v2"]
+    paths: [".github/workflows/tmp-patch-landing-refresh-v2.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hotfix/landing-pull-refresh-v2
+      - name: Bump landing refresh asset
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('chess/index.php')
+          text = path.read_text()
+          old = 'assets/js/pull-to-refresh.js?v=20260803-2'
+          new = 'assets/js/pull-to-refresh.js?v=20260803-3'
+          if old not in text:
+              raise SystemExit('Expected landing refresh asset version was not found')
+          path.write_text(text.replace(old, new, 1))
+          PY
+          php -l chess/index.php
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess/index.php
+          git commit -m "Bump landing pull refresh asset" || true
+          git push origin HEAD:hotfix/landing-pull-refresh-v2
+      - name: Remove temporary workflow
+        run: |
+          git rm .github/workflows/tmp-patch-landing-refresh-v2.yml
+          git commit -m "Remove temporary landing refresh workflow"
+          git push origin HEAD:hotfix/landing-pull-refresh-v2
