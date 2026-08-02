@@ -1,0 +1,67 @@
+name: Patch Browser Landing Refresh
+
+on:
+  push:
+    branches:
+      - hotfix/browser-landing-pull-refresh
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Patch browser landing pull-to-refresh
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('chess/index.php')
+          text = path.read_text(encoding='utf-8')
+
+          script = '<script src="assets/js/pull-to-refresh.js?v=20260803-3"></script>\n'
+          if text.count(script) != 1:
+              raise SystemExit(f'Expected one landing refresh script, found {text.count(script)}')
+          text = text.replace(script, '', 1)
+
+          marker = '    </style>\n</head>'
+          css = '''    /* Use the mobile browser's own pull-to-refresh on this fixed landing screen. */
+    html,
+    body.kingdom-body {
+        overscroll-behavior-y:auto !important;
+    }
+    body.kingdom-body::after {
+        content:"";
+        display:block;
+        width:1px;
+        height:2px;
+        pointer-events:none;
+    }
+    </style>
+</head>'''
+          if text.count(marker) != 1:
+              raise SystemExit(f'Expected one landing style marker, found {text.count(marker)}')
+          text = text.replace(marker, css, 1)
+
+          path.write_text(text, encoding='utf-8')
+          PY
+
+      - name: Validate PHP syntax
+        run: php -l chess/index.php
+
+      - name: Commit browser fix
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add chess/index.php
+          git commit -m "Restore browser pull refresh on chess landing page"
+          git push origin HEAD:hotfix/browser-landing-pull-refresh
