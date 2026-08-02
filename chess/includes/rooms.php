@@ -148,18 +148,119 @@ function chessRoomFind(mysqli $database, string $publicId, bool $forUpdate = fal
     return $room;
 }
 
+/**
+ * Release countdown-created games that never received a legal move.
+ *
+ * This function is intentionally called from inside the caller's transaction.
+ * A player starting another table is treated as abandoning an untouched handoff
+ * match. Any held stake is returned to both players exactly once.
+ */
 function chessRoomUserHasOpenGame(mysqli $database, int $userId): bool
 {
     $statement = $database->prepare(
-        "SELECT 1 FROM chess_games WHERE status IN ('waiting','active') "
-        . 'AND (white_user_id = ? OR black_user_id = ?) LIMIT 1'
+        'SELECT g.id, g.public_id, g.room_id, g.white_user_id, g.black_user_id, '
+        . 'g.status, g.current_fen, '
+        . 'EXISTS(SELECT 1 FROM chess_moves m WHERE m.game_id = g.id LIMIT 1) AS has_moves '
+        . "FROM chess_games g WHERE g.status IN ('waiting','active') "
+        . 'AND (g.white_user_id = ? OR g.black_user_id = ?) ORDER BY g.id FOR UPDATE'
     );
     $statement->bind_param('ii', $userId, $userId);
     $statement->execute();
-    $found = $statement->get_result()->fetch_row() !== null;
+    $result = $statement->get_result();
+    $games = [];
+    while ($row = $result->fetch_assoc()) {
+        $games[] = $row;
+    }
     $statement->close();
 
-    return $found;
+    $hasOpenGame = false;
+    foreach ($games as $game) {
+        $isUntouchedHandoff = (string) $game['status'] === 'active'
+            && (string) $game['current_fen'] === 'start'
+            && (int) $game['has_moves'] === 0;
+        if (!$isUntouchedHandoff) {
+            $hasOpenGame = true;
+            continue;
+        }
+
+        $gameId = (int) $game['id'];
+        $gamePublicId = (string) $game['public_id'];
+        $roomId = (int) ($game['room_id'] ?? 0);
+        $whiteUserId = (int) $game['white_user_id'];
+        $blackUserId = (int) $game['black_user_id'];
+
+        $escrow = $database->prepare(
+            'SELECT stake_per_player, status FROM chess_game_coin_escrows WHERE game_id = ? LIMIT 1 FOR UPDATE'
+        );
+        $escrow->bind_param('i', $gameId);
+        $escrow->execute();
+        $escrowRow = $escrow->get_result()->fetch_assoc() ?: null;
+        $escrow->close();
+
+        if ($escrowRow !== null && (string) $escrowRow['status'] === 'held') {
+            $stake = (int) $escrowRow['stake_per_player'];
+            if ($stake > 0) {
+                $balances = chessRoomBalancesForUpdate($database, $whiteUserId, $blackUserId);
+                foreach ([$whiteUserId, $blackUserId] as $playerId) {
+                    $newBalance = (int) ($balances[$playerId] ?? 0) + $stake;
+                    $wallet = $database->prepare(
+                        'UPDATE chess_coin_accounts SET balance = ? WHERE user_id = ?'
+                    );
+                    $wallet->bind_param('ii', $newBalance, $playerId);
+                    $wallet->execute();
+                    $wallet->close();
+
+                    $reference = 'friend-refund:' . $gamePublicId . ':' . $playerId;
+                    $note = 'Unplayed Play With Friend match refunded';
+                    $refund = $database->prepare(
+                        "INSERT INTO chess_coin_transactions "
+                        . '(user_id, game_id, transaction_type, amount, balance_after, reference_key, notes) '
+                        . "VALUES (?, ?, 'game_refund', ?, ?, ?, ?)"
+                    );
+                    $refund->bind_param(
+                        'iiiiss',
+                        $playerId,
+                        $gameId,
+                        $stake,
+                        $newBalance,
+                        $reference,
+                        $note
+                    );
+                    $refund->execute();
+                    $refund->close();
+                }
+            }
+
+            $releaseEscrow = $database->prepare(
+                "UPDATE chess_game_coin_escrows SET status = 'refunded', settled_at = UTC_TIMESTAMP() "
+                . "WHERE game_id = ? AND status = 'held'"
+            );
+            $releaseEscrow->bind_param('i', $gameId);
+            $releaseEscrow->execute();
+            $releaseEscrow->close();
+        }
+
+        $abandon = $database->prepare(
+            "UPDATE chess_games SET status = 'abandoned', result = 'none', "
+            . "termination = 'unplayed_cancelled', ended_at = UTC_TIMESTAMP() "
+            . "WHERE id = ? AND status = 'active'"
+        );
+        $abandon->bind_param('i', $gameId);
+        $abandon->execute();
+        $abandon->close();
+
+        if ($roomId > 0) {
+            $closeRoom = $database->prepare(
+                "UPDATE chess_rooms SET status = 'closed', table_code = NULL, access_code_hash = NULL, "
+                . 'updated_at = UTC_TIMESTAMP() WHERE id = ?'
+            );
+            $closeRoom->bind_param('i', $roomId);
+            $closeRoom->execute();
+            $closeRoom->close();
+        }
+    }
+
+    return $hasOpenGame;
 }
 
 function chessRoomBalancesForUpdate(mysqli $database, int $firstUserId, int $secondUserId): array

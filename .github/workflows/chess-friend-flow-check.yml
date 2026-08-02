@@ -6,6 +6,7 @@ on:
     branches:
       - agent/chess-online-lobby-foundation
       - hotfix/mobile-pull-refresh
+      - hotfix/release-unplayed-online-game
     paths:
       - 'chess/**'
       - '.github/workflows/chess-friend-flow-check.yml'
@@ -35,6 +36,7 @@ jobs:
         run: |
           php -l chess/play-friend.php
           php -l chess/play-online.php
+          php -l chess/includes/rooms.php
           php -l chess/includes/friend-tables.php
           php -l chess/api/v1/friend-tables.php
           php -l chess/api/v1/friend-table.php
@@ -53,6 +55,8 @@ jobs:
           test -s chess/assets/css/play-friend.css
           test -s chess/assets/js/pull-to-refresh.js
           grep -q 'CHESS_FRIEND_COUNTDOWN_SECONDS = 5' chess/includes/friend-tables.php
+          grep -q 'unplayed_cancelled' chess/includes/rooms.php
+          grep -q "transaction_type, amount" chess/includes/rooms.php
           grep -q 'checked' chess/play-friend.php
           grep -q 'Release to refresh' chess/assets/js/pull-to-refresh.js
 
@@ -92,6 +96,7 @@ jobs:
           - Direct in-game friend invitation
           - Universal 5-second pre-match countdown
           - Mobile pull-down-to-refresh support
+          - Automatic release/refund of untouched handoff matches
           - Server-side table locking and coin escrow
           EOF
 
