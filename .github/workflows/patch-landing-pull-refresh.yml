@@ -1,0 +1,52 @@
+name: Patch Landing Pull Refresh
+
+on:
+  push:
+    branches:
+      - hotfix/landing-pull-refresh
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out hotfix branch
+        uses: actions/checkout@v4
+        with:
+          ref: hotfix/landing-pull-refresh
+          fetch-depth: 0
+
+      - name: Patch landing page script loading
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('chess/index.php')
+          text = path.read_text(encoding='utf-8')
+
+          old_viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">'
+          new_viewport = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+          text = text.replace(old_viewport, new_viewport, 1)
+
+          old_scripts = '''<script src="assets/js/lobby.js?v=20260802-6"></script>\n<script src="assets/js/player-session.js?v=20260802-4"></script>'''
+          new_scripts = '''<script src="assets/js/lobby.js?v=20260802-6"></script>\n<script src="assets/js/pull-to-refresh.js?v=20260803-2"></script>\n<script src="assets/js/player-session.js?v=20260803-2"></script>'''
+          if old_scripts not in text:
+              raise SystemExit('Expected landing script block was not found')
+          text = text.replace(old_scripts, new_scripts, 1)
+          path.write_text(text, encoding='utf-8')
+          PY
+
+          php -l chess/index.php
+          grep -q 'pull-to-refresh.js?v=20260803-2' chess/index.php
+          grep -q 'player-session.js?v=20260803-2' chess/index.php
+
+      - name: Remove temporary workflow and commit patch
+        run: |
+          rm .github/workflows/patch-landing-pull-refresh.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chess/index.php .github/workflows/patch-landing-pull-refresh.yml
+          git commit -m "Fix pull-to-refresh on chess landing page"
+          git push origin HEAD:hotfix/landing-pull-refresh
