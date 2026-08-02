@@ -124,31 +124,43 @@ try {
 
     $chessDb->begin_transaction();
     try {
-        $existing = $chessDb->prepare(
-            "SELECT public_id FROM chess_rooms WHERE created_by = ? AND status = 'waiting' "
-            . 'ORDER BY id DESC LIMIT 1 FOR UPDATE'
-        );
-        $existing->bind_param('i', $userId);
-        $existing->execute();
-        $existingRoom = $existing->get_result()->fetch_assoc();
-        $existing->close();
-        if ($existingRoom) {
-            chessApiError(
-                'waiting_table_exists',
-                'You already have a waiting table. Close it before creating another.',
-                409,
-                ['roomId' => (string) $existingRoom['public_id']]
-            );
-        }
-
         if (chessRoomUserHasOpenGame($chessDb, $userId)) {
             chessApiError('active_game_exists', 'Finish your current online game first.', 409);
         }
 
-        $capacity = $chessDb->prepare(
-            "SELECT COUNT(*) AS total FROM chess_rooms WHERE lobby_key = ? AND status = 'waiting' FOR UPDATE"
+        $existing = $chessDb->prepare(
+            "SELECT id, public_id, lobby_key FROM chess_rooms WHERE created_by = ? AND status = 'waiting' "
+            . 'ORDER BY id DESC LIMIT 1 FOR UPDATE'
         );
-        $capacity->bind_param('s', $lobbyKey);
+        $existing->bind_param('i', $userId);
+        $existing->execute();
+        $existingRoom = $existing->get_result()->fetch_assoc() ?: null;
+        $existing->close();
+        $existingRoomId = (int) ($existingRoom['id'] ?? 0);
+
+        if ($existingRoomId > 0) {
+            $joining = $chessDb->prepare(
+                "SELECT 1 FROM chess_room_join_requests "
+                . "WHERE room_id = ? AND status = 'countdown' LIMIT 1 FOR UPDATE"
+            );
+            $joining->bind_param('i', $existingRoomId);
+            $joining->execute();
+            $joinInProgress = $joining->get_result()->fetch_row() !== null;
+            $joining->close();
+            if ($joinInProgress) {
+                chessApiError(
+                    'join_in_progress',
+                    'An opponent is joining this table. Finish or reject the countdown before changing it.',
+                    409
+                );
+            }
+        }
+
+        $capacity = $chessDb->prepare(
+            "SELECT COUNT(*) AS total FROM chess_rooms "
+            . "WHERE lobby_key = ? AND status = 'waiting' AND id <> ? FOR UPDATE"
+        );
+        $capacity->bind_param('si', $lobbyKey, $existingRoomId);
         $capacity->execute();
         $capacityCount = (int) ($capacity->get_result()->fetch_assoc()['total'] ?? 0);
         $capacity->close();
@@ -170,38 +182,75 @@ try {
             );
         }
 
-        $publicId = chessUuidV4();
         $displayName = trim((string) ($player['displayName'] ?? 'Player'));
         $roomName = substr($displayName, 0, 48) . "'s Table";
         $tableCode = $visibility === 'private' ? chessFriendTableCode($chessDb) : null;
         $codeHash = $tableCode === null ? null : password_hash($tableCode, PASSWORD_DEFAULT);
         $visitors = $allowVisitors ? 1 : 0;
         $chat = $allowChat ? 1 : 0;
+        $created = $existingRoomId < 1;
 
-        $insert = $chessDb->prepare(
-            'INSERT INTO chess_rooms '
-            . '(public_id, created_by, room_name, lobby_key, visibility, access_code_hash, table_code, '
-            . 'entry_coins, base_minutes, increment_seconds, move_time_seconds, allow_spectators, allow_chat) '
-            . 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $insert->bind_param(
-            'sisssssiiiiii',
-            $publicId,
-            $userId,
-            $roomName,
-            $lobbyKey,
-            $visibility,
-            $codeHash,
-            $tableCode,
-            $entryCoins,
-            $baseMinutes,
-            $incrementSeconds,
-            $moveTimeSeconds,
-            $visitors,
-            $chat
-        );
-        $insert->execute();
-        $insert->close();
+        if ($created) {
+            $publicId = chessUuidV4();
+            $insert = $chessDb->prepare(
+                'INSERT INTO chess_rooms '
+                . '(public_id, created_by, room_name, lobby_key, visibility, access_code_hash, table_code, '
+                . 'entry_coins, base_minutes, increment_seconds, move_time_seconds, allow_spectators, allow_chat) '
+                . 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $insert->bind_param(
+                'sisssssiiiiii',
+                $publicId,
+                $userId,
+                $roomName,
+                $lobbyKey,
+                $visibility,
+                $codeHash,
+                $tableCode,
+                $entryCoins,
+                $baseMinutes,
+                $incrementSeconds,
+                $moveTimeSeconds,
+                $visitors,
+                $chat
+            );
+            $insert->execute();
+            $insert->close();
+        } else {
+            $publicId = (string) $existingRoom['public_id'];
+            $update = $chessDb->prepare(
+                'UPDATE chess_rooms SET room_name = ?, lobby_key = ?, visibility = ?, access_code_hash = ?, '
+                . 'table_code = ?, entry_coins = ?, base_minutes = ?, increment_seconds = ?, '
+                . 'move_time_seconds = ?, allow_spectators = ?, allow_chat = ?, updated_at = CURRENT_TIMESTAMP '
+                . "WHERE id = ? AND status = 'waiting'"
+            );
+            $update->bind_param(
+                'sssssiiiiiii',
+                $roomName,
+                $lobbyKey,
+                $visibility,
+                $codeHash,
+                $tableCode,
+                $entryCoins,
+                $baseMinutes,
+                $incrementSeconds,
+                $moveTimeSeconds,
+                $visitors,
+                $chat,
+                $existingRoomId
+            );
+            $update->execute();
+            $update->close();
+
+            $cancelInvites = $chessDb->prepare(
+                "UPDATE chess_table_invites SET status = 'cancelled', "
+                . 'responded_at = COALESCE(responded_at, UTC_TIMESTAMP()) '
+                . "WHERE room_id = ? AND status IN ('pending','opened')"
+            );
+            $cancelInvites->bind_param('i', $existingRoomId);
+            $cancelInvites->execute();
+            $cancelInvites->close();
+        }
 
         $room = chessFriendTableFind($chessDb, $publicId);
         $chessDb->commit();
@@ -219,8 +268,9 @@ try {
 
     chessApiSuccess([
         'room' => chessFriendTableSerialize($room, $userId),
+        'created' => $created,
         'csrfToken' => chessApiCsrfToken(),
-    ], 201);
+    ], $created ? 201 : 200);
 } catch (Throwable $error) {
     error_log('[NN Chess Friend Tables][' . chessApiRequestId() . '] ' . $error->getMessage());
     chessApiError('service_unavailable', 'The Play With Friend table service is temporarily unavailable.', 503);
