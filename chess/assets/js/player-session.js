@@ -194,6 +194,16 @@
         document.querySelector('[data-modal="accountModal"]')?.click();
     }, true);
 
+    // The approved Play With Friend workflow lives on its own responsive screen.
+    // Guest clicks are handled by the account-required listener above.
+    document.addEventListener('click', event => {
+        const action = event.target.closest('[data-table-mode="friend"]');
+        if (!action || String(currentPlayer?.accountType || 'guest') === 'guest') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        window.location.href = 'play-friend.php';
+    }, true);
+
     refresh().catch(() => {
         const profile = document.querySelector('.profile-orb');
         if (profile) profile.title = 'Player service temporarily unavailable';
