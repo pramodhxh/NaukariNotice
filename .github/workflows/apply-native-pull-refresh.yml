@@ -1,22 +1,21 @@
-name: Apply Native Android Pull Refresh
+name: Build Android Testing APK
 
 on:
-  push:
-    branches:
-      - hotfix/native-android-pull-refresh
+  pull_request:
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/apply-native-pull-refresh.yml'
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  patch-build:
-    if: github.actor != 'github-actions[bot]'
+  android-debug-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out branch
+      - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -29,202 +28,8 @@ jobs:
         with:
           gradle-version: current
 
-      - name: Apply native refresh implementation
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          main_path = Path('android-app/app/src/main/java/in/naukarinotice/nnchessarena/MainActivity.java')
-          main = main_path.read_text(encoding='utf-8')
-
-          replacements = [
-              (
-                  'import androidx.credentials.Credential;\n',
-                  'import androidx.credentials.Credential;\nimport androidx.swiperefreshlayout.widget.SwipeRefreshLayout;\n'
-              ),
-              (
-                  '    private WebView webView;\n    private ProgressBar progressBar;\n',
-                  '    private WebView webView;\n    private SwipeRefreshLayout swipeRefreshLayout;\n    private ProgressBar progressBar;\n'
-              ),
-              (
-                  '        webView = findViewById(R.id.chessWebView);\n        progressBar = findViewById(R.id.pageProgress);\n',
-                  '        webView = findViewById(R.id.chessWebView);\n        swipeRefreshLayout = findViewById(R.id.swipeRefresh);\n        progressBar = findViewById(R.id.pageProgress);\n'
-              ),
-              (
-                  '        configureWebView();\n        registerNetworkRecovery();\n',
-                  '        configureWebView();\n        configurePullToRefresh();\n        registerNetworkRecovery();\n'
-              ),
-              (
-                  '    private void configureWebView() {\n',
-                  '''    private void configurePullToRefresh() {
-        swipeRefreshLayout.setColorSchemeResources(R.color.nn_gold);
-        swipeRefreshLayout.setProgressBackgroundColorSchemeResource(R.color.nn_background);
-        swipeRefreshLayout.setOnChildScrollUpCallback(
-                (parent, child) -> webView.canScrollVertically(-1)
-        );
-        swipeRefreshLayout.setOnRefreshListener(() -> {
-            if (!isOnline()) {
-                swipeRefreshLayout.setRefreshing(false);
-                showOffline(null);
-                return;
-            }
-            webView.reload();
-        });
-    }
-
-    private void configureWebView() {
-'''
-              ),
-              (
-                  '        settings.setCacheMode(WebSettings.LOAD_DEFAULT);\n',
-                  '        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);\n'
-              ),
-              (
-                  '        appUserAgent = settings.getUserAgentString() + " NNChessArenaAndroid/0.2";\n',
-                  '        appUserAgent = settings.getUserAgentString() + " NNChessArenaAndroid/0.3";\n'
-              ),
-              (
-                  '            public void onPageFinished(WebView view, String url) {\n                progressBar.setVisibility(View.GONE);\n',
-                  '            public void onPageFinished(WebView view, String url) {\n                progressBar.setVisibility(View.GONE);\n                swipeRefreshLayout.setRefreshing(false);\n'
-              ),
-              (
-                  '    private void showOffline(String detail) {\n        progressBar.setVisibility(View.GONE);\n',
-                  '    private void showOffline(String detail) {\n        progressBar.setVisibility(View.GONE);\n        swipeRefreshLayout.setRefreshing(false);\n'
-              ),
-          ]
-
-          for old, new in replacements:
-              count = main.count(old)
-              if count != 1:
-                  raise SystemExit(f'MainActivity patch anchor count {count}: {old[:80]!r}')
-              main = main.replace(old, new, 1)
-          main_path.write_text(main, encoding='utf-8')
-
-          layout_path = Path('android-app/app/src/main/res/layout/activity_main.xml')
-          layout_path.write_text('''<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/nn_background">
-
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefresh"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <WebView
-            android:id="@+id/chessWebView"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="invisible" />
-
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
-    <ProgressBar
-        android:id="@+id/pageProgress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layout_gravity="top"
-        android:max="100"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:id="@+id/offlinePanel"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="32dp"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="♞"
-            android:textColor="@color/nn_gold"
-            android:textSize="72sp" />
-
-        <TextView
-            android:id="@+id/offlineTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:text="@string/offline_title"
-            android:textColor="@android:color/white"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/offlineMessage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:text="@string/offline_message"
-            android:textColor="@color/nn_text_muted"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/retryButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/retry" />
-
-        <Button
-            android:id="@+id/openBrowserButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/open_in_browser" />
-    </LinearLayout>
-
-</FrameLayout>
-''', encoding='utf-8')
-
-          gradle_path = Path('android-app/app/build.gradle')
-          gradle = gradle_path.read_text(encoding='utf-8')
-          gradle_replacements = [
-              ('        versionCode 2\n        versionName \'0.2.0\'\n', '        versionCode 3\n        versionName \'0.3.0\'\n'),
-              (
-                  "    implementation 'androidx.credentials:credentials:1.6.0'\n",
-                  "    implementation 'androidx.credentials:credentials:1.6.0'\n    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'\n"
-              ),
-          ]
-          for old, new in gradle_replacements:
-              count = gradle.count(old)
-              if count != 1:
-                  raise SystemExit(f'Gradle patch anchor count {count}: {old!r}')
-              gradle = gradle.replace(old, new, 1)
-          gradle_path.write_text(gradle, encoding='utf-8')
-
-          pull_path = Path('chess/assets/js/pull-to-refresh.js')
-          pull = pull_path.read_text(encoding='utf-8')
-          anchor = "    if (!('ontouchstart' in window) || window.__NN_CHESS_PULL_REFRESH__) return;\n"
-          replacement = "    if (/NNChessArenaAndroid\\/0\\.3/i.test(navigator.userAgent)) return;\n" + anchor
-          if pull.count(anchor) != 1:
-              raise SystemExit('Pull-refresh Android guard anchor missing')
-          pull_path.write_text(pull.replace(anchor, replacement, 1), encoding='utf-8')
-          PY
-
-      - name: Build testing APK
+      - name: Build debug APK
         run: gradle --no-daemon -p android-app :app:assembleDebug
-
-      - name: Commit implementation
-        shell: bash
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add \
-            android-app/app/build.gradle \
-            android-app/app/src/main/java/in/naukarinotice/nnchessarena/MainActivity.java \
-            android-app/app/src/main/res/layout/activity_main.xml \
-            chess/assets/js/pull-to-refresh.js
-          git commit -m "Fix Android pull refresh natively"
-          git push origin HEAD:hotfix/native-android-pull-refresh
 
       - name: Upload testing APK
         uses: actions/upload-artifact@v4
