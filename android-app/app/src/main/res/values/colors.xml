@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nn_background">#100B08</color>
+    <color name="nn_gold">#D6A94B</color>
+    <color name="nn_text_muted">#C7BBB0</color>
+</resources>
