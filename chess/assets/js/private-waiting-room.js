@@ -4,6 +4,7 @@
     if (/NNChessArenaAndroid\//i.test(navigator.userAgent)) return;
 
     const byId = id => document.getElementById(id);
+    const friendApp = byId('friendApp');
     const ownerCard = byId('ownerTableCard');
     const ownerBadge = byId('ownerVisibilityBadge');
     const privateCodeBox = byId('privateCodeBox');
@@ -11,7 +12,7 @@
     const ownerSettings = byId('ownerTableSettings');
     const activeLobbyName = byId('activeLobbyName');
 
-    if (!ownerCard || !ownerBadge || !ownerCode) return;
+    if (!friendApp || !ownerCard || !ownerBadge || !ownerCode) return;
 
     const overlay = document.createElement('section');
     overlay.className = 'nn-private-waiting-overlay';
@@ -72,7 +73,7 @@
         </div>`;
     document.body.appendChild(overlay);
 
-    const selectors = {
+    const ui = {
         wallet: overlay.querySelector('[data-nn-waiting-wallet]'),
         avatar: overlay.querySelector('[data-nn-waiting-avatar]'),
         name: overlay.querySelector('[data-nn-waiting-name]'),
@@ -84,6 +85,8 @@
         board: overlay.querySelector('[data-nn-waiting-board]')
     };
 
+    let lastAvatarSignature = '';
+
     function initials(name) {
         const pieces = String(name || 'Player').trim().split(/\s+/).filter(Boolean);
         if (!pieces.length) return 'P';
@@ -91,44 +94,43 @@
     }
 
     function renderAvatar(player) {
-        selectors.avatar.replaceChildren();
-        const avatarUrl = String(player?.avatarUrl || '');
-        if (avatarUrl) {
+        const signature = String(player?.avatarUrl || '') + '|' + String(player?.displayName || 'Player');
+        if (signature === lastAvatarSignature) return;
+        lastAvatarSignature = signature;
+        ui.avatar.replaceChildren();
+        if (player?.avatarUrl) {
             const image = document.createElement('img');
-            image.src = avatarUrl;
+            image.src = String(player.avatarUrl);
             image.alt = '';
             image.referrerPolicy = 'no-referrer';
-            selectors.avatar.appendChild(image);
+            ui.avatar.appendChild(image);
             return;
         }
         const fallback = document.createElement('span');
         fallback.textContent = initials(player?.displayName);
-        selectors.avatar.appendChild(fallback);
+        ui.avatar.appendChild(fallback);
     }
 
-    function text(selector, fallback = '') {
-        return String(selector?.textContent || fallback).trim();
+    function text(element, fallback = '') {
+        return String(element?.textContent || fallback).trim();
     }
 
-    function isElementVisible(element) {
+    function isVisible(element) {
         return Boolean(element && !element.hidden && element.getClientRects().length);
     }
 
-    function privateWaitingIsActive() {
-        const badge = text(ownerBadge).toUpperCase();
+    function isPrivateWaiting() {
         const code = text(ownerCode).replace(/\D/g, '').slice(0, 6);
-        return isElementVisible(ownerCard)
-            && badge === 'PRIVATE'
+        return isVisible(ownerCard)
+            && text(ownerBadge).toUpperCase() === 'PRIVATE'
             && (!privateCodeBox || !privateCodeBox.hidden)
             && code.length === 6;
     }
 
     function lobbyKey(label) {
         const value = String(label || '').toLowerCase();
-        for (const key of ['awadh', 'kashmir', 'bengal', 'jaipur', 'delhi', 'lucknow', 'goa', 'london']) {
-            if (value.includes(key)) return key;
-        }
-        return 'awadh';
+        return ['awadh', 'kashmir', 'bengal', 'jaipur', 'delhi', 'lucknow', 'goa', 'london']
+            .find(key => value.includes(key)) || 'awadh';
     }
 
     function normalizeSettings(value) {
@@ -139,15 +141,16 @@
     }
 
     function syncPickerCopy() {
-        const privateButton = document.querySelector('[data-visibility="private"]');
         const pickerCopy = document.querySelector('#lobbyPicker .section-heading p');
-        if (!pickerCopy || !privateButton?.classList.contains('active')) return;
-        pickerCopy.textContent = 'Your private table will be created inside this lobby.';
+        const privateSelected = document.querySelector('[data-visibility="private"]')?.classList.contains('active');
+        if (pickerCopy && privateSelected) {
+            pickerCopy.textContent = 'Your private table will be created inside this lobby.';
+        }
     }
 
     function sync() {
         syncPickerCopy();
-        const active = privateWaitingIsActive();
+        const active = isPrivateWaiting();
         overlay.hidden = !active;
         document.body.classList.toggle('nn-private-waiting-open', active);
         if (!active) return;
@@ -155,24 +158,23 @@
         const player = window.NNChessSession?.getPlayer?.() || {};
         const code = text(ownerCode).replace(/\D/g, '').slice(0, 6);
         const settings = text(ownerSettings, 'Private table');
-        const stakeMatch = settings.match(/^([\d,]+)\s+coins?/i);
+        const stake = settings.match(/^([\d,]+)\s+coins?/i)?.[1] || '0';
         const lobby = text(activeLobbyName, 'Lobby');
+        const walletText = text(byId('friendCoinBalance'), '0').replace(/\D/g, '');
 
-        selectors.wallet.textContent = Number(player.coinBalance || text(byId('friendCoinBalance'), '0').replace(/\D/g, '') || 0)
-            .toLocaleString('en-IN');
-        selectors.name.textContent = player.displayName || 'Player';
-        selectors.rating.textContent = Number(player.rating || 1200).toLocaleString('en-IN');
-        selectors.stake.textContent = stakeMatch ? stakeMatch[1] : '0';
-        selectors.code.textContent = code || '------';
-        selectors.lobby.textContent = lobby;
-        selectors.settings.textContent = normalizeSettings(settings);
-        selectors.board.dataset.lobby = lobbyKey(lobby);
+        ui.wallet.textContent = Number(player.coinBalance || walletText || 0).toLocaleString('en-IN');
+        ui.name.textContent = player.displayName || 'Player';
+        ui.rating.textContent = Number(player.rating || 1200).toLocaleString('en-IN');
+        ui.stake.textContent = stake;
+        ui.code.textContent = code || '------';
+        ui.lobby.textContent = lobby;
+        ui.settings.textContent = normalizeSettings(settings);
+        ui.board.dataset.lobby = lobbyKey(lobby);
         renderAvatar(player);
     }
 
     function proxyClick(id) {
-        const control = byId(id);
-        if (control) control.click();
+        byId(id)?.click();
     }
 
     overlay.querySelectorAll('[data-nn-waiting-copy]').forEach(button => {
@@ -186,7 +188,7 @@
     });
 
     const observer = new MutationObserver(sync);
-    observer.observe(document.body, {
+    observer.observe(friendApp, {
         subtree: true,
         childList: true,
         characterData: true,
