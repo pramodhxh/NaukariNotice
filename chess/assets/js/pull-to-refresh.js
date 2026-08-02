@@ -1,6 +1,7 @@
 (() => {
     'use strict';
 
+    if (/NNChessArenaAndroid\/0\.3/i.test(navigator.userAgent)) return;
     if (!('ontouchstart' in window) || window.__NN_CHESS_PULL_REFRESH__) return;
     window.__NN_CHESS_PULL_REFRESH__ = true;
 

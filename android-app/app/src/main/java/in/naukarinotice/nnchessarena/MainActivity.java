@@ -33,6 +33,7 @@ import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
@@ -68,6 +69,7 @@ public final class MainActivity extends Activity {
     private final SecureRandom secureRandom = new SecureRandom();
 
     private WebView webView;
+    private SwipeRefreshLayout swipeRefreshLayout;
     private ProgressBar progressBar;
     private View offlinePanel;
     private TextView offlineMessage;
@@ -86,6 +88,7 @@ public final class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.chessWebView);
+        swipeRefreshLayout = findViewById(R.id.swipeRefresh);
         progressBar = findViewById(R.id.pageProgress);
         offlinePanel = findViewById(R.id.offlinePanel);
         offlineMessage = findViewById(R.id.offlineMessage);
@@ -94,6 +97,7 @@ public final class MainActivity extends Activity {
         credentialManager = CredentialManager.create(this);
 
         configureWebView();
+        configurePullToRefresh();
         registerNetworkRecovery();
 
         retryButton.setOnClickListener(view -> loadHome(true));
@@ -106,6 +110,22 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void configurePullToRefresh() {
+        swipeRefreshLayout.setColorSchemeResources(R.color.nn_gold);
+        swipeRefreshLayout.setProgressBackgroundColorSchemeResource(R.color.nn_background);
+        swipeRefreshLayout.setOnChildScrollUpCallback(
+                (parent, child) -> webView.canScrollVertically(-1)
+        );
+        swipeRefreshLayout.setOnRefreshListener(() -> {
+            if (!isOnline()) {
+                swipeRefreshLayout.setRefreshing(false);
+                showOffline(null);
+                return;
+            }
+            webView.reload();
+        });
+    }
+
     private void configureWebView() {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -114,12 +134,12 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        appUserAgent = settings.getUserAgentString() + " NNChessArenaAndroid/0.2";
+        appUserAgent = settings.getUserAgentString() + " NNChessArenaAndroid/0.3";
         settings.setUserAgentString(appUserAgent);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -141,6 +161,7 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
+                swipeRefreshLayout.setRefreshing(false);
                 if (!mainFrameLoadFailed) {
                     showWeb();
                 }
@@ -410,7 +431,7 @@ public final class MainActivity extends Activity {
         connection.setRequestProperty("Cache-Control", "no-store");
         connection.setRequestProperty(
                 "User-Agent",
-                appUserAgent == null ? "NNChessArenaAndroid/0.2" : appUserAgent
+                appUserAgent == null ? "NNChessArenaAndroid/0.3" : appUserAgent
         );
 
         String cookies = CookieManager.getInstance().getCookie(HOME_URL);
@@ -540,6 +561,7 @@ public final class MainActivity extends Activity {
 
     private void showOffline(String detail) {
         progressBar.setVisibility(View.GONE);
+        swipeRefreshLayout.setRefreshing(false);
         webView.setVisibility(View.INVISIBLE);
         offlinePanel.setVisibility(View.VISIBLE);
         offlineVisible = true;
