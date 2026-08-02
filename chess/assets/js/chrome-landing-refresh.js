@@ -5,33 +5,36 @@
     const isAndroidApp = /NNChessArenaAndroid\//i.test(navigator.userAgent);
     const isTouchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
 
-    if (!isLanding || isAndroidApp || !isTouchDevice || window.__NN_CHROME_LANDING_REFRESH__) {
+    if (!isLanding || isAndroidApp || !isTouchDevice || window.__NN_CHROME_LANDING_REFRESH_V3__) {
         return;
     }
-    window.__NN_CHROME_LANDING_REFRESH__ = true;
+    window.__NN_CHROME_LANDING_REFRESH_V3__ = true;
+    document.documentElement.dataset.nnRefreshVersion = '3';
 
-    const TRIGGER_DISTANCE = 52;
-    const MAX_DISTANCE = 118;
-    const START_TOLERANCE = 4;
+    const TRIGGER_DISTANCE = 48;
+    const MAX_DISTANCE = 120;
+    const START_TOLERANCE = 6;
 
     let tracking = false;
     let refreshing = false;
-    let activePointerId = null;
+    let activeTouchId = null;
     let startX = 0;
     let startY = 0;
     let distance = 0;
 
     const style = document.createElement('style');
     style.textContent = `
-        html.nn-chrome-refresh,
-        html.nn-chrome-refresh body.kingdom-body {
+        html.nn-chrome-refresh-v3,
+        html.nn-chrome-refresh-v3 body.kingdom-body,
+        html.nn-chrome-refresh-v3 .mobile-arena,
+        html.nn-chrome-refresh-v3 .kingdom-lobby {
             overscroll-behavior-y: none !important;
+            touch-action: pan-x pinch-zoom !important;
         }
-        body.kingdom-body.nn-chrome-refresh-ready {
-            touch-action: pan-x pinch-zoom;
-        }
-        body.kingdom-body.nn-chrome-refresh-modal-open {
-            touch-action: auto;
+        html.nn-chrome-refresh-v3 .arena-modal,
+        html.nn-chrome-refresh-v3 .stone-dialog,
+        html.nn-chrome-refresh-v3 dialog[open] {
+            touch-action: pan-y pinch-zoom !important;
         }
         .nn-chrome-refresh-indicator {
             position: fixed;
@@ -75,7 +78,7 @@
         }
     `;
     document.head.appendChild(style);
-    document.documentElement.classList.add('nn-chrome-refresh');
+    document.documentElement.classList.add('nn-chrome-refresh-v3');
 
     const indicator = document.createElement('div');
     indicator.className = 'nn-chrome-refresh-indicator';
@@ -106,21 +109,6 @@
         ));
     }
 
-    function refreshTouchAction() {
-        const open = modalOpen();
-        document.body.classList.toggle('nn-chrome-refresh-ready', !open);
-        document.body.classList.toggle('nn-chrome-refresh-modal-open', open);
-    }
-
-    const modalObserver = new MutationObserver(refreshTouchAction);
-    document.querySelectorAll('.arena-modal, .friend-modal, dialog, [aria-modal="true"]').forEach(modal => {
-        modalObserver.observe(modal, {
-            attributes: true,
-            attributeFilter: ['hidden', 'open', 'class', 'aria-hidden']
-        });
-    });
-    refreshTouchAction();
-
     function targetBlocked(target) {
         if (!(target instanceof Element)) return false;
         if (modalOpen()) return true;
@@ -131,7 +119,7 @@
 
     function reset() {
         tracking = false;
-        activePointerId = null;
+        activeTouchId = null;
         distance = 0;
         indicator.classList.remove('visible', 'ready', 'refreshing');
         indicator.style.transform = 'translate(-50%, -62px) scale(.92)';
@@ -139,31 +127,43 @@
         label.textContent = 'Pull to refresh';
     }
 
-    function begin(clientX, clientY, target, pointerId = null) {
-        if (refreshing || !pageAtTop() || targetBlocked(target)) {
-            return false;
+    function findTouch(touchList, identifier) {
+        for (let index = 0; index < touchList.length; index += 1) {
+            if (touchList[index].identifier === identifier) return touchList[index];
         }
-        startX = clientX;
-        startY = clientY;
-        distance = 0;
-        tracking = true;
-        activePointerId = pointerId;
-        return true;
+        return null;
     }
 
-    function move(clientX, clientY, event) {
-        if (!tracking || refreshing) return;
-
-        const deltaX = clientX - startX;
-        const deltaY = clientY - startY;
-
-        if (deltaY <= 0 || Math.abs(deltaX) > deltaY * .78 || !pageAtTop()) {
-            if (deltaY < -8 || Math.abs(deltaX) > 28) reset();
+    function begin(event) {
+        if (refreshing || event.touches.length !== 1 || !pageAtTop() || targetBlocked(event.target)) {
+            tracking = false;
             return;
         }
 
-        distance = Math.min(MAX_DISTANCE, Math.max(0, (deltaY - 4) * .76));
-        if (distance < 5) return;
+        const touch = event.touches[0];
+        activeTouchId = touch.identifier;
+        startX = touch.clientX;
+        startY = touch.clientY;
+        distance = 0;
+        tracking = true;
+    }
+
+    function move(event) {
+        if (!tracking || refreshing || activeTouchId === null) return;
+
+        const touch = findTouch(event.touches, activeTouchId);
+        if (!touch) return;
+
+        const deltaX = touch.clientX - startX;
+        const deltaY = touch.clientY - startY;
+
+        if (deltaY <= 0 || Math.abs(deltaX) > deltaY * .82 || !pageAtTop()) {
+            if (deltaY < -8 || Math.abs(deltaX) > 30) reset();
+            return;
+        }
+
+        distance = Math.min(MAX_DISTANCE, Math.max(0, (deltaY - 2) * .82));
+        if (distance < 3) return;
 
         if (event.cancelable) event.preventDefault();
 
@@ -176,12 +176,15 @@
         label.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
     }
 
-    function finish() {
-        if (!tracking || refreshing) return;
+    function finish(event) {
+        if (!tracking || refreshing || activeTouchId === null) return;
+
+        const endedTouch = findTouch(event.changedTouches, activeTouchId);
+        if (!endedTouch) return;
 
         const shouldRefresh = distance >= TRIGGER_DISTANCE;
         tracking = false;
-        activePointerId = null;
+        activeTouchId = null;
 
         if (!shouldRefresh) {
             reset();
@@ -197,42 +200,12 @@
         window.setTimeout(() => {
             const url = new URL(window.location.href);
             url.searchParams.set('nn_refresh', String(Date.now()));
-            window.location.replace(url.toString());
-        }, 140);
+            window.location.assign(url.toString());
+        }, 120);
     }
 
-    if ('PointerEvent' in window) {
-        document.addEventListener('pointerdown', event => {
-            if (event.pointerType !== 'touch' || !event.isPrimary) return;
-            begin(event.clientX, event.clientY, event.target, event.pointerId);
-        }, { passive: true, capture: true });
-
-        document.addEventListener('pointermove', event => {
-            if (!tracking || event.pointerId !== activePointerId) return;
-            move(event.clientX, event.clientY, event);
-        }, { passive: false, capture: true });
-
-        document.addEventListener('pointerup', event => {
-            if (event.pointerId === activePointerId) finish();
-        }, { passive: true, capture: true });
-
-        document.addEventListener('pointercancel', event => {
-            if (event.pointerId === activePointerId) reset();
-        }, { passive: true, capture: true });
-    } else {
-        document.addEventListener('touchstart', event => {
-            if (event.touches.length !== 1) return;
-            const touch = event.touches[0];
-            begin(touch.clientX, touch.clientY, event.target);
-        }, { passive: true, capture: true });
-
-        document.addEventListener('touchmove', event => {
-            if (!tracking || event.touches.length !== 1) return;
-            const touch = event.touches[0];
-            move(touch.clientX, touch.clientY, event);
-        }, { passive: false, capture: true });
-
-        document.addEventListener('touchend', finish, { passive: true, capture: true });
-        document.addEventListener('touchcancel', reset, { passive: true, capture: true });
-    }
+    window.addEventListener('touchstart', begin, { passive: true, capture: true });
+    window.addEventListener('touchmove', move, { passive: false, capture: true });
+    window.addEventListener('touchend', finish, { passive: true, capture: true });
+    window.addEventListener('touchcancel', reset, { passive: true, capture: true });
 })();
