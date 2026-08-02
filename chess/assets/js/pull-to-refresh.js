@@ -1,7 +1,36 @@
 (() => {
     'use strict';
 
-    if (/NNChessArenaAndroid\/0\.3/i.test(navigator.userAgent)) return;
+    const isAndroidShell = /NNChessArenaAndroid\/0\.3/i.test(navigator.userAgent);
+    const isBrowserLanding = document.body?.classList.contains('kingdom-body') && !isAndroidShell;
+
+    if (isAndroidShell) return;
+
+    // The browser landing page should use Chrome/Safari's native pull-to-refresh.
+    // The custom gesture previously applied overscroll-behavior: contain, which
+    // blocked the browser refresh gesture on this fixed-height screen.
+    if (isBrowserLanding) {
+        document.documentElement.style.overscrollBehaviorY = 'auto';
+        document.body.style.overscrollBehaviorY = 'auto';
+
+        // Keep a tiny real scroll range so mobile browsers consistently expose
+        // their native pull-to-refresh gesture without changing the visible UI.
+        const nativeScrollShim = document.createElement('span');
+        nativeScrollShim.setAttribute('aria-hidden', 'true');
+        nativeScrollShim.style.cssText = [
+            'display:block',
+            'width:1px',
+            'height:2px',
+            'margin:0',
+            'padding:0',
+            'border:0',
+            'opacity:0',
+            'pointer-events:none'
+        ].join(';');
+        document.body.appendChild(nativeScrollShim);
+        return;
+    }
+
     if (!('ontouchstart' in window) || window.__NN_CHESS_PULL_REFRESH__) return;
     window.__NN_CHESS_PULL_REFRESH__ = true;
 
@@ -74,10 +103,6 @@
     document.head.appendChild(style);
     document.documentElement.classList.add('nn-pull-refresh-enabled');
 
-    // The landing screen is intentionally fixed to the viewport and therefore
-    // has no native scroll range. Android WebView may suppress downward move
-    // events on such pages. A transparent three-pixel surface makes the page
-    // scrollable without changing the visible layout.
     const scrollShim = document.createElement('span');
     scrollShim.className = 'nn-pull-refresh-scroll-shim';
     scrollShim.setAttribute('aria-hidden', 'true');
