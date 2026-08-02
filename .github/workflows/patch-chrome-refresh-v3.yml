@@ -1,0 +1,50 @@
+name: Patch Chrome Landing Refresh V3
+
+on:
+  push:
+    branches:
+      - hotfix/chrome-landing-refresh-v3
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump Chrome refresh asset version
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('chess/index.php')
+          text = path.read_text(encoding='utf-8')
+          old = '<script src="assets/js/chrome-landing-refresh.js?v=20260803-1"></script>'
+          new = '<script src="assets/js/chrome-landing-refresh.js?v=20260803-3"></script>'
+
+          if text.count(old) != 1:
+              raise SystemExit(f'Expected one old Chrome refresh include, found {text.count(old)}')
+
+          path.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
+
+      - name: Validate files
+        run: |
+          php -l chess/index.php
+          node --check chess/assets/js/chrome-landing-refresh.js
+
+      - name: Commit cache-bust
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add chess/index.php
+          git commit -m "Load Chrome landing refresh v3"
+          git push origin HEAD:hotfix/chrome-landing-refresh-v3
