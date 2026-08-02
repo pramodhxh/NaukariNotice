@@ -6,6 +6,17 @@
     let currentPlayer = null;
     let loginProviders = { google: false, facebook: false };
 
+    function loadPullToRefresh() {
+        if (!('ontouchstart' in window) || document.querySelector('script[data-nn-pull-refresh]')) return;
+        const script = document.createElement('script');
+        script.src = 'assets/js/pull-to-refresh.js?v=20260803-1';
+        script.async = true;
+        script.dataset.nnPullRefresh = '1';
+        document.head.appendChild(script);
+    }
+
+    loadPullToRefresh();
+
     function publishState(state, player = null) {
         document.documentElement.dataset.playerSession = state;
         window.dispatchEvent(new CustomEvent('nn:player-session', {
