@@ -71,9 +71,7 @@ try {
         $params[] = $resultFilter;
     }
     $offset = ($page - 1) * $limit;
-    $sql .= ' ORDER BY COALESCE(g.ended_at, g.updated_at) DESC LIMIT ? OFFSET ?';
-    $params[] = $limit + 1;
-    $params[] = $offset;
+    $sql .= ' ORDER BY COALESCE(g.ended_at, g.updated_at) DESC LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset;
 
     $statement = $chessDb->prepare($sql);
     $statement->execute($params);
@@ -107,4 +105,3 @@ try {
     error_log('[NN Chess History][' . chessApiRequestId() . '] ' . $error->getMessage());
     chessApiError('service_unavailable', 'Match history is temporarily unavailable.', 503);
 }
-
