@@ -18,6 +18,7 @@ header('Expires: 0');
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/social-login.css?v=20260802-2">
+    <link rel="stylesheet" href="assets/css/player-profile.css?v=20260802-1">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -126,22 +127,113 @@ header('Expires: 0');
 
 <div class="arena-modal" id="accountModal" hidden>
     <div class="modal-backdrop" data-close></div>
-    <section class="stone-dialog account-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
-        <button class="dialog-close" type="button" data-close aria-label="Close account">×</button>
-        <div class="dialog-title" id="accountTitle">Secure Your Chess Profile</div>
-        <div class="account-player-card">
-            <div class="account-avatar" id="accountAvatar"><span>G</span></div>
-            <div>
-                <strong id="accountPlayerName">Guest Player</strong>
-                <small id="accountPlayerMeta">Rookie · Rating 1200</small>
+    <section class="stone-dialog player-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close player profile">×</button>
+        <div class="dialog-title" id="accountTitle">Player Profile</div>
+        <div class="player-profile-card">
+            <div class="profile-identity">
+                <div class="profile-main-avatar" id="profileMainAvatar"><span>P</span></div>
+                <div>
+                    <div class="profile-rank" id="profileTitle">Rookie · Level 1</div>
+                    <h2 id="profileDisplayName">Player</h2>
+                    <p class="profile-status-line" id="profileStatusLine">Ready for a royal match</p>
+                    <div class="profile-resource-row">
+                        <span>🛡 <b id="profileRating">1,200</b></span>
+                        <span>🪙 <b id="profileCoins">0</b></span>
+                    </div>
+                </div>
             </div>
+            <div class="profile-progress">
+                <div class="profile-progress-label"><span id="profileLevelLabel">Level 1</span><span id="profileLevelNext">4 matches to next level</span></div>
+                <div class="profile-progress-track"><span id="profileLevelBar"></span></div>
+            </div>
+            <div class="profile-stats" aria-label="Player match statistics">
+                <div class="profile-stat"><strong id="profileWins">0</strong><small>Wins</small></div>
+                <div class="profile-stat"><strong id="profileDraws">0</strong><small>Draws</small></div>
+                <div class="profile-stat"><strong id="profileLosses">0</strong><small>Losses</small></div>
+                <div class="profile-stat"><strong id="profileWinRate">0%</strong><small>Win Rate</small></div>
+            </div>
+            <p class="profile-connected-copy" id="profileConnectedCopy" hidden></p>
+            <div class="profile-actions" id="profileAdvancedActions" hidden>
+                <button class="profile-action-button" id="openProfileEdit" type="button" data-modal="profileEditModal">✦ Update Profile</button>
+                <button class="profile-action-button secondary" id="openProfileHistory" type="button" data-modal="profileHistoryModal">♜ Match History</button>
+            </div>
+            <div class="social-login-actions">
+                <a class="social-login-button facebook" href="auth/facebook.php?source=lobby"><span>f</span> Continue with Facebook</a>
+                <a class="social-login-button google" href="auth/google.php?source=lobby"><span>G</span> Continue with Google</a>
+            </div>
+            <p class="account-security-note">Connect once to keep your coins, rating, settings and match history permanently.</p>
         </div>
-        <p class="account-copy" id="accountCopy">Connect once to keep your coins, rating, settings and match history permanently.</p>
-        <div class="social-login-actions">
-            <a class="social-login-button facebook" href="auth/facebook.php?source=lobby"><span>f</span> Continue with Facebook</a>
-            <a class="social-login-button google" href="auth/google.php?source=lobby"><span>G</span> Continue with Google</a>
+    </section>
+</div>
+
+<div class="arena-modal" id="profileEditModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="profileEditTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close profile editor">×</button>
+        <div class="dialog-title" id="profileEditTitle">Update Player Profile</div>
+        <form class="profile-edit-form" id="profileEditForm">
+            <div class="profile-edit-avatar" id="profileEditAvatar"><span>P</span></div>
+            <div class="profile-avatar-toolbar">
+                <label class="profile-upload-button">📷 Upload Photo<input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <button class="profile-provider-button" id="profileProviderAvatar" type="button">◉ Social Photo</button>
+            </div>
+            <p class="avatar-section-title">Choose a Royal Avatar</p>
+            <div class="avatar-picker" aria-label="Built-in royal avatars">
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-00" aria-label="Royal prince avatar 1"><img src="assets/avatars/royal-00.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-01" aria-label="Royal prince avatar 2"><img src="assets/avatars/royal-01.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-02" aria-label="Royal prince avatar 3"><img src="assets/avatars/royal-02.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-03" aria-label="Royal prince avatar 4"><img src="assets/avatars/royal-03.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-04" aria-label="Royal prince avatar 5"><img src="assets/avatars/royal-04.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-05" aria-label="Royal princess avatar 1"><img src="assets/avatars/royal-05.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-06" aria-label="Royal princess avatar 2"><img src="assets/avatars/royal-06.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-07" aria-label="Royal princess avatar 3"><img src="assets/avatars/royal-07.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-08" aria-label="Royal princess avatar 4"><img src="assets/avatars/royal-08.svg" alt=""></button>
+                <button class="avatar-choice" type="button" data-avatar-choice="royal-09" aria-label="Royal princess avatar 5"><img src="assets/avatars/royal-09.svg" alt=""></button>
+            </div>
+            <div class="profile-form-grid">
+                <label class="profile-field full"><span>Full Name</span><input id="profileNameInput" name="displayName" type="text" minlength="3" maxlength="32" autocomplete="name" required></label>
+                <label class="profile-field"><span>Gender</span><select id="profileGenderInput" name="gender"><option value=""></option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></label>
+                <label class="profile-field"><span>Birthday</span><input id="profileBirthInput" name="birthDate" type="date"></label>
+                <label class="profile-field full"><span>Status</span><input id="profileStatusInput" name="profileStatus" type="text" maxlength="160"><small class="profile-char-count" id="profileStatusCount">0/160</small></label>
+            </div>
+            <p class="profile-form-status" id="profileFormStatus" role="status" aria-live="polite"></p>
+            <div class="profile-form-actions">
+                <button class="profile-save-button" id="profileSaveButton" type="submit">Save Changes</button>
+                <button class="profile-cancel-button" type="button" data-close>Cancel</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<div class="arena-modal" id="profileHistoryModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <section class="stone-dialog history-dialog" role="dialog" aria-modal="true" aria-labelledby="profileHistoryTitle">
+        <button class="dialog-close" type="button" data-close aria-label="Close match history">×</button>
+        <div class="dialog-title" id="profileHistoryTitle">Royal Match History</div>
+        <form class="history-filters" id="historyFilterForm">
+            <label class="history-filter"><span>From</span><input id="historyFrom" type="date"></label>
+            <label class="history-filter"><span>To</span><input id="historyTo" type="date"></label>
+            <label class="history-filter"><span>Result</span><select id="historyResultFilter"><option value="all">All Results</option><option value="win">Wins</option><option value="draw">Draws</option><option value="loss">Losses</option></select></label>
+            <label class="history-filter"><span>Opponent</span><input id="historyOpponent" type="search" maxlength="80"></label>
+            <button class="history-find-button" type="submit">Find Matches</button>
+        </form>
+        <p class="history-status" id="historyStatus" role="status" aria-live="polite"></p>
+        <div class="history-list" id="profileHistoryList"></div>
+        <div class="history-detail" id="historyDetail" hidden>
+            <div class="history-detail-head"><h3 id="historyDetailTitle">Match Details</h3><button class="history-detail-close" id="historyDetailClose" type="button" aria-label="Close match details">×</button></div>
+            <div class="history-detail-grid">
+                <span id="historyDetailDate"></span><span id="historyDetailDuration"></span>
+                <span id="historyDetailMoves"></span><span id="historyDetailStake"></span>
+                <span id="historyDetailReason"></span><span id="historyDetailTime"></span>
+            </div>
+            <pre class="history-pgn" id="historyPgn"></pre>
         </div>
-        <p class="account-security-note">No password is shared with NN Chess Arena. You can edit your in-game name and picture later.</p>
+        <div class="history-pagination">
+            <button id="historyPrevious" type="button">← Previous</button>
+            <span id="historyPageLabel">Page 1</span>
+            <button id="historyNext" type="button">Next →</button>
+        </div>
     </section>
 </div>
 
@@ -309,6 +401,7 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
-<script src="assets/js/player-session.js?v=20260802-3"></script>
+<script src="assets/js/player-session.js?v=20260802-4"></script>
+<script src="assets/js/player-profile.js?v=20260802-1"></script>
 </body>
 </html>

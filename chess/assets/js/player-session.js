@@ -78,7 +78,7 @@
         if (accountName) accountName.textContent = displayName;
         if (accountMeta) accountMeta.textContent = title + ' · Rating ' + rating + ' · ' + Number(player?.coinBalance || 0).toLocaleString('en-IN') + ' coins';
         if (accountAvatar) renderAvatar(accountAvatar, player);
-        if (accountTitle) accountTitle.textContent = isGuest ? 'Secure Your Chess Profile' : 'Your Chess Profile';
+        if (accountTitle) accountTitle.textContent = isGuest ? 'Secure Your Chess Profile' : 'Player Profile';
         if (socialLoginActions) socialLoginActions.hidden = !isGuest;
         if (accountSecurityNote) accountSecurityNote.hidden = !isGuest;
         if (accountCopy) {
@@ -179,7 +179,8 @@
     window.NNChessSession = Object.freeze({
         refresh,
         logout,
-        getPlayer: () => currentPlayer
+        getPlayer: () => currentPlayer,
+        getCsrfToken: () => csrfToken
     });
 
     // Public lobby/chat can be viewed as a guest, but starting a match or
