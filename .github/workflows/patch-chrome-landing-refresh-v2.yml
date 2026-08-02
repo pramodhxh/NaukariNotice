@@ -1,0 +1,52 @@
+name: Patch Chrome Landing Refresh V2
+
+on:
+  push:
+    branches:
+      - hotfix/chrome-landing-pull-refresh-v2
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Add Chrome landing refresh script
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('chess/index.php')
+          text = path.read_text(encoding='utf-8')
+          existing = '<script src="assets/js/pull-to-refresh.js?v=20260803-3"></script>\n'
+          addition = existing + '<script src="assets/js/chrome-landing-refresh.js?v=20260803-1"></script>\n'
+
+          if 'chrome-landing-refresh.js' in text:
+              raise SystemExit('Chrome landing refresh script is already included')
+          if text.count(existing) != 1:
+              raise SystemExit(f'Expected one pull refresh include, found {text.count(existing)}')
+
+          path.write_text(text.replace(existing, addition, 1), encoding='utf-8')
+          PY
+
+      - name: Validate files
+        run: |
+          php -l chess/index.php
+          node --check chess/assets/js/chrome-landing-refresh.js
+
+      - name: Commit landing page include
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add chess/index.php
+          git commit -m "Load Chrome-specific landing pull refresh"
+          git push origin HEAD:hotfix/chrome-landing-pull-refresh-v2
