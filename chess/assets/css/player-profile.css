@@ -8,6 +8,21 @@
         linear-gradient(145deg,#4b3b31,#241d19 70%);
 }
 
+.player-profile-dialog,
+.profile-edit-dialog {
+    transform:translate3d(var(--profile-drag-x,0),var(--profile-drag-y,0),0);
+    will-change:transform;
+}
+.player-profile-dialog .dialog-title,
+.profile-edit-dialog .dialog-title {
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+}
+.player-profile-dialog .dialog-title.dragging,
+.profile-edit-dialog .dialog-title.dragging { cursor:grabbing; }
+
 .player-profile-card { display:grid;gap:13px; }
 .profile-identity {
     display:grid;
@@ -146,4 +161,3 @@
     .profile-field.full { grid-column:auto; }
     .avatar-picker { gap:5px; }
 }
-
