@@ -9,7 +9,7 @@ header('Expires: 0');
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="googlebot" content="noindex,nofollow,noarchive">
     <meta name="description" content="NN Chess Arena development lobby.">
@@ -401,7 +401,8 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
-<script src="assets/js/player-session.js?v=20260802-4"></script>
+<script src="assets/js/pull-to-refresh.js?v=20260803-2"></script>
+<script src="assets/js/player-session.js?v=20260803-2"></script>
 <script src="assets/js/player-profile.js?v=20260802-3"></script>
 </body>
 </html>
