@@ -62,7 +62,7 @@
     const blackClockElement = document.getElementById('blackClock');
     const configuredMinutes = Math.max(1, Math.min(60, Number(document.body.dataset.baseMinutes) || 10));
     const configuredIncrement = Math.max(0, Math.min(60, Number(document.body.dataset.incrementSeconds) || 0));
-    const configuredStake = Math.max(0, Math.min(10000, Number(document.body.dataset.stakeCoins) || 0));
+    const configuredStake = Math.max(50, Math.min(Number.MAX_SAFE_INTEGER, Number(document.body.dataset.stakeCoins) || 250));
     const CLOCK_INITIAL_MS = configuredMinutes * 60 * 1000;
     const CLOCK_INCREMENT_MS = configuredIncrement * 1000;
     const defaultTable = configuredMinutes === 10 && configuredIncrement === 0 && configuredStake === 250;
@@ -168,7 +168,7 @@
 
     function tickClock() {
         const now = Date.now();
-        if (manualGameResult || game.game_over()) {
+        if (!game.history().length || manualGameResult || game.game_over()) {
             clockLastTick = now;
             stopClock();
             renderClocks();
@@ -191,7 +191,7 @@
         stopClock();
         clockLastTick = Date.now();
         renderClocks();
-        if (!manualGameResult && !game.game_over()) {
+        if (game.history().length && !manualGameResult && !game.game_over()) {
             clockTimer = window.setInterval(tickClock, 250);
         }
     }
@@ -844,8 +844,7 @@
         }
 
         clockRemaining[move.color] += CLOCK_INCREMENT_MS;
-        clockLastTick = Date.now();
-        renderClocks();
+        startClock();
         lastMove = { from: move.from, to: move.to };
         selectedSquare = null;
         legalTargets = [];
@@ -874,6 +873,10 @@
         const side = game.turn() === 'w' ? 'White' : 'Black';
         let title = side + ' to move';
         let message = 'Select a piece, then choose a highlighted legal square.';
+
+        if (!game.history().length) {
+            message = 'White makes the first move. The timer starts immediately after that move.';
+        }
 
         if (manualGameResult?.type === 'surrender') {
             title = playerName(manualGameResult.loser) + ' surrendered';
@@ -961,6 +964,10 @@
         lastMove = history.length ? { from: history.at(-1).from, to: history.at(-1).to } : null;
         selectedSquare = null;
         legalTargets = [];
+        if (!history.length) {
+            clockRemaining = { w:CLOCK_INITIAL_MS, b:CLOCK_INITIAL_MS };
+        }
+        startClock();
         renderBoard();
         saveMatchProgress();
     });
