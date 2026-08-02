@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NN Chess Arena</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_message">Connect to the internet and retry. The app always loads the latest NN Chess Arena from naukarinotice.in/chess/.</string>
+    <string name="retry">Retry connection</string>
+    <string name="open_in_browser">Open in browser</string>
+</resources>
