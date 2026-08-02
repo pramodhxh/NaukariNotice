@@ -1,0 +1,63 @@
+name: Run Private Waiting Room Patch
+
+on:
+  pull_request_target:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  patch:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/private-waiting-room-ui' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/private-waiting-room-ui
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract and run approved patch script
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path('.github/workflows/patch-private-waiting-room-ui.yml').read_text(encoding='utf-8').splitlines()
+          start = next(i for i, line in enumerate(source) if "python3 - <<'PY'" in line) + 1
+          end = next(i for i in range(start, len(source)) if source[i].strip() == 'PY')
+          script = []
+          for line in source[start:end]:
+              script.append(line[10:] if line.startswith('          ') else line)
+          Path('/tmp/private_waiting_patch.py').write_text('\n'.join(script) + '\n', encoding='utf-8')
+          PY
+          python3 /tmp/private_waiting_patch.py
+
+      - name: Validate implementation
+        run: |
+          php -l chess/play-friend.php
+          node --check chess/assets/js/play-friend.js
+          grep -q 'id="privateWaitingRoom"' chess/play-friend.php
+          grep -q 'renderPrivateWaitingRoom' chess/assets/js/play-friend.js
+          grep -q 'Private table waiting room' chess/assets/css/play-friend.css
+
+      - name: Commit implementation to feature branch
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add chess/play-friend.php chess/assets/css/play-friend.css chess/assets/js/play-friend.js
+          if git diff --cached --quiet; then
+            echo 'Patch already applied.'
+            exit 0
+          fi
+          git commit -m 'Add private table waiting room screen'
+          git push origin HEAD:feature/private-waiting-room-ui
