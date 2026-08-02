@@ -4,8 +4,8 @@
     if (!('ontouchstart' in window) || window.__NN_CHESS_PULL_REFRESH__) return;
     window.__NN_CHESS_PULL_REFRESH__ = true;
 
-    const TRIGGER_DISTANCE = 78;
-    const MAX_DISTANCE = 126;
+    const TRIGGER_DISTANCE = 64;
+    const MAX_DISTANCE = 112;
     const START_TOLERANCE = 3;
 
     let tracking = false;
@@ -16,6 +16,20 @@
 
     const style = document.createElement('style');
     style.textContent = `
+        html.nn-pull-refresh-enabled,
+        html.nn-pull-refresh-enabled body {
+            overscroll-behavior-y: contain;
+        }
+        .nn-pull-refresh-scroll-shim {
+            display: block;
+            width: 1px;
+            height: 3px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
         .nn-pull-refresh {
             position: fixed;
             top: max(10px, env(safe-area-inset-top));
@@ -57,6 +71,16 @@
         @keyframes nn-pull-spin { to { transform: rotate(360deg); } }
     `;
     document.head.appendChild(style);
+    document.documentElement.classList.add('nn-pull-refresh-enabled');
+
+    // The landing screen is intentionally fixed to the viewport and therefore
+    // has no native scroll range. Android WebView may suppress downward move
+    // events on such pages. A transparent three-pixel surface makes the page
+    // scrollable without changing the visible layout.
+    const scrollShim = document.createElement('span');
+    scrollShim.className = 'nn-pull-refresh-scroll-shim';
+    scrollShim.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(scrollShim);
 
     const indicator = document.createElement('div');
     indicator.className = 'nn-pull-refresh';
@@ -82,7 +106,7 @@
         if (!(target instanceof Element)) return false;
         if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
         return Boolean(document.querySelector(
-            '.friend-modal:not([hidden]), .modal.show, dialog[open], [aria-modal="true"]:not([hidden])'
+            '.arena-modal:not([hidden]), .friend-modal:not([hidden]), .modal.show, dialog[open], [aria-modal="true"]:not([hidden])'
         ));
     }
 
@@ -95,7 +119,7 @@
         label.textContent = 'Pull to refresh';
     }
 
-    document.addEventListener('touchstart', event => {
+    window.addEventListener('touchstart', event => {
         if (refreshing || event.touches.length !== 1 || !pageAtTop() || interactionBlocked(event.target)) {
             tracking = false;
             return;
@@ -106,9 +130,9 @@
         startY = touch.clientY;
         distance = 0;
         tracking = true;
-    }, { passive: true });
+    }, { passive: true, capture: true });
 
-    document.addEventListener('touchmove', event => {
+    window.addEventListener('touchmove', event => {
         if (!tracking || refreshing || event.touches.length !== 1) return;
 
         const touch = event.touches[0];
@@ -120,10 +144,10 @@
             return;
         }
 
-        distance = Math.min(MAX_DISTANCE, deltaY * .58);
+        distance = Math.min(MAX_DISTANCE, deltaY * .72);
         if (distance < 5) return;
 
-        event.preventDefault();
+        if (event.cancelable) event.preventDefault();
         const progress = Math.min(1, distance / TRIGGER_DISTANCE);
         const y = -52 + (distance * .72);
         indicator.classList.add('visible');
@@ -131,9 +155,9 @@
         indicator.style.transform = `translate(-50%, ${y}px) scale(${.92 + progress * .08})`;
         indicator.style.setProperty('--nn-pull-rotation', `${Math.round(progress * 300)}deg`);
         label.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
-    }, { passive: false });
+    }, { passive: false, capture: true });
 
-    document.addEventListener('touchend', () => {
+    window.addEventListener('touchend', () => {
         if (!tracking || refreshing) return;
         const shouldRefresh = distance >= TRIGGER_DISTANCE;
         tracking = false;
@@ -150,7 +174,7 @@
         label.textContent = 'Refreshing…';
 
         window.setTimeout(() => window.location.reload(), 120);
-    }, { passive: true });
+    }, { passive: true, capture: true });
 
-    document.addEventListener('touchcancel', resetIndicator, { passive: true });
+    window.addEventListener('touchcancel', resetIndicator, { passive: true, capture: true });
 })();
