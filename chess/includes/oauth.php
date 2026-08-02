@@ -52,21 +52,36 @@ function chessOauthLobbyRedirect(array $config, string $result, string $provider
     exit;
 }
 
+function chessOauthOpenLobby(array $config, string $source = 'lobby'): never
+{
+    $query = $source === 'facebook_page' ? '?source=facebook_page' : '';
+    header('Cache-Control: no-store');
+    header('Location: ' . chessOauthAppUrl($config) . '/' . $query, true, 303);
+    exit;
+}
+
 function chessOauthBegin(string $provider, mysqli $database, array $config): never
 {
     if (!chessOauthConfigReady($config, $provider)) {
         chessOauthLobbyRedirect($config, 'unavailable', $provider);
     }
 
-    // Restore an existing temporary player before leaving the site. If this is
-    // their first social login, the verified identity will be linked to it.
-    chessResolvePlayer($database, $config);
+    // Restore an existing player before leaving the site. Facebook Page links
+    // must not restart OAuth every time when this in-app browser already has a
+    // valid permanent session/remember cookie.
+    $source = chessOauthSafeSource($_GET['source'] ?? null);
+    $existingPlayer = chessResolvePlayer($database, $config);
+    if ($source === 'facebook_page'
+        && $existingPlayer !== null
+        && (string) ($existingPlayer['accountType'] ?? 'guest') !== 'guest') {
+        chessOauthOpenLobby($config, $source);
+    }
 
     $state = bin2hex(random_bytes(32));
     $attempt = [
         'state_hash' => hash('sha256', $state),
         'expires_at' => time() + CHESS_OAUTH_STATE_TTL,
-        'source' => chessOauthSafeSource($_GET['source'] ?? null),
+        'source' => $source,
     ];
 
     if ($provider === 'google') {
