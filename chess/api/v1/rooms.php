@@ -91,9 +91,21 @@ try {
         chessApiError('authentication_required', 'Please sign in before creating a table.', 401);
     }
 
+    $room = null;
     $chessDb->begin_transaction();
     try {
+        $userLock = $chessDb->prepare('SELECT id FROM chess_users WHERE id = ? AND status = \'active\' FOR UPDATE');
+        $userLock->bind_param('i', $userId);
+        $userLock->execute();
+        $userAvailable = $userLock->get_result()->fetch_row() !== null;
+        $userLock->close();
+        if (!$userAvailable) {
+            $chessDb->rollback();
+            chessApiError('player_unavailable', 'Your chess player account is not available.', 409);
+        }
+
         if (chessRoomUserHasOpenGame($chessDb, $userId)) {
+            $chessDb->rollback();
             chessApiError('active_game_exists', 'Finish or leave your current online game first.', 409);
         }
 
@@ -106,6 +118,7 @@ try {
         $existingRoom = $existing->get_result()->fetch_assoc();
         $existing->close();
         if ($existingRoom) {
+            $chessDb->rollback();
             chessApiError(
                 'waiting_room_exists',
                 'You already have an open table. Close it before creating another.',
@@ -123,6 +136,7 @@ try {
         $balanceStatement->close();
         $balance = (int) ($balanceRow['balance'] ?? 0);
         if ($balance < $entryCoins) {
+            $chessDb->rollback();
             chessApiError(
                 'insufficient_coins',
                 'Your coin balance is lower than this table entry amount.',
@@ -157,7 +171,11 @@ try {
         $room = chessRoomFind($chessDb, $publicId);
         $chessDb->commit();
     } catch (Throwable $error) {
-        $chessDb->rollback();
+        try {
+            $chessDb->rollback();
+        } catch (Throwable) {
+            // Preserve the original database exception.
+        }
         throw $error;
     }
 
