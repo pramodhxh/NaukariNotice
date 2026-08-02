@@ -7,6 +7,10 @@ header('Expires: 0');
 
 require_once __DIR__ . '/includes/api.php';
 
+// The shared API bootstrap defaults responses to JSON. This endpoint renders
+// a browser page, so explicitly replace that content type after loading it.
+header('Content-Type: text/html; charset=utf-8');
+
 try {
     $config = chessApiLoadConfig();
     chessApiStartSession($config);
