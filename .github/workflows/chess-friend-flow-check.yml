@@ -35,6 +35,7 @@ jobs:
       - name: Check PHP syntax
         run: |
           php -l chess/play-friend.php
+          php -l chess/play-friend-browser.php
           php -l chess/play-online.php
           php -l chess/includes/rooms.php
           php -l chess/includes/friend-tables.php
@@ -45,15 +46,25 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check chess/assets/js/play-friend.js
+          node --check chess/assets/js/private-waiting-room.js
           node --check chess/assets/js/player-session.js
           node --check chess/assets/js/pull-to-refresh.js
+
+      - name: Render browser friend page
+        run: |
+          php chess/play-friend-browser.php > /tmp/play-friend-browser.html
+          grep -q 'private-waiting-room.css' /tmp/play-friend-browser.html
+          grep -q 'private-waiting-room.js' /tmp/play-friend-browser.html
+          grep -q '<title>Play With Friend' /tmp/play-friend-browser.html
 
       - name: Check required workflow files
         run: |
           test -s chess/migrations/005_create_online_game_coin_escrow.sql
           test -s chess/migrations/006_add_friend_table_workflow.sql
           test -s chess/assets/css/play-friend.css
+          test -s chess/assets/css/private-waiting-room.css
           test -s chess/assets/js/pull-to-refresh.js
+          test -s chess/assets/js/private-waiting-room.js
           grep -q 'CHESS_FRIEND_COUNTDOWN_SECONDS = 5' chess/includes/friend-tables.php
           grep -q 'unplayed_cancelled' chess/includes/rooms.php
           grep -q "transaction_type, amount" chess/includes/rooms.php
@@ -64,6 +75,7 @@ jobs:
         run: |
           mkdir -p package/chess/api/v1 package/chess/assets/css package/chess/assets/js package/chess/includes package/chess/migrations
           cp chess/play-friend.php package/chess/
+          cp chess/play-friend-browser.php package/chess/
           cp chess/play-online.php package/chess/
           cp chess/api/v1/friend-table.php package/chess/api/v1/
           cp chess/api/v1/friend-tables.php package/chess/api/v1/
@@ -71,7 +83,9 @@ jobs:
           cp chess/api/v1/room.php package/chess/api/v1/
           cp chess/api/v1/rooms.php package/chess/api/v1/
           cp chess/assets/css/play-friend.css package/chess/assets/css/
+          cp chess/assets/css/private-waiting-room.css package/chess/assets/css/
           cp chess/assets/js/play-friend.js package/chess/assets/js/
+          cp chess/assets/js/private-waiting-room.js package/chess/assets/js/
           cp chess/assets/js/player-session.js package/chess/assets/js/
           cp chess/assets/js/pull-to-refresh.js package/chess/assets/js/
           cp chess/includes/friend-tables.php package/chess/includes/
@@ -96,6 +110,7 @@ jobs:
           - Direct in-game friend invitation
           - Universal 5-second pre-match countdown
           - Mobile pull-down-to-refresh support
+          - Game-style private-table waiting room in browsers
           - Automatic release/refund of untouched handoff matches
           - Server-side table locking and coin escrow
           EOF
