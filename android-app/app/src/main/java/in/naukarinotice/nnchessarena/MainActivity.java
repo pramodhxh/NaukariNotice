@@ -36,7 +36,6 @@ import androidx.credentials.exceptions.GetCredentialException;
 
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -79,6 +78,7 @@ public final class MainActivity extends Activity {
     private boolean mainFrameLoadFailed;
     private boolean offlineVisible;
     private boolean googleSignInInProgress;
+    private String appUserAgent;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -119,7 +119,8 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " NNChessArenaAndroid/0.2");
+        appUserAgent = settings.getUserAgentString() + " NNChessArenaAndroid/0.2";
+        settings.setUserAgentString(appUserAgent);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(true);
@@ -358,7 +359,7 @@ public final class MainActivity extends Activity {
                     customCredential.getData()
             );
             exchangeGoogleToken(googleCredential.getIdToken(), csrfToken, nonce);
-        } catch (GoogleIdTokenParsingException error) {
+        } catch (RuntimeException error) {
             showGoogleSignInError("Google returned an invalid identity token.");
         }
     }
@@ -407,7 +408,10 @@ public final class MainActivity extends Activity {
         connection.setRequestMethod(method);
         connection.setRequestProperty("Accept", "application/json");
         connection.setRequestProperty("Cache-Control", "no-store");
-        connection.setRequestProperty("User-Agent", webView.getSettings().getUserAgentString());
+        connection.setRequestProperty(
+                "User-Agent",
+                appUserAgent == null ? "NNChessArenaAndroid/0.2" : appUserAgent
+        );
 
         String cookies = CookieManager.getInstance().getCookie(HOME_URL);
         if (cookies != null && !cookies.trim().isEmpty()) {
