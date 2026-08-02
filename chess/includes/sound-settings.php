@@ -33,3 +33,99 @@
         <p class="sound-note">Your choices are saved on this device.</p>
     </section>
 </div>
+
+<style id="nn-browser-native-refresh-style">
+@media (max-width:699.98px) {
+    html.nn-browser-native-refresh,
+    html.nn-browser-native-refresh body.kingdom-body {
+        min-height:calc(100vh + 96px) !important;
+        min-height:calc(100dvh + 96px) !important;
+        height:auto !important;
+        overflow-x:hidden !important;
+        overflow-y:auto !important;
+        overscroll-behavior-y:auto !important;
+        touch-action:auto !important;
+    }
+
+    html.nn-browser-native-refresh body.kingdom-body .mobile-arena {
+        min-height:100vh !important;
+        min-height:100dvh !important;
+        height:auto !important;
+        overflow-x:hidden !important;
+        overflow-y:visible !important;
+        overscroll-behavior-y:auto !important;
+        touch-action:auto !important;
+    }
+
+    html.nn-browser-native-refresh body.kingdom-body .kingdom-lobby {
+        overflow-x:hidden !important;
+        overflow-y:visible !important;
+        overscroll-behavior-y:auto !important;
+        touch-action:auto !important;
+    }
+
+    #nn-browser-refresh-spacer {
+        display:block;
+        width:1px;
+        height:96px;
+        margin:0;
+        padding:0;
+        border:0;
+        opacity:0;
+        pointer-events:none;
+    }
+}
+</style>
+<script>
+(() => {
+    'use strict';
+
+    const isAndroidShell = /NNChessArenaAndroid\//i.test(navigator.userAgent);
+    const isTouchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    const isLandingPage = document.body?.classList.contains('kingdom-body')
+        && Boolean(document.querySelector('.mobile-arena'));
+
+    if (isAndroidShell || !isTouchDevice || !isLandingPage) return;
+
+    // Disable the older custom gesture scripts before their external files load.
+    // Chrome will own the downward overscroll gesture and show its native spinner.
+    window.__NN_CHROME_LANDING_REFRESH__ = true;
+    window.__NN_CHESS_PULL_REFRESH__ = true;
+
+    const root = document.documentElement;
+    const body = document.body;
+    const arena = document.querySelector('.mobile-arena');
+    const lobby = document.querySelector('.kingdom-lobby');
+
+    root.classList.remove('nn-chrome-refresh', 'nn-pull-refresh-enabled');
+    root.classList.add('nn-browser-native-refresh');
+    body.classList.remove('nn-chrome-refresh-ready', 'nn-chrome-refresh-modal-open');
+
+    root.style.overscrollBehaviorY = 'auto';
+    root.style.overflowY = 'auto';
+    body.style.overscrollBehaviorY = 'auto';
+    body.style.overflowY = 'auto';
+    body.style.touchAction = 'auto';
+
+    if (arena) {
+        arena.style.overflowX = 'hidden';
+        arena.style.overflowY = 'visible';
+        arena.style.touchAction = 'auto';
+    }
+    if (lobby) {
+        lobby.style.overflowX = 'hidden';
+        lobby.style.overflowY = 'visible';
+        lobby.style.touchAction = 'auto';
+    }
+
+    if (!document.getElementById('nn-browser-refresh-spacer')) {
+        const spacer = document.createElement('span');
+        spacer.id = 'nn-browser-refresh-spacer';
+        spacer.setAttribute('aria-hidden', 'true');
+        body.appendChild(spacer);
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    root.dataset.nnBrowserRefresh = 'native-v4';
+})();
+</script>
