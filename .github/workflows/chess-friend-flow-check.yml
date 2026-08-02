@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - agent/chess-online-lobby-foundation
+      - hotfix/mobile-pull-refresh
     paths:
       - 'chess/**'
       - '.github/workflows/chess-friend-flow-check.yml'
@@ -40,15 +41,20 @@ jobs:
           php -l chess/api/v1/friend-table-invites.php
 
       - name: Check JavaScript syntax
-        run: node --check chess/assets/js/play-friend.js
+        run: |
+          node --check chess/assets/js/play-friend.js
+          node --check chess/assets/js/player-session.js
+          node --check chess/assets/js/pull-to-refresh.js
 
       - name: Check required workflow files
         run: |
           test -s chess/migrations/005_create_online_game_coin_escrow.sql
           test -s chess/migrations/006_add_friend_table_workflow.sql
           test -s chess/assets/css/play-friend.css
+          test -s chess/assets/js/pull-to-refresh.js
           grep -q 'CHESS_FRIEND_COUNTDOWN_SECONDS = 5' chess/includes/friend-tables.php
           grep -q 'checked' chess/play-friend.php
+          grep -q 'Release to refresh' chess/assets/js/pull-to-refresh.js
 
       - name: Prepare downloadable package
         run: |
@@ -63,15 +69,13 @@ jobs:
           cp chess/assets/css/play-friend.css package/chess/assets/css/
           cp chess/assets/js/play-friend.js package/chess/assets/js/
           cp chess/assets/js/player-session.js package/chess/assets/js/
+          cp chess/assets/js/pull-to-refresh.js package/chess/assets/js/
           cp chess/includes/friend-tables.php package/chess/includes/
           cp chess/includes/rooms.php package/chess/includes/
           cp chess/migrations/005_create_online_game_coin_escrow.sql package/chess/migrations/
           cp chess/migrations/006_add_friend_table_workflow.sql package/chess/migrations/
           cat > package/README.txt <<'EOF'
           NN Chess Arena - Play With Friend implementation
-
-          Branch: agent/chess-online-lobby-foundation
-          Pull request: #140
 
           Installation order:
           1. Back up the current website and database.
@@ -87,10 +91,8 @@ jobs:
           - Chat and visitors enabled by default
           - Direct in-game friend invitation
           - Universal 5-second pre-match countdown
-          - Back and Reject options for both players
+          - Mobile pull-down-to-refresh support
           - Server-side table locking and coin escrow
-
-          Real-time chess move synchronization is a separate next gameplay phase.
           EOF
 
       - name: Upload downloadable package
