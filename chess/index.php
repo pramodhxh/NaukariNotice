@@ -17,7 +17,7 @@ header('Expires: 0');
     <link rel="stylesheet" href="assets/css/app.css">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260801-9">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
-    <link rel="stylesheet" href="assets/css/social-login.css?v=20260802-1">
+    <link rel="stylesheet" href="assets/css/social-login.css?v=20260802-2">
     <style>
     /* Critical Android layout: independent of reported viewport height. */
     @media (max-width:699.98px) {
@@ -309,6 +309,6 @@ header('Expires: 0');
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-6"></script>
 <script src="assets/js/lobby.js?v=20260802-6"></script>
-<script src="assets/js/player-session.js?v=20260802-2"></script>
+<script src="assets/js/player-session.js?v=20260802-3"></script>
 </body>
 </html>

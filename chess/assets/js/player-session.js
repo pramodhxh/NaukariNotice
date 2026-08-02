@@ -71,11 +71,18 @@
         const accountMeta = document.getElementById('accountPlayerMeta');
         const accountCopy = document.getElementById('accountCopy');
         const accountAvatar = document.getElementById('accountAvatar');
+        const accountTitle = document.getElementById('accountTitle');
+        const socialLoginActions = document.querySelector('#accountModal .social-login-actions');
+        const accountSecurityNote = document.querySelector('#accountModal .account-security-note');
+        const isGuest = accountType === 'guest';
         if (accountName) accountName.textContent = displayName;
         if (accountMeta) accountMeta.textContent = title + ' · Rating ' + rating + ' · ' + Number(player?.coinBalance || 0).toLocaleString('en-IN') + ' coins';
         if (accountAvatar) renderAvatar(accountAvatar, player);
+        if (accountTitle) accountTitle.textContent = isGuest ? 'Secure Your Chess Profile' : 'Your Chess Profile';
+        if (socialLoginActions) socialLoginActions.hidden = !isGuest;
+        if (accountSecurityNote) accountSecurityNote.hidden = !isGuest;
         if (accountCopy) {
-            accountCopy.textContent = accountType === 'guest'
+            accountCopy.textContent = isGuest
                 ? 'Secure this temporary player permanently. Your coins, rating, settings and future match history will stay with the same account.'
                 : 'Your progress is permanently connected with ' + accountType.charAt(0).toUpperCase() + accountType.slice(1) + '.';
         }

@@ -67,6 +67,11 @@
     margin-top: 16px;
 }
 
+.social-login-actions[hidden],
+.account-security-note[hidden] {
+    display: none !important;
+}
+
 .social-login-button {
     min-height: 48px;
     display: flex;
