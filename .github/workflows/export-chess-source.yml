@@ -7,6 +7,10 @@ on:
     paths:
       - '.github/workflows/export-chess-source.yml'
       - '.github/chess-source-trigger.txt'
+  pull_request:
+    paths:
+      - 'chess/**'
+      - '.github/workflows/export-chess-source.yml'
 
 permissions:
   contents: read
