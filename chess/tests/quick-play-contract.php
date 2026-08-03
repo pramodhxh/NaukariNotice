@@ -4,8 +4,9 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $api = file_get_contents($root . '/api/v1/quick-play.php');
 $client = file_get_contents($root . '/assets/js/quick-play.js');
+$friendTables = file_get_contents($root . '/includes/friend-tables.php');
 
-if ($api === false || $client === false) {
+if ($api === false || $client === false || $friendTables === false) {
     fwrite(STDERR, "Quick Play source files could not be loaded.\n");
     exit(1);
 }
@@ -20,6 +21,16 @@ $apiRequirements = [
     "action === 'reject'" => 'supports owner rejection',
 ];
 
+$presenceRequirements = [
+    'CHESS_FRIEND_PRESENCE_GRACE_SECONDS' => 'requires a recent player heartbeat',
+    'TIMESTAMPDIFF(SECOND, last_seen_at, UTC_TIMESTAMP()) AS presence_age_seconds'
+        => 'measures player presence immediately before game creation',
+    'if (!$ownerIsLive || !$joinerIsLive)' => 'blocks the game when either player is offline',
+    "SET status = 'closed', table_code = NULL, access_code_hash = NULL"
+        => 'closes an offline table owner room',
+    "SET j.status = 'failed'" => 'fails stale countdowns without creating a game',
+];
+
 $clientRequirements = [
     "request.role === 'owner'" => 'shows owner-specific reject behaviour',
     'No action means automatic acceptance.' => 'explains automatic acceptance',
@@ -31,6 +42,13 @@ $clientRequirements = [
 foreach ($apiRequirements as $needle => $description) {
     if (!str_contains($api, $needle)) {
         fwrite(STDERR, "Missing API contract: {$description}.\n");
+        exit(1);
+    }
+}
+
+foreach ($presenceRequirements as $needle => $description) {
+    if (!str_contains($friendTables, $needle)) {
+        fwrite(STDERR, "Missing presence contract: {$description}.\n");
         exit(1);
     }
 }
