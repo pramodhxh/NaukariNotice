@@ -34,6 +34,13 @@
     </section>
 </div>
 
+<?php
+$nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
+if ($nnQuickPlayScript):
+?>
+<script src="assets/js/quick-play.js?v=20260803-1" data-nn-quick-play></script>
+<?php endif; ?>
+
 <style id="nn-browser-native-refresh-style">
 @media (max-width:699.98px) {
     html.nn-browser-native-refresh,
