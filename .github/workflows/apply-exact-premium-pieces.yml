@@ -32,6 +32,20 @@ jobs:
           extensions: mysqli
           coverage: none
 
+      - name: Normalize compact browser fixture
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('chess/tests/compact-quick-play-ui-test.js')
+          source = path.read_text(encoding='utf-8')
+          source = source.replace(
+              "const source = fs.readFileSync(path.join(__dirname, '../assets/js/quick-play.js'), 'utf8');",
+              "const root = path.resolve(__dirname, '..');\nconst script = fs.readFileSync(path.join(root, 'assets/js/quick-play.js'), 'utf8');"
+          )
+          source = source.replace('window.eval(source);', 'window.eval(script);')
+          path.write_text(source, encoding='utf-8')
+          PY
+
       - name: Apply exact approved piece assets
         run: python3 chess/tests/apply-exact-premium-pieces.py
 
