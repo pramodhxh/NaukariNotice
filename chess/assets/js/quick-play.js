@@ -20,7 +20,7 @@
 
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = 'assets/css/quick-play.css?v=20260804-2';
+    stylesheet.href = 'assets/css/quick-play.css?v=20260804-3';
     stylesheet.dataset.nnQuickPlayStyle = '1';
     document.head.appendChild(stylesheet);
 

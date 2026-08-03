@@ -26,8 +26,8 @@ $checks = [
     ['db', "SET time_zone = '+00:00'", 'UTC database session'],
     ['gameplay', 'Normal syncs are read-mostly and must not lock the game row', 'non-blocking sync'],
     ['gameplay', 'INTERVAL 2 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260804-5', 'JavaScript cache bump'],
-    ['page', 'online-compact.css?v=20260804-2', 'CSS cache bump'],
+    ['page', 'online-game.js?v=20260804-6', 'JavaScript cache bump'],
+    ['page', 'online-compact.css?v=20260804-3', 'CSS cache bump'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {

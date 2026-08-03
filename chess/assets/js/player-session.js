@@ -20,7 +20,7 @@
         const appendQuickPlay = () => {
             if (document.querySelector('script[data-nn-quick-play]')) return;
             const script = document.createElement('script');
-            script.src = 'assets/js/quick-play.js?v=20260804-3';
+            script.src = 'assets/js/quick-play.js?v=20260804-4';
             script.async = false;
             script.dataset.nnQuickPlay = '1';
             document.body.appendChild(script);
@@ -35,7 +35,7 @@
             return;
         }
         const assets = document.createElement('script');
-        assets.src = 'assets/js/piece-assets.js?v=20260804-1';
+        assets.src = 'assets/js/piece-assets.js?v=20260804-2';
         assets.async = false;
         assets.dataset.nnPieceAssets = '1';
         assets.addEventListener('load', appendQuickPlay, { once:true });

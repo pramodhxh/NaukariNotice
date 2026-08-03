@@ -32,11 +32,11 @@ $checks = [
     ['onlinePage', 'online-main-compact', 'compact active match layout'],
     ['onlinePage', 'online-captured-white', 'white captured row'],
     ['onlinePage', 'online-captured-black', 'black captured row'],
-    ['onlinePage', 'online-compact.css?v=20260804-2', 'compact stylesheet cache key'],
+    ['onlinePage', 'online-compact.css?v=20260804-3', 'compact stylesheet cache key'],
     ['compactCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
     ['compactCss', '#gameMessage', 'hidden long game description'],
     ['compactCss', 'Online gameplay theme lock', 'live board theme lock'],
-    ['session', 'quick-play.js?v=20260804-3', 'Quick Play cache bump'],
+    ['session', 'quick-play.js?v=20260804-4', 'Quick Play cache bump'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
