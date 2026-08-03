@@ -15,6 +15,15 @@
         document.head.appendChild(script);
     }
 
+    function loadQuickPlay() {
+        if (document.querySelector('script[data-nn-quick-play]')) return;
+        const script = document.createElement('script');
+        script.src = 'assets/js/quick-play.js?v=20260803-1';
+        script.async = false;
+        script.dataset.nnQuickPlay = '1';
+        document.body.appendChild(script);
+    }
+
     loadPullToRefresh();
 
     function publishState(state, player = null) {
@@ -193,6 +202,8 @@
         getPlayer: () => currentPlayer,
         getCsrfToken: () => csrfToken
     });
+
+    loadQuickPlay();
 
     // Public lobby/chat can be viewed as a guest, but starting a match or
     // sending a message requires a permanent social account.
