@@ -34,3 +34,5 @@ $chessDb = new mysqli(
     (int) $config['db_port']
 );
 $chessDb->set_charset('utf8mb4');
+// Keep all gameplay DATETIME comparisons deterministic across Hostinger and local environments.
+$chessDb->query("SET time_zone = '+00:00'");

@@ -7,6 +7,7 @@ $files = [
     'css' => file_get_contents($root . '/assets/css/online-compact.css'),
     'gameplay' => file_get_contents($root . '/includes/gameplay.php'),
     'page' => file_get_contents($root . '/play-online.php'),
+    'db' => file_get_contents($root . '/includes/db.php'),
 ];
 
 $checks = [
@@ -18,10 +19,14 @@ $checks = [
     ['css', 'Live piece sets: the selected board changes the pieces', 'theme-specific live pieces'],
     ['css', 'royal-wooden-3d', 'royal piece theme'],
     ['css', 'modern-glass-3d', 'glass piece theme'],
-    ['gameplay', 'CHESS_GAME_OPPONENT_ONLINE_SECONDS = 20', 'stable online threshold'],
+    ['gameplay', 'CHESS_GAME_OPPONENT_ONLINE_SECONDS = 30', 'stable online threshold'],
+    ['gameplay', 'white_user_presence_age', 'user heartbeat presence fallback'],
+    ['js', "document.visibilityState === 'hidden'", 'hidden WebView heartbeat polling'],
+    ['js', 'schedulePoll(5000)', 'hidden WebView visibility recovery'],
+    ['db', "SET time_zone = '+00:00'", 'UTC database session'],
     ['gameplay', 'Normal syncs are read-mostly and must not lock the game row', 'non-blocking sync'],
     ['gameplay', 'INTERVAL 2 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260804-3', 'JavaScript cache bump'],
+    ['page', 'online-game.js?v=20260804-4', 'JavaScript cache bump'],
     ['page', 'online-compact.css?v=20260804-2', 'CSS cache bump'],
 ];
 

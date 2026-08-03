@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/chess-engine.php';
 require_once __DIR__ . '/rooms.php';
 
-const CHESS_GAME_OPPONENT_ONLINE_SECONDS = 20;
+const CHESS_GAME_OPPONENT_ONLINE_SECONDS = 30;
 const CHESS_GAME_DISCONNECT_GRACE_SECONDS = 60;
 const CHESS_GAME_RATING_K = 24;
 
@@ -81,6 +81,8 @@ function chessGameplayLoadGame(mysqli $database, string $publicId, int $userId, 
         . 'TIMESTAMPDIFF(MICROSECOND, rt.clock_started_at, UTC_TIMESTAMP(3)) DIV 1000 AS active_elapsed_ms, '
         . 'TIMESTAMPDIFF(SECOND, rt.white_last_seen_at, UTC_TIMESTAMP(3)) AS white_presence_age, '
         . 'TIMESTAMPDIFF(SECOND, rt.black_last_seen_at, UTC_TIMESTAMP(3)) AS black_presence_age, '
+        . 'TIMESTAMPDIFF(SECOND, w.last_seen_at, UTC_TIMESTAMP(3)) AS white_user_presence_age, '
+        . 'TIMESTAMPDIFF(SECOND, b.last_seen_at, UTC_TIMESTAMP(3)) AS black_user_presence_age, '
         . 'UTC_TIMESTAMP(3) AS server_now, '
         . 'w.public_id AS white_public_id, w.display_name AS white_name, w.rating AS white_rating, '
         . 'w.avatar_url AS white_avatar, w.player_title AS white_title, '
@@ -560,12 +562,22 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
     $clocks = chessGameplayClocks($game);
     $viewerColor = chessGameplayViewerColor($game, $userId);
     $viewerIsWhite = $viewerColor === 'white';
-    $opponentPresence = $viewerIsWhite ? $game['black_presence_age'] : $game['white_presence_age'];
-    if ($opponentPresence === null) {
-        $started = strtotime((string) ($game['started_at'] ?? '') . ' UTC');
-        $opponentPresence = $started === false ? 0 : max(0, time() - $started);
+    // Prefer the freshest of the match-specific heartbeat and the user's global
+    // heartbeat. Some Android WebViews report the page as hidden while it is visibly
+    // open; the global heartbeat keeps presence accurate during that transition.
+    $presenceCandidates = [];
+    $runtimePresence = $viewerIsWhite ? ($game['black_presence_age'] ?? null) : ($game['white_presence_age'] ?? null);
+    $userPresence = $viewerIsWhite ? ($game['black_user_presence_age'] ?? null) : ($game['white_user_presence_age'] ?? null);
+    foreach ([$runtimePresence, $userPresence] as $presenceAge) {
+        if ($presenceAge !== null && is_numeric($presenceAge)) {
+            $presenceCandidates[] = max(0, (int) $presenceAge);
+        }
     }
-    $opponentPresence = max(0, (int) $opponentPresence);
+    if ($presenceCandidates === []) {
+        $started = strtotime((string) ($game['started_at'] ?? '') . ' UTC');
+        $presenceCandidates[] = $started === false ? 0 : max(0, time() - $started);
+    }
+    $opponentPresence = min($presenceCandidates);
     $statusDetails = ['over' => false, 'type' => 'active', 'winner' => null, 'inCheck' => false, 'legalCount' => 0];
     try {
         $statusDetails = chessEngineStatus(chessEngineParseFen((string) $game['current_fen']));
