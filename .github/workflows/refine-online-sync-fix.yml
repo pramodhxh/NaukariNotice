@@ -71,3 +71,4 @@ jobs:
           git add chess/assets/js/online-game.js .github/workflows/refine-online-sync-fix.yml
           git commit -m 'Keep online polling alive after actions'
           git push origin HEAD:agent/fix-online-board-presence-sync
+# trigger: 2
