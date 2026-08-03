@@ -36,11 +36,10 @@ jobs:
           npm install --prefix /tmp/nn-theme-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-theme-test/node_modules node chess/tests/board-theme-handoff-ui-test.js
 
-      - name: Remove one-time patch files
+      - name: Remove one-time non-workflow files
         run: |
           rm -f chess/tests/.theme-handoff-trigger
           rm -f chess/tests/apply-seamless-board-patch.py
-          rm -f .github/workflows/apply-seamless-quick-play-board.yml
 
       - name: Publish feature branch
         run: |
