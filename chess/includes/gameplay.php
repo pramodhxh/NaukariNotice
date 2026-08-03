@@ -16,24 +16,21 @@ function chessGameplayEnsureSchema(mysqli $database): void
         return;
     }
 
-    $database->query(
-        "CREATE TABLE IF NOT EXISTS chess_game_runtime ("
-        . "game_id BIGINT UNSIGNED NOT NULL,"
-        . "clock_started_at DATETIME(3) NULL,"
-        . "state_version INT UNSIGNED NOT NULL DEFAULT 1,"
-        . "white_last_seen_at DATETIME(3) NULL,"
-        . "black_last_seen_at DATETIME(3) NULL,"
-        . "draw_offer_by BIGINT UNSIGNED NULL,"
-        . "draw_offer_at DATETIME(3) NULL,"
-        . "created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),"
-        . "updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),"
-        . "PRIMARY KEY (game_id),"
-        . "KEY idx_chess_game_runtime_presence (white_last_seen_at, black_last_seen_at),"
-        . "KEY idx_chess_game_runtime_draw (draw_offer_by, draw_offer_at),"
-        . "CONSTRAINT fk_chess_game_runtime_game FOREIGN KEY (game_id) REFERENCES chess_games(id) ON DELETE CASCADE,"
-        . "CONSTRAINT fk_chess_game_runtime_draw_user FOREIGN KEY (draw_offer_by) REFERENCES chess_users(id) ON DELETE SET NULL"
-        . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
-    );
+    // Schema changes are migration-only. Executing DDL inside a gameplay
+    // transaction causes an implicit commit in MySQL/MariaDB and would break
+    // the row locks that protect moves, clocks, ratings and coin settlement.
+    try {
+        $statement = $database->prepare('SELECT game_id FROM chess_game_runtime LIMIT 0');
+        $statement->execute();
+        $statement->close();
+    } catch (mysqli_sql_exception $error) {
+        throw new RuntimeException(
+            'Online gameplay migration 007_complete_online_gameplay.sql has not been applied.',
+            0,
+            $error
+        );
+    }
+
     $ready[$key] = true;
 }
 
