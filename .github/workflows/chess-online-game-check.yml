@@ -1,29 +1,26 @@
-name: Apply Live Game Regression Fix
+name: Check Chess Online Gameplay
 
 on:
-  push:
-    branches:
-      - agent/fix-live-theme-interaction-presence
-    paths:
-      - '.github/workflows/chess-online-game-check.yml'
-      - 'chess/tests/apply-live-game-regression-fix.py'
   pull_request:
     paths:
+      - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
-      - 'chess/tests/apply-live-game-regression-fix.py'
+  push:
+    branches:
+      - agent/complete-quick-play-gameplay
+    paths:
+      - 'chess/**'
+      - '.github/workflows/chess-online-game-check.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  apply-test-publish:
+  online-gameplay:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out fix branch
+      - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          ref: agent/fix-live-theme-interaction-presence
-          fetch-depth: 0
 
       - name: Set up PHP 8.2
         uses: shivammathur/setup-php@v2
@@ -32,47 +29,74 @@ jobs:
           extensions: mysqli
           coverage: none
 
-      - name: Apply live game fixes
-        run: |
-          python3 chess/tests/apply-live-game-regression-fix.py
-          sed -i 's/online-compact.css?v=20260804-1/online-compact.css?v=20260804-2/g' chess/tests/compact-quick-play-ui-contract.php
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path('chess/assets/js/online-game.js')
-          source = path.read_text(encoding='utf-8')
-          old = """function renderOpponentCountdown() {
-                  const data = runtime.data;
-                  if (!data || data.status !== 'active' || data.opponentOnline) {"""
-          new = """function renderOpponentCountdown() {
-                  const data = runtime.data;
-                  if (!data || data.status !== 'active' || opponentAppearsOnline(data)) {"""
-          if source.count(old) != 1:
-              raise SystemExit('Could not apply reconnect hysteresis to the countdown banner.')
-          path.write_text(source.replace(old, new, 1), encoding='utf-8')
-          PY
-
-      - name: Validate PHP and JavaScript
+      - name: Check PHP syntax
         run: |
           php -l chess/play-online.php
+          php -l chess/api/v1/game.php
+          php -l chess/includes/chess-engine.php
           php -l chess/includes/gameplay.php
+          php -l chess/tests/chess-engine-test.php
+          php -l chess/tests/online-gameplay-contract.php
+          php -l chess/tests/compact-quick-play-ui-contract.php
           php -l chess/tests/live-game-regression-contract.php
+
+      - name: Check JavaScript syntax
+        run: |
           node --check chess/assets/js/online-game.js
+          node --check chess/assets/js/quick-play.js
+          node --check chess/assets/js/player-session.js
+          node --check chess/tests/compact-quick-play-ui-test.js
           node --check chess/tests/live-game-interaction-ui-test.js
 
-      - name: Run regression tests
+      - name: Run online gameplay tests
         run: |
           php chess/tests/chess-engine-test.php
           php chess/tests/online-gameplay-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
-          npm install --prefix /tmp/nn-live-game-test jsdom@24 --no-save --no-package-lock
-          NODE_PATH=/tmp/nn-live-game-test/node_modules node chess/tests/compact-quick-play-ui-test.js
-          NODE_PATH=/tmp/nn-live-game-test/node_modules node chess/tests/live-game-interaction-ui-test.js
+          npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
+          grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
+          grep -q 'Quick Play Again' chess/play-online.php
+          grep -q "action:'move'" chess/assets/js/online-game.js
 
-      - name: Publish validated chess files
+      - name: Prepare deployment package
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add chess/
-          git commit -m 'Fix live themes, move response and presence sync'
-          git push origin HEAD:agent/fix-live-theme-interaction-presence
+          mkdir -p package/chess/api/v1 package/chess/assets/css package/chess/assets/js package/chess/includes package/chess/migrations
+          cp chess/play-online.php package/chess/
+          cp chess/api/v1/game.php package/chess/api/v1/
+          cp chess/assets/css/online-game.css package/chess/assets/css/
+          cp chess/assets/css/online-compact.css package/chess/assets/css/
+          cp chess/assets/css/quick-play.css package/chess/assets/css/
+          cp chess/assets/js/online-game.js package/chess/assets/js/
+          cp chess/assets/js/quick-play.js package/chess/assets/js/
+          cp chess/assets/js/player-session.js package/chess/assets/js/
+          cp chess/includes/chess-engine.php package/chess/includes/
+          cp chess/includes/gameplay.php package/chess/includes/
+          cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
+          cat > package/README.txt <<'EOT'
+          NN Chess Arena - Complete Quick Play Gameplay
+
+          1. Back up the database and current chess folder.
+          2. Run chess/migrations/007_complete_online_gameplay.sql.
+          3. Upload files while preserving folder paths.
+          4. Open a fresh Quick Play match with two permanent accounts.
+
+          Included:
+          - Server-authoritative legal chess moves
+          - Live clocks and per-move timeout
+          - Reconnect and disconnect claim flow
+          - Resign and draw workflow
+          - Checkmate/draw/timeout settlement
+          - Coin escrow payout/refund
+          - Rating, stats, PGN and move history
+          EOT
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NN-Chess-Arena-Online-Gameplay
+          path: package/
+          if-no-files-found: error
+          retention-days: 30
