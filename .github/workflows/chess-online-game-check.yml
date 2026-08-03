@@ -69,10 +69,10 @@ jobs:
           NODE_PATH=/tmp/nn-live-game-test/node_modules node chess/tests/compact-quick-play-ui-test.js
           NODE_PATH=/tmp/nn-live-game-test/node_modules node chess/tests/live-game-interaction-ui-test.js
 
-      - name: Publish validated fix branch
+      - name: Publish validated chess files
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .github/workflows/chess-online-game-check.yml chess/
+          git add chess/
           git commit -m 'Fix live themes, move response and presence sync'
           git push origin HEAD:agent/fix-live-theme-interaction-presence
