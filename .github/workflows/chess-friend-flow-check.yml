@@ -38,27 +38,39 @@ jobs:
           php -l chess/play-online.php
           php -l chess/includes/rooms.php
           php -l chess/includes/friend-tables.php
+          php -l chess/includes/sound-settings.php
           php -l chess/api/v1/friend-tables.php
           php -l chess/api/v1/friend-table.php
           php -l chess/api/v1/friend-table-invites.php
+          php -l chess/api/v1/quick-play.php
+          php -l chess/api/v1/presence.php
 
       - name: Check JavaScript syntax
         run: |
           node --check chess/assets/js/play-friend.js
           node --check chess/assets/js/player-session.js
           node --check chess/assets/js/pull-to-refresh.js
+          node --check chess/assets/js/quick-play.js
+          node --check chess/assets/js/visibility-presence.js
 
       - name: Check required workflow files
         run: |
           test -s chess/migrations/005_create_online_game_coin_escrow.sql
           test -s chess/migrations/006_add_friend_table_workflow.sql
           test -s chess/assets/css/play-friend.css
+          test -s chess/assets/css/quick-play.css
           test -s chess/assets/js/pull-to-refresh.js
+          test -s chess/assets/js/visibility-presence.js
+          test -s chess/api/v1/presence.php
           grep -q 'CHESS_FRIEND_COUNTDOWN_SECONDS = 5' chess/includes/friend-tables.php
           grep -q 'unplayed_cancelled' chess/includes/rooms.php
           grep -q "transaction_type, amount" chess/includes/rooms.php
           grep -q 'checked' chess/play-friend.php
           grep -q 'Release to refresh' chess/assets/js/pull-to-refresh.js
+          grep -q "X-NN-Page-Visible" chess/assets/js/visibility-presence.js
+          grep -q "action: 'away'" chess/assets/js/visibility-presence.js
+          grep -q 'visibility-presence.js' chess/play-friend.php
+          grep -q 'visibility-presence.js' chess/includes/sound-settings.php
 
       - name: Prepare downloadable package
         run: |
@@ -68,18 +80,24 @@ jobs:
           cp chess/api/v1/friend-table.php package/chess/api/v1/
           cp chess/api/v1/friend-tables.php package/chess/api/v1/
           cp chess/api/v1/friend-table-invites.php package/chess/api/v1/
+          cp chess/api/v1/quick-play.php package/chess/api/v1/
+          cp chess/api/v1/presence.php package/chess/api/v1/
           cp chess/api/v1/room.php package/chess/api/v1/
           cp chess/api/v1/rooms.php package/chess/api/v1/
           cp chess/assets/css/play-friend.css package/chess/assets/css/
+          cp chess/assets/css/quick-play.css package/chess/assets/css/
           cp chess/assets/js/play-friend.js package/chess/assets/js/
           cp chess/assets/js/player-session.js package/chess/assets/js/
           cp chess/assets/js/pull-to-refresh.js package/chess/assets/js/
+          cp chess/assets/js/quick-play.js package/chess/assets/js/
+          cp chess/assets/js/visibility-presence.js package/chess/assets/js/
           cp chess/includes/friend-tables.php package/chess/includes/
           cp chess/includes/rooms.php package/chess/includes/
+          cp chess/includes/sound-settings.php package/chess/includes/
           cp chess/migrations/005_create_online_game_coin_escrow.sql package/chess/migrations/
           cp chess/migrations/006_add_friend_table_workflow.sql package/chess/migrations/
           cat > package/README.txt <<'EOF'
-          NN Chess Arena - Play With Friend implementation
+          NN Chess Arena - Play With Friend and Quick Play implementation
 
           Installation order:
           1. Back up the current website and database.
@@ -89,13 +107,11 @@ jobs:
           5. Test with two permanent player accounts before production deployment.
 
           Included workflow:
-          - Public table without code
-          - Publicly visible private table requiring a 6-digit code
-          - Lobby selection after table settings
-          - Chat and visitors enabled by default
-          - Direct in-game friend invitation
+          - Public and private friend tables
+          - Quick Play public-table matching
           - Universal 5-second pre-match countdown
-          - Mobile pull-down-to-refresh support
+          - Foreground-only player presence
+          - Automatic cancellation when a mobile browser is hidden or closed
           - Automatic release/refund of untouched handoff matches
           - Server-side table locking and coin escrow
           EOF
