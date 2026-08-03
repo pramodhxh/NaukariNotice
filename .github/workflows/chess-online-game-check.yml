@@ -37,17 +37,22 @@ jobs:
           php -l chess/includes/gameplay.php
           php -l chess/tests/chess-engine-test.php
           php -l chess/tests/online-gameplay-contract.php
+          php -l chess/tests/compact-quick-play-ui-contract.php
 
       - name: Check JavaScript syntax
         run: |
           node --check chess/assets/js/online-game.js
           node --check chess/assets/js/quick-play.js
           node --check chess/assets/js/player-session.js
+          node --check chess/tests/compact-quick-play-ui-test.js
 
       - name: Run online gameplay tests
         run: |
           php chess/tests/chess-engine-test.php
           php chess/tests/online-gameplay-contract.php
+          php chess/tests/compact-quick-play-ui-contract.php
+          npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
@@ -58,13 +63,15 @@ jobs:
           cp chess/play-online.php package/chess/
           cp chess/api/v1/game.php package/chess/api/v1/
           cp chess/assets/css/online-game.css package/chess/assets/css/
+          cp chess/assets/css/online-compact.css package/chess/assets/css/
+          cp chess/assets/css/quick-play.css package/chess/assets/css/
           cp chess/assets/js/online-game.js package/chess/assets/js/
           cp chess/assets/js/quick-play.js package/chess/assets/js/
           cp chess/assets/js/player-session.js package/chess/assets/js/
           cp chess/includes/chess-engine.php package/chess/includes/
           cp chess/includes/gameplay.php package/chess/includes/
           cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
-          cat > package/README.txt <<'EOF'
+          cat > package/README.txt <<'EOT'
           NN Chess Arena - Complete Quick Play Gameplay
 
           1. Back up the database and current chess folder.
@@ -80,7 +87,7 @@ jobs:
           - Checkmate/draw/timeout settlement
           - Coin escrow payout/refund
           - Rating, stats, PGN and move history
-          EOF
+          EOT
 
       - name: Upload deployment package
         uses: actions/upload-artifact@v4
