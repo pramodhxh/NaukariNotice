@@ -14,6 +14,7 @@
     };
     const initialCounts = { P:8,N:2,B:2,R:2,Q:1,K:1,p:8,n:2,b:2,r:2,q:1,k:1 };
     const pieceNames = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen', k:'king' };
+    const pieceRenderer = window.NNChessPieces || null;
     const elements = Object.fromEntries([
         'whiteFighter','blackFighter','whitePresence','blackPresence','whiteAvatar','blackAvatar',
         'whiteName','blackName','whiteMeta','blackMeta','whiteClock','blackClock','onlineStake',
@@ -332,13 +333,18 @@ function renderBoard() {
 
             const piece = board.get(squareName);
             if (piece) {
-                const glyph = document.createElement('span');
-                const glyphText = glyphs[piece] || '';
-                glyph.className = `piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
-                glyph.textContent = glyphText;
-                glyph.dataset.glyph = glyphText;
-                glyph.setAttribute('aria-hidden', 'true');
-                square.appendChild(glyph);
+                const visual = pieceRenderer?.create
+                    ? pieceRenderer.create(piece, { extraClass:'online-piece' })
+                    : (() => {
+                        const glyph = document.createElement('span');
+                        const glyphText = glyphs[piece] || '';
+                        glyph.className = `piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
+                        glyph.textContent = glyphText;
+                        glyph.dataset.glyph = glyphText;
+                        glyph.setAttribute('aria-hidden', 'true');
+                        return glyph;
+                    })();
+                square.appendChild(visual);
                 square.setAttribute('aria-label', `${squareName}, ${pieceColor(piece)} piece`);
             }
             const displayFileIndex = index % 8;
@@ -509,12 +515,17 @@ function renderBoard() {
             element.replaceChildren();
             for (const piece of pieces) {
                 for (let i = 0; i < missing[piece]; i += 1) {
-                    const span = document.createElement('span');
-                    const glyphText = glyphs[piece] || '';
-                    span.className = `captured-piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
-                    span.textContent = glyphText;
-                    span.dataset.glyph = glyphText;
-                    element.appendChild(span);
+                    const visual = pieceRenderer?.create
+                        ? pieceRenderer.create(piece, { captured:true, extraClass:'online-captured-piece' })
+                        : (() => {
+                            const span = document.createElement('span');
+                            const glyphText = glyphs[piece] || '';
+                            span.className = `captured-piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
+                            span.textContent = glyphText;
+                            span.dataset.glyph = glyphText;
+                            return span;
+                        })();
+                    element.appendChild(visual);
                 }
             }
         };
@@ -860,6 +871,14 @@ function renderBoard() {
             schedulePoll(5000);
         }
     });
+    const boardThemeObserver = new MutationObserver(mutations => {
+        if (!mutations.some(mutation => mutation.attributeName === 'data-board-theme')) return;
+        renderBoard();
+        renderCaptured();
+        fitBoard();
+    });
+    boardThemeObserver.observe(document.body, { attributes:true, attributeFilter:['data-board-theme'] });
+
     window.addEventListener('resize', fitBoard, { passive:true });
     window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
     window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });

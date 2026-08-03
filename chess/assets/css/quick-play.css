@@ -474,3 +474,12 @@ body[data-board-theme="modern-glass-3d"] .quick-play-piece {
 @media (prefers-reduced-motion:reduce) {
     .quick-play-spinner i { animation:none; }
 }
+
+
+/* Waiting board uses the same approved transparent WebP piece set as live play. */
+.quick-play-board .piece-image.quick-play-piece {
+    position:relative; z-index:2; display:block; width:96%; height:96%;
+    object-fit:contain; object-position:center bottom; pointer-events:none;
+    user-select:none; -webkit-user-drag:none;
+    filter:drop-shadow(0 .18rem .12rem rgba(0,0,0,.46)); transform:translateY(-2%);
+}
