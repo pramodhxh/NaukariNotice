@@ -197,11 +197,26 @@ try {
     $action = strtolower(trim((string) ($payload['action'] ?? 'start')));
 
     if ($action === 'start') {
-        $started = chessQuickPlayStartedRequest($chessDb, $userId);
-        if ($started !== null) {
-            chessQuickPlayResponse($chessDb, $userId, $started);
+        // A previous countdown can leave an untouched placeholder game marked
+        // active. Clean and refund that handoff before looking for a started
+        // request, otherwise Quick Play keeps reopening the same old match.
+        $chessDb->begin_transaction();
+        try {
+            $hasOpenGame = chessRoomUserHasOpenGame($chessDb, $userId);
+            $chessDb->commit();
+        } catch (Throwable $error) {
+            try {
+                $chessDb->rollback();
+            } catch (Throwable) {
+            }
+            throw $error;
         }
-        if (chessRoomUserHasOpenGame($chessDb, $userId)) {
+
+        if ($hasOpenGame) {
+            $started = chessQuickPlayStartedRequest($chessDb, $userId);
+            if ($started !== null) {
+                chessQuickPlayResponse($chessDb, $userId, $started);
+            }
             chessApiError('active_game_exists', 'Finish your current online game before starting Quick Play.', 409);
         }
 
