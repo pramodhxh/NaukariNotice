@@ -46,6 +46,7 @@ try {
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-2">
+    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260804-1">
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
@@ -74,15 +75,14 @@ try {
         </div>
     </header>
 
-    <main class="battle-main online-main" aria-busy="true">
-        <section class="versus-card online-versus-card">
+    <main class="battle-main online-main online-main-compact" aria-busy="true">
+        <section class="versus-card online-versus-card online-player-strip">
             <div class="fighter white-fighter" id="whiteFighter">
                 <span class="online-presence-dot" id="whitePresence" aria-label="White presence"></span>
                 <div class="fighter-avatar" id="whiteAvatar">W</div>
                 <strong id="whiteName">White</strong>
                 <small id="whiteMeta">Rating —</small>
                 <b id="whiteClock">--:--</b>
-                <div class="fighter-capture-row"><span>Captured</span><div id="whiteCaptured" class="captured-piece-tray"></div></div>
             </div>
             <div class="stake-panel online-stake-panel">
                 <span id="onlineStake">— coins</span>
@@ -96,27 +96,34 @@ try {
                 <strong id="blackName">Black</strong>
                 <small id="blackMeta">Rating —</small>
                 <b id="blackClock">--:--</b>
-                <div class="fighter-capture-row"><span>Captured</span><div id="blackCaptured" class="captured-piece-tray"></div></div>
             </div>
         </section>
 
-        <section class="battle-status online-status" aria-live="polite">
+        <section class="battle-status online-status online-status-compact" aria-live="polite">
             <div id="onlineTurnBadge" class="online-turn-badge">♟</div>
-            <div><small id="onlineStatusKicker">MATCH STATUS</small><h1 id="gameStatus">Loading board…</h1><p id="gameMessage">Please keep this page open during matchmaking and play.</p></div>
+            <div class="online-status-copy">
+                <small id="onlineStatusKicker">MATCH STATUS</small>
+                <h1 id="gameStatus">Loading board…</h1>
+                <p id="gameMessage">Synchronizing</p>
+            </div>
             <div id="onlineSyncBadge" class="online-sync-badge">SYNC</div>
         </section>
 
-        <aside class="online-opponent-alert" id="opponentAlert" hidden>
-            <span aria-hidden="true">📶</span>
-            <div><strong id="opponentAlertTitle">Opponent reconnecting</strong><small id="opponentAlertMessage">Their reconnect window is active.</small></div>
-            <button id="claimDisconnect" type="button" hidden>Claim Result</button>
+        <aside class="online-opponent-alert online-opponent-alert-compact" id="opponentAlert" hidden>
+            <span aria-hidden="true">●</span>
+            <div><strong id="opponentAlertTitle">Opponent reconnecting</strong><small id="opponentAlertMessage">Reconnect window active</small></div>
+            <button id="claimDisconnect" type="button" hidden>Claim</button>
         </aside>
+
+        <div id="whiteCaptured" class="captured-piece-tray online-captured-row online-captured-white" aria-label="Pieces captured by White"></div>
 
         <section class="royal-board-frame online-board-frame">
             <div class="board-coins"><span>♜</span><b>NN</b><span>♖</span></div>
             <div id="chessboard" class="chessboard online-chessboard" role="grid" aria-label="Live online chessboard"></div>
-            <div class="online-board-lock" id="boardLock"><span class="online-loader"></span><strong>Synchronizing match…</strong></div>
+            <div class="online-board-lock" id="boardLock"><span class="online-loader"></span><strong>Synchronizing…</strong></div>
         </section>
+
+        <div id="blackCaptured" class="captured-piece-tray online-captured-row online-captured-black" aria-label="Pieces captured by Black"></div>
 
         <section class="battle-tools online-tools">
             <button id="flipBoard" class="round-wood" type="button" title="Flip board">⟳</button>
