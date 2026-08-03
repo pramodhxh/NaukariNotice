@@ -74,7 +74,7 @@ jobs:
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
           grep -q 'piece-theme-bridge.js?v=20260804-2' chess/includes/board-settings.php
-          grep -q "data.pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
+          grep -q "svg.dataset.pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 12
 
       - name: Prepare deployment package
