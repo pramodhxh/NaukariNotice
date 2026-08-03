@@ -6,8 +6,7 @@ $files = [
     'quickJs' => $root . '/chess/assets/js/quick-play.js',
     'quickCss' => $root . '/chess/assets/css/quick-play.css',
     'onlinePage' => $root . '/chess/play-online.php',
-    'onlineCss' => $root . '/chess/assets/css/online-game.css',
-    'themes' => $root . '/chess/assets/css/board-themes.css',
+    'compactCss' => $root . '/chess/assets/css/online-compact.css',
     'session' => $root . '/chess/assets/js/player-session.js',
 ];
 
@@ -33,9 +32,10 @@ $checks = [
     ['onlinePage', 'online-main-compact', 'compact active match layout'],
     ['onlinePage', 'online-captured-white', 'white captured row'],
     ['onlinePage', 'online-captured-black', 'black captured row'],
-    ['onlineCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
-    ['onlineCss', '#gameMessage', 'hidden long game description'],
-    ['themes', 'Online gameplay theme lock', 'live board theme lock'],
+    ['onlinePage', 'online-compact.css?v=20260804-1', 'compact stylesheet cache key'],
+    ['compactCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
+    ['compactCss', '#gameMessage', 'hidden long game description'],
+    ['compactCss', 'Online gameplay theme lock', 'live board theme lock'],
     ['session', 'quick-play.js?v=20260804-2', 'Quick Play cache bump'],
 ];
 
@@ -51,8 +51,8 @@ if (str_contains((string) $files['onlinePage'], 'fighter-capture-row')) {
     exit(1);
 }
 
-$whiteTop = strpos((string) $files['onlineCss'], 'data-viewer-color="white"] .online-captured-black');
-$blackTop = strpos((string) $files['onlineCss'], 'data-viewer-color="black"] .online-captured-white');
+$whiteTop = strpos((string) $files['compactCss'], 'data-viewer-color="white"] .online-captured-black');
+$blackTop = strpos((string) $files['compactCss'], 'data-viewer-color="black"] .online-captured-white');
 if ($whiteTop === false || $blackTop === false) {
     fwrite(STDERR, "Contract failed: captured rows do not follow the viewer orientation.\n");
     exit(1);
