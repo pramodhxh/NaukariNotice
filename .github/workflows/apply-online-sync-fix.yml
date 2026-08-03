@@ -27,15 +27,270 @@ jobs:
           extensions: mysqli
           coverage: none
 
-      - name: Extract validated fix
+      - name: Apply deterministic patch
         shell: bash
         run: |
-          cat > /tmp/online-sync-fix.b64 <<'FIX_ARCHIVE'
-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...TRUNCATED_FOR_BREVITY...U2lnBUQAAA==
-FIX_ARCHIVE
-          base64 -d /tmp/online-sync-fix.b64 > /tmp/online-sync-fix.tar.gz
-          echo '8f683653c647a3aa41f89ebf51eacdb8459f2a14c0373145c19ef599e29a342b  /tmp/online-sync-fix.tar.gz' | sha256sum -c -
-          tar -xzf /tmp/online-sync-fix.tar.gz -C .
+          python3 <<'PY'
+          from pathlib import Path
+
+          def replace_once(text: str, old: str, new: str, label: str) -> str:
+              if old not in text:
+                  raise SystemExit(f'Missing patch anchor: {label}')
+              return text.replace(old, new, 1)
+
+          # Server API: explicit no-cache headers and non-cached sync heartbeat.
+          path = Path('chess/api/v1/game.php')
+          text = path.read_text()
+          if "header('Cache-Control: no-store" not in text:
+              text = replace_once(
+                  text,
+                  "<?php\ndeclare(strict_types=1);\n\nrequire_once",
+                  "<?php\ndeclare(strict_types=1);\n\nheader('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');\nheader('Pragma: no-cache');\nheader('Expires: 0');\nheader('Vary: Cookie');\n\nrequire_once",
+                  'game API cache headers',
+              )
+          if "if ($action === 'sync')" not in text:
+              text = replace_once(
+                  text,
+                  "    if ($action === 'move') {\n",
+                  "    if ($action === 'sync') {\n        chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));\n    }\n\n    if ($action === 'move') {\n",
+                  'sync action',
+              )
+          path.write_text(text)
+
+          # Client controller: serialize polling and reject stale/out-of-order states.
+          path = Path('chess/assets/js/online-game.js')
+          text = path.read_text()
+          if 'syncInFlight: false' not in text:
+              text = replace_once(
+                  text,
+                  "        drawVersionShown: 0,\n        consecutiveErrors: 0\n",
+                  "        drawVersionShown: 0,\n        consecutiveErrors: 0,\n        syncInFlight: false,\n        syncController: null,\n        requestSerial: 0,\n        appliedSerial: 0,\n        appliedServerTime: 0\n",
+                  'runtime synchronization fields',
+              )
+
+          api_start = text.index("    async function api(method = 'GET', body = null) {")
+          api_end = text.index("\n    function parseFen", api_start)
+          api_block = r'''    async function api(method = 'GET', body = null, options = {}) {
+              const headers = { Accept:'application/json' };
+              const serial = Number(options.serial || 0);
+              let url = endpoint + '?game=' + encodeURIComponent(gameId) + '&_=' + Date.now();
+              if (body !== null) {
+                  url = endpoint;
+                  headers['Content-Type'] = 'application/json';
+                  headers['X-CSRF-Token'] = runtime.csrfToken;
+              }
+              const response = await fetch(url, {
+                  method,
+                  credentials:'same-origin',
+                  cache:'no-store',
+                  headers,
+                  signal:options.signal || undefined,
+                  body:body === null ? null : JSON.stringify({ gameId, ...body })
+              });
+              const payload = await response.json().catch(() => null);
+              if (!response.ok || !payload?.ok) {
+                  const error = new Error(apiErrorMessage(payload));
+                  error.code = String(payload?.error?.code || 'game_request_failed');
+                  error.details = payload?.error?.details || {};
+                  error.serial = serial;
+                  throw error;
+              }
+              const data = payload.data || {};
+              if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
+              return data;
+          }
+
+          function serverTimeMilliseconds(value) {
+              const valueText = String(value || '').trim();
+              if (!valueText) return 0;
+              const normalized = /Z$|[+-]\d\d:\d\d$/.test(valueText)
+                  ? valueText
+                  : valueText.replace(' ', 'T') + 'Z';
+              const parsed = Date.parse(normalized);
+              return Number.isFinite(parsed) ? parsed : 0;
+          }
+
+          function shouldApplyData(data, serial) {
+              const nextVersion = Number(data?.version || 0);
+              const currentVersion = Number(runtime.data?.version || 0);
+              const nextPly = Number(data?.moves?.length || 0);
+              const currentPly = Number(runtime.data?.moves?.length || 0);
+              const nextServerTime = serverTimeMilliseconds(data?.serverTime);
+              if (serial && serial < runtime.appliedSerial) return false;
+              if (runtime.data && nextVersion < currentVersion) return false;
+              if (runtime.data && nextVersion === currentVersion && nextPly < currentPly) return false;
+              if (runtime.data && nextVersion === currentVersion && nextPly === currentPly
+                  && nextServerTime && runtime.appliedServerTime && nextServerTime < runtime.appliedServerTime) {
+                  return false;
+              }
+              runtime.appliedSerial = Math.max(runtime.appliedSerial, Number(serial || 0));
+              runtime.appliedServerTime = Math.max(runtime.appliedServerTime, nextServerTime);
+              return true;
+          }
+
+          function abortSyncRequest() {
+              if (runtime.syncController) runtime.syncController.abort();
+              runtime.syncController = null;
+              runtime.syncInFlight = false;
+          }
+          '''
+          text = text[:api_start] + api_block + text[api_end:]
+
+          if 'function fitBoard()' not in text:
+              text = replace_once(
+                  text,
+                  "    function renderBoard() {\n",
+                  r'''    function fitBoard() {
+              const main = document.querySelector('.online-main');
+              const frame = document.querySelector('.online-board-frame');
+              if (!main || !frame) return;
+              const mainStyle = getComputedStyle(main);
+              const horizontalPadding = parseFloat(mainStyle.paddingLeft || '0') + parseFloat(mainStyle.paddingRight || '0');
+              const verticalPadding = parseFloat(mainStyle.paddingTop || '0') + parseFloat(mainStyle.paddingBottom || '0');
+              let occupied = verticalPadding;
+              for (const child of main.children) {
+                  if (child === frame || child.hidden) continue;
+                  const style = getComputedStyle(child);
+                  if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none') continue;
+                  occupied += child.getBoundingClientRect().height
+                      + parseFloat(style.marginTop || '0')
+                      + parseFloat(style.marginBottom || '0');
+              }
+              const availableWidth = Math.max(0, main.clientWidth - horizontalPadding);
+              const availableHeight = Math.max(0, main.clientHeight - occupied - 8);
+              const size = Math.max(160, Math.floor(Math.min(availableWidth, availableHeight)));
+              frame.style.setProperty('--online-board-size', size + 'px');
+          }
+
+          function renderBoard() {
+          ''',
+                  'board fitting function',
+              )
+
+          text = replace_once(
+              text,
+              "    function applyData(data, playSound = true) {\n        const previousPly = runtime.data?.moves?.length || 0;\n",
+              "    function applyData(data, playSound = true, serial = 0) {\n        if (!shouldApplyData(data, serial)) return false;\n        const previousPly = runtime.data?.moves?.length || 0;\n",
+              'monotonic state application',
+          )
+          text = replace_once(
+              text,
+              "        renderClockTick();\n        showResult();\n",
+              "        renderClockTick();\n        fitBoard();\n        showResult();\n",
+              'board refit after state render',
+          )
+          text = replace_once(
+              text,
+              "        runtime.lastRenderedPly = data.moves?.length || 0;\n    }\n\n    function handleRequestError(error) {\n",
+              "        runtime.lastRenderedPly = data.moves?.length || 0;\n        return true;\n    }\n\n    function handleRequestError(error) {\n        if (error?.name === 'AbortError') return;\n",
+              'aborted request handling',
+          )
+
+          poll_start = text.index("    function schedulePoll(delay = 1200) {")
+          poll_end = text.index("\n    async function submitMove", poll_start)
+          poll_block = r'''    function schedulePoll(delay = 900) {
+              clearTimeout(runtime.pollTimer);
+              if (document.visibilityState !== 'visible') return;
+              runtime.pollTimer = setTimeout(fetchState, delay);
+          }
+
+          async function fetchState() {
+              if (runtime.busy || runtime.syncInFlight || document.visibilityState !== 'visible') return;
+              runtime.syncInFlight = true;
+              const controller = new AbortController();
+              runtime.syncController = controller;
+              const serial = ++runtime.requestSerial;
+              try {
+                  const data = await api('POST', {
+                      action:'sync', version:Number(runtime.data?.version || 0)
+                  }, { signal:controller.signal, serial });
+                  applyData(data, true, serial);
+                  if (data.status === 'active') schedulePoll(900);
+              } catch (error) {
+                  if (error?.name !== 'AbortError') {
+                      handleRequestError(error);
+                      schedulePoll(Math.min(4000, 800 + runtime.consecutiveErrors * 600));
+                  }
+              } finally {
+                  if (runtime.syncController === controller) runtime.syncController = null;
+                  runtime.syncInFlight = false;
+              }
+          }
+          '''
+          text = text[:poll_start] + poll_block + text[poll_end:]
+
+          text = replace_once(
+              text,
+              "        runtime.busy = true;\n        runtime.selected = '';\n        renderActions();\n        setBoardLock('Submitting legal move…');\n        try {\n            const data = await api('POST', {\n                action:'move', from, to, promotion, version:runtime.data.version\n            });\n            applyData(data, true);\n",
+              "        abortSyncRequest();\n        runtime.busy = true;\n        runtime.selected = '';\n        renderActions();\n        setBoardLock('Submitting legal move…');\n        const serial = ++runtime.requestSerial;\n        try {\n            const data = await api('POST', {\n                action:'move', from, to, promotion, version:runtime.data.version\n            }, { serial });\n            applyData(data, true, serial);\n",
+              'move submission synchronization',
+          )
+          text = replace_once(
+              text,
+              "        runtime.busy = true;\n        renderActions();\n        setBoardLock(busyMessage);\n        try {\n            const data = await api('POST', { action, version:runtime.data.version });\n            applyData(data, false);\n",
+              "        abortSyncRequest();\n        runtime.busy = true;\n        renderActions();\n        setBoardLock(busyMessage);\n        const serial = ++runtime.requestSerial;\n        try {\n            const data = await api('POST', { action, version:runtime.data.version }, { serial });\n            applyData(data, false, serial);\n",
+              'match action synchronization',
+          )
+          text = replace_once(
+              text,
+              "    document.addEventListener('visibilitychange', () => {\n        clearTimeout(runtime.pollTimer);\n        if (document.visibilityState === 'visible') fetchState();\n    });\n",
+              "    document.addEventListener('visibilitychange', () => {\n        clearTimeout(runtime.pollTimer);\n        if (document.visibilityState === 'visible') {\n            fitBoard();\n            fetchState();\n        } else {\n            abortSyncRequest();\n        }\n    });\n    window.addEventListener('resize', fitBoard, { passive:true });\n    window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));\n    window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });\n",
+              'visibility and resize recovery',
+          )
+          path.write_text(text)
+
+          # Square board contract independent of changing status/banner height.
+          path = Path('chess/assets/css/online-game.css')
+          text = path.read_text()
+          if '--online-board-size' not in text:
+              text += r'''
+
+          /* Keep the live board square while the reconnect banner appears or disappears. */
+          .online-board-frame {
+              box-sizing:border-box !important;
+              flex:0 0 var(--online-board-size, auto) !important;
+              width:var(--online-board-size, 100%) !important;
+              height:var(--online-board-size, auto) !important;
+              max-width:100% !important;
+              min-width:0 !important;
+              min-height:0 !important;
+              aspect-ratio:1 / 1 !important;
+              margin-right:auto !important;
+              margin-left:auto !important;
+          }
+          .online-chessboard {
+              display:grid !important;
+              grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+              grid-template-rows:repeat(8,minmax(0,1fr)) !important;
+              width:100% !important;
+              height:100% !important;
+              min-width:0 !important;
+              min-height:0 !important;
+              overflow:hidden !important;
+              box-sizing:border-box !important;
+              aspect-ratio:1 / 1 !important;
+          }
+          .online-chessboard .square {
+              width:100% !important;
+              height:100% !important;
+              min-width:0 !important;
+              min-height:0 !important;
+              margin:0 !important;
+              padding:0 !important;
+              box-sizing:border-box !important;
+              border-radius:0 !important;
+          }
+          '''
+          path.write_text(text)
+
+          # Force mobile browsers to load the new controller and layout.
+          path = Path('chess/play-online.php')
+          text = path.read_text()
+          text = text.replace('online-game.css?v=20260804-1', 'online-game.css?v=20260804-2')
+          text = text.replace('online-game.css?v=20260803-1', 'online-game.css?v=20260804-2')
+          text = text.replace('online-game.js?v=20260803-1', 'online-game.js?v=20260804-2')
+          path.write_text(text)
+          PY
 
       - name: Validate fix
         shell: bash
@@ -43,6 +298,8 @@ FIX_ARCHIVE
           php -l chess/api/v1/game.php
           php -l chess/play-online.php
           node --check chess/assets/js/online-game.js
+          php chess/tests/chess-engine-test.php
+          php chess/tests/online-gameplay-contract.php
           grep -q "action:'sync'" chess/assets/js/online-game.js
           grep -q "if (\$action === 'sync')" chess/api/v1/game.php
           grep -q -- '--online-board-size' chess/assets/css/online-game.css
