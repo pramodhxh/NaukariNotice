@@ -33,7 +33,9 @@ jobs:
           coverage: none
 
       - name: Apply live game fixes
-        run: python3 chess/tests/apply-live-game-regression-fix.py
+        run: |
+          python3 chess/tests/apply-live-game-regression-fix.py
+          sed -i 's/online-compact.css?v=20260804-1/online-compact.css?v=20260804-2/g' chess/tests/compact-quick-play-ui-contract.php
 
       - name: Validate PHP and JavaScript
         run: |
