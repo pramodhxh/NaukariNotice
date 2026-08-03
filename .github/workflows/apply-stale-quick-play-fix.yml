@@ -1,0 +1,101 @@
+name: Apply Stale Quick Play Fix
+
+on:
+  push:
+    branches:
+      - agent/fix-stale-started-quick-play
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out fix branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/fix-stale-started-quick-play
+          fetch-depth: 0
+
+      - name: Patch stale started-match handling
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          api_path = Path('chess/api/v1/quick-play.php')
+          api = api_path.read_text(encoding='utf-8')
+          old = """    if ($action === 'start') {
+              $started = chessQuickPlayStartedRequest($chessDb, $userId);
+              if ($started !== null) {
+                  chessQuickPlayResponse($chessDb, $userId, $started);
+              }
+              if (chessRoomUserHasOpenGame($chessDb, $userId)) {
+                  chessApiError('active_game_exists', 'Finish your current online game before starting Quick Play.', 409);
+              }
+          """
+          new = """    if ($action === 'start') {
+              // A previous countdown can leave an untouched placeholder game marked
+              // active. Clean and refund that handoff before looking for a started
+              // request, otherwise Quick Play keeps reopening the same old match.
+              $chessDb->begin_transaction();
+              try {
+                  $hasOpenGame = chessRoomUserHasOpenGame($chessDb, $userId);
+                  $chessDb->commit();
+              } catch (Throwable $error) {
+                  try {
+                      $chessDb->rollback();
+                  } catch (Throwable) {
+                  }
+                  throw $error;
+              }
+
+              if ($hasOpenGame) {
+                  $started = chessQuickPlayStartedRequest($chessDb, $userId);
+                  if ($started !== null) {
+                      chessQuickPlayResponse($chessDb, $userId, $started);
+                  }
+                  chessApiError('active_game_exists', 'Finish your current online game before starting Quick Play.', 409);
+              }
+          """
+          if old not in api:
+              raise SystemExit('Expected Quick Play start block was not found')
+          api_path.write_text(api.replace(old, new, 1), encoding='utf-8')
+
+          test_path = Path('chess/tests/quick-play-contract.php')
+          test = test_path.read_text(encoding='utf-8')
+          marker = 'echo "Quick Play workflow contract passed.\\n";'
+          check = """$startAction = strpos($api, \"if ($action === 'start')\");
+          $cleanupCall = $startAction === false ? false : strpos(
+              $api,
+              'chessRoomUserHasOpenGame($chessDb, $userId)',
+              $startAction
+          );
+          $startedLookup = $startAction === false ? false : strpos(
+              $api,
+              'chessQuickPlayStartedRequest($chessDb, $userId)',
+              $startAction
+          );
+          if ($startAction === false || $cleanupCall === false || $startedLookup === false || $cleanupCall > $startedLookup) {
+              fwrite(STDERR, "Stale Quick Play cleanup must run before returning a started match.\\n");
+              exit(1);
+          }
+
+          echo "Quick Play workflow contract passed.\\n";"""
+          if marker not in test:
+              raise SystemExit('Quick Play contract marker was not found')
+          test_path.write_text(test.replace(marker, check, 1), encoding='utf-8')
+          PY
+
+          php -l chess/api/v1/quick-play.php
+          php -l chess/tests/quick-play-contract.php
+          php chess/tests/quick-play-contract.php
+
+          rm -f .github/workflows/apply-stale-quick-play-fix.yml .github/stale-quick-play-trigger.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess/api/v1/quick-play.php chess/tests/quick-play-contract.php .github/workflows/apply-stale-quick-play-fix.yml .github/stale-quick-play-trigger.txt
+          git commit -m 'Stop reopening stale Quick Play matches'
+          git push origin HEAD:agent/fix-stale-started-quick-play
