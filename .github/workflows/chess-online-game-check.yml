@@ -36,6 +36,20 @@ jobs:
         run: |
           python3 chess/tests/apply-live-game-regression-fix.py
           sed -i 's/online-compact.css?v=20260804-1/online-compact.css?v=20260804-2/g' chess/tests/compact-quick-play-ui-contract.php
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('chess/assets/js/online-game.js')
+          source = path.read_text(encoding='utf-8')
+          old = """function renderOpponentCountdown() {
+                  const data = runtime.data;
+                  if (!data || data.status !== 'active' || data.opponentOnline) {"""
+          new = """function renderOpponentCountdown() {
+                  const data = runtime.data;
+                  if (!data || data.status !== 'active' || opponentAppearsOnline(data)) {"""
+          if source.count(old) != 1:
+              raise SystemExit('Could not apply reconnect hysteresis to the countdown banner.')
+          path.write_text(source.replace(old, new, 1), encoding='utf-8')
+          PY
 
       - name: Validate PHP and JavaScript
         run: |
