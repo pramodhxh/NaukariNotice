@@ -1,4 +1,4 @@
-name: Apply Compact Quick Play Remaining Files
+name: Apply Compact Quick Play Arena
 
 on:
   push:
@@ -20,104 +20,8 @@ jobs:
           ref: agent/compact-quick-play-arena
           fetch-depth: 0
 
-      - name: Apply active match layout, theme lock and CI coverage
-        env:
-          MAIN_MARKUP_B64: ICAgIDxtYWluIGNsYXNzPSJiYXR0bGUtbWFpbiBvbmxpbmUtbWFpbiBvbmxpbmUtbWFpbi1jb21wYWN0IiBhcmlhLWJ1c3k9InRydWUiPgogICAgICAgIDxzZWN0aW9uIGNsYXNzPSJ2ZXJzdXMtY2FyZCBvbmxpbmUtdmVyc3VzLWNhcmQgb25saW5lLXBsYXllci1zdHJpcCI+CiAgICAgICAgICAgIDxkaXYgY2xhc3M9ImZpZ2h0ZXIgd2hpdGUtZmlnaHRlciIgaWQ9IndoaXRlRmlnaHRlciI+CiAgICAgICAgICAgICAgICA8c3BhbiBjbGFzcz0ib25saW5lLXByZXNlbmNlLWRvdCIgaWQ9IndoaXRlUHJlc2VuY2UiIGFyaWEtbGFiZWw9IldoaXRlIHByZXNlbmNlIj48L3NwYW4+CiAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzPSJmaWdodGVyLWF2YXRhciIgaWQ9IndoaXRlQXZhdGFyIj5XPC9kaXY+CiAgICAgICAgICAgICAgICA8c3Ryb25nIGlkPSJ3aGl0ZU5hbWUiPldoaXRlPC9zdHJvbmc+CiAgICAgICAgICAgICAgICA8c21hbGwgaWQ9IndoaXRlTWV0YSI+UmF0aW5nIOKAlDwvc21hbGw+CiAgICAgICAgICAgICAgICA8YiBpZD0id2hpdGVDbG9jayI+LS06LS08L2I+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8ZGl2IGNsYXNzPSJzdGFrZS1wYW5lbCBvbmxpbmUtc3Rha2UtcGFuZWwiPgogICAgICAgICAgICAgICAgPHNwYW4gaWQ9Im9ubGluZVN0YWtlIj7igJQgY29pbnM8L3NwYW4+CiAgICAgICAgICAgICAgICA8c3Ryb25nPlZTPC9zdHJvbmc+CiAgICAgICAgICAgICAgICA8c21hbGwgaWQ9Im9ubGluZVRpbWVDb250cm9sIj7igJQ8L3NtYWxsPgogICAgICAgICAgICAgICAgPGVtIGlkPSJtb3ZlQ2xvY2siIGhpZGRlbj5Nb3ZlIOKAlDwvZW0+CiAgICAgICAgICAgIDwvZGl2PgogICAgICAgICAgICA8ZGl2IGNsYXNzPSJmaWdodGVyIGJsYWNrLWZpZ2h0ZXIiIGlkPSJibGFja0ZpZ2h0ZXIiPgogICAgICAgICAgICAgICAgPHNwYW4gY2xhc3M9Im9ubGluZS1wcmVzZW5jZS1kb3QiIGlkPSJibGFja1ByZXNlbmNlIiBhcmlhLWxhYmVsPSJCbGFjayBwcmVzZW5jZSI+PC9zcGFuPgogICAgICAgICAgICAgICAgPGRpdiBjbGFzcz0iZmlnaHRlci1hdmF0YXIiIGlkPSJibGFja0F2YXRhciI+QjwvZGl2PgogICAgICAgICAgICAgICAgPHN0cm9uZyBpZD0iYmxhY2tOYW1lIj5CbGFjazwvc3Ryb25nPgogICAgICAgICAgICAgICAgPHNtYWxsIGlkPSJibGFja01ldGEiPlJhdGluZyDigJQ8L3NtYWxsPgogICAgICAgICAgICAgICAgPGIgaWQ9ImJsYWNrQ2xvY2siPi0tOi0tPC9iPgogICAgICAgICAgICA8L2Rpdj4KICAgICAgICA8L3NlY3Rpb24+CgogICAgICAgIDxzZWN0aW9uIGNsYXNzPSJiYXR0bGUtc3RhdHVzIG9ubGluZS1zdGF0dXMgb25saW5lLXN0YXR1cy1jb21wYWN0IiBhcmlhLWxpdmU9InBvbGl0ZSI+CiAgICAgICAgICAgIDxkaXYgaWQ9Im9ubGluZVR1cm5CYWRnZSIgY2xhc3M9Im9ubGluZS10dXJuLWJhZGdlIj7ima88L2Rpdj4KICAgICAgICAgICAgPGRpdiBjbGFzcz0ib25saW5lLXN0YXR1cy1jb3B5Ij4KICAgICAgICAgICAgICAgIDxzbWFsbCBpZD0ib25saW5lU3RhdHVzS2lja2VyIj5NQVRDSCBTVEFUVVM8L3NtYWxsPgogICAgICAgICAgICAgICAgPGgxIGlkPSJnYW1lU3RhdHVzIj5Mb2FkaW5nIGJvYXJk4oCmPC9oMT4KICAgICAgICAgICAgICAgIDxwIGlkPSJnYW1lTWVzc2FnZSI+U3luY2hyb25pemluZzwvcD4KICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgIDxkaXYgaWQ9Im9ubGluZVN5bmNCYWRnZSIgY2xhc3M9Im9ubGluZS1zeW5jLWJhZGdlIj5TWU5DPC9kaXY+CiAgICAgICAgPC9zZWN0aW9uPgoKICAgICAgICA8YXNpZGUgY2xhc3M9Im9ubGluZS1vcHBvbmVudC1hbGVydCBvbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCIgaWQ9Im9wcG9uZW50QWxlcnQiIGhpZGRlbj4KICAgICAgICAgICAgPHNwYW4gYXJpYS1oaWRkZW49InRydWUiPuKXjDwvc3Bhbj4KICAgICAgICAgICAgPGRpdj48c3Ryb25nIGlkPSJvcHBvbmVudEFsZXJ0VGl0bGUiPk9wcG9uZW50IHJlY29ubmVjdGluZzwvc3Ryb25nPjxzbWFsbCBpZD0ib3Bwb25lbnRBbGVydE1lc3NhZ2UiPlJlY29ubmVjdCB3aW5kb3cgYWN0aXZlPC9zbWFsbD48L2Rpdj4KICAgICAgICAgICAgPGJ1dHRvbiBpZD0iY2xhaW1EaXNjb25uZWN0IiB0eXBlPSJidXR0b24iIGhpZGRlbj5DbGFpbTwvYnV0dG9uPgogICAgICAgIDwvYXNpZGU+CgogICAgICAgIDxkaXYgaWQ9IndoaXRlQ2FwdHVyZWQiIGNsYXNzPSJjYXB0dXJlZC1waWVjZS10cmF5IG9ubGluZS1jYXB0dXJlZC1yb3cgb25saW5lLWNhcHR1cmVkLXdoaXRlIiBhcmlhLWxhYmVsPSJQaWVjZXMgY2FwdHVyZWQgYnkgV2hpdGUiPjwvZGl2PgoKICAgICAgICA8c2VjdGlvbiBjbGFzcz0icm95YWwtYm9hcmQtZnJhbWUgb25saW5lLWJvYXJkLWZyYW1lIj4KICAgICAgICAgICAgPGRpdiBjbGFzcz0iYm9hcmQtY29pbnMiPjxzcGFuPuKZnjwvc3Bhbj48Yj5OTjwvYj48c3Bhbj7imaY8L3NwYW4+PC9kaXY+CiAgICAgICAgICAgIDxkaXYgaWQ9ImNoZXNzYm9hcmQiIGNsYXNzPSJjaGVzc2JvYXJkIG9ubGluZS1jaGVzc2JvYXJkIiByb2xlPSJncmlkIiBhcmlhLWxhYmVsPSJMaXZlIG9ubGluZSBjaGVzc2JvYXJkIj48L2Rpdj4KICAgICAgICAgICAgPGRpdiBjbGFzcz0ib25saW5lLWJvYXJkLWxvY2siIGlkPSJib2FyZExvY2siPjxzcGFuIGNsYXNzPSJvbmxpbmUtbG9hZGVyIj48L3NwYW4+PHN0cm9uZz5TeW5jaHJvbml6aW5n4oCmPC9zdHJvbmc+PC9kaXY+CiAgICAgICAgPC9zZWN0aW9uPgoKICAgICAgICA8ZGl2IGlkPSJibGFja0NhcHR1cmVkIiBjbGFzcz0iY2FwdHVyZWQtcGllY2UtdHJheSBvbmxpbmUtY2FwdHVyZWQtcm93IG9ubGluZS1jYXB0dXJlZC1ibGFjayIgYXJpYS1sYWJlbD0iUGllY2VzIGNhcHR1cmVkIGJ5IEJsYWNrIj48L2Rpdj4KCiAgICAgICAgPHNlY3Rpb24gY2xhc3M9ImJhdHRsZS10b29scyBvbmxpbmUtdG9vbHMiPgogICAgICAgICAgICA8YnV0dG9uIGlkPSJmbGlwQm9hcmQiIGNsYXNzPSJyb3VuZC13b29kIiB0eXBlPSJidXR0b24iIHRpdGxlPSJGbGlwIGJvYXJkIj7ijrM8L2J1dHRvbj4KICAgICAgICAgICAgPGJ1dHRvbiBpZD0ic2hvd01vdmVzIiBjbGFzcz0icm91bmQtd29vZCIgdHlwZT0iYnV0dG9uIiB0aXRsZT0iTW92ZSBoaXN0b3J5Ij7wn5OcPC9idXR0b24+CiAgICAgICAgICAgIDxidXR0b24gaWQ9Im9mZmVyRHJhdyIgY2xhc3M9InJvdW5kLXdvb2QgZHJhdy10b29sIiB0eXBlPSJidXR0b24iIHRpdGxlPSJPZmZlciBkcmF3Ij7wn6yNPC9idXR0b24+CiAgICAgICAgICAgIDxidXR0b24gaWQ9InJlc2lnbkdhbWUiIGNsYXNzPSJyb3VuZC13b29kIGRhbmdlci10b29sIiB0eXBlPSJidXR0b24iIHRpdGxlPSJSZXNpZ24iPvCfj7M8L2J1dHRvbj4KICAgICAgICA8L3NlY3Rpb24+CgogICAgICAgIDxzZWN0aW9uIGNsYXNzPSJiYXR0bGUtaGlzdG9yeSBvbmxpbmUtaGlzdG9yeSIgaWQ9Imhpc3RvcnlQYW5lbCIgaGlkZGVuPgogICAgICAgICAgICA8ZGl2IGNsYXNzPSJwYW5lbC10aXRsZSI+PGgyPk1vdmUgSGlzdG9yeTwvaDI+PHNwYW4gaWQ9Im1vdmVDb3VudCI+MDwvc3Bhbj48L2Rpdj4KICAgICAgICAgICAgPG9sIGlkPSJtb3ZlSGlzdG9yeSIgY2xhc3M9Im1vdmUtaGlzdG9yeSI+PGxpIGNsYXNzPSJlbXB0eS1oaXN0b3J5Ij5ObyBtb3ZlcyB5ZXQ8L2xpPjwvb2w+CiAgICAgICAgPC9zZWN0aW9uPgogICAgPC9tYWluPg==
-          COMPACT_CSS_B64: Ci8qIENvbXBhY3QgYm9hcmQtZmlyc3QgUXVpY2sgUGxheSBtYXRjaCBsYXlvdXQuICovCi5vbmxpbmUtbWFpbi1jb21wYWN0IHsKICAgIGdhcDowICFpbXBvcnRhbnQ7Cn0KLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS1wbGF5ZXItc3RyaXAgewogICAgb3JkZXI6MTsKICAgIGZsZXg6MCAwIDg0cHg7CiAgICBtaW4taGVpZ2h0Ojg0cHg7CiAgICBwYWRkaW5nOjRweCA3cHg7Cn0KLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS1wbGF5ZXItc3RyaXAgLmZpZ2h0ZXItYXZhdGFyIHsKICAgIHdpZHRoOjQ1cHg7CiAgICBoZWlnaHQ6NDVweDsKICAgIGJvcmRlci13aWR0aDozcHg7CiAgICBmb250LXNpemU6MjlweDsKfQoub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXBsYXllci1zdHJpcCAuZmlnaHRlciBzdHJvbmcgeyBmb250LXNpemU6MTFweDsgfQoub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXBsYXllci1zdHJpcCAuZmlnaHRlciBzbWFsbCB7IGZvbnQtc2l6ZTo4cHg7IH0KLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS1wbGF5ZXItc3RyaXAgLmZpZ2h0ZXIgYiB7CiAgICBtYXJnaW4tdG9wOjFweDsKICAgIHBhZGRpbmc6MXB4IDdweDsKICAgIGZvbnQtc2l6ZToxMXB4Owp9Ci5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtc3Rha2UtcGFuZWwgc3Ryb25nIHsgZm9udC1zaXplOjE5cHg7IH0KLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS1zdGFrZS1wYW5lbCBlbSB7IG1hcmdpbi10b3A6MnB4OyBmb250LXNpemU6OHB4OyB9Cgoub25saW5lLXN0YXR1cy1jb21wYWN0IHsKICAgIG9yZGVyOjI7CiAgICBkaXNwbGF5OmdyaWQ7CiAgICBncmlkLXRlbXBsYXRlLWNvbHVtbnM6MjhweCBtaW5tYXgoMCwxZnIpIDM4cHggIWltcG9ydGFudDsKICAgIGFsaWduLWl0ZW1zOmNlbnRlcjsKICAgIGZsZXg6MCAwIDI5cHg7CiAgICBtaW4taGVpZ2h0OjI5cHg7CiAgICBtYXJnaW46MnB4IDA7CiAgICBwYWRkaW5nOjFweCA1cHggIWltcG9ydGFudDsKICAgIGJvcmRlcjoxcHggc29saWQgcmdiYSgxOTAsMTI4LDYzLC4zNik7CiAgICBib3JkZXItcmFkaXVzOjEzcHg7CiAgICBiYWNrZ3JvdW5kOnJnYmEoNDIsMjQsMTYsLjcyKTsKfQoub25saW5lLXN0YXR1cy1jb21wYWN0IC5vbmxpbmUtdHVybi1iYWRnZSwKLm9ubGluZS1zdGF0dXMtY29tcGFjdCAub25saW5lLXN5bmMtYmFkZ2UgewogICAgbWluLXdpZHRoOjI0cHg7CiAgICBtaW4taGVpZ2h0OjIycHg7CiAgICBib3JkZXI6MDsKICAgIGJvcmRlci1yYWRpdXM6OXB4OwogICAgYmFja2dyb3VuZDp0cmFuc3BhcmVudDsKfQoub25saW5lLXN0YXR1cy1jb21wYWN0IC5vbmxpbmUtdHVybi1iYWRnZSB7IGZvbnQtc2l6ZToxNHB4OyB9Ci5vbmxpbmUtc3RhdHVzLWNvbXBhY3QgLm9ubGluZS1zeW5jLWJhZGdlIHsKICAgIG1pbi13aWR0aDozNnB4OwogICAgZm9udC1zaXplOjhweDsKfQoub25saW5lLXN0YXR1cy1jb21wYWN0IC5vbmxpbmUtc3RhdHVzLWNvcHkgewogICAgZGlzcGxheTpncmlkOwogICAgbWluLXdpZHRoOjA7CiAgICB0ZXh0LWFsaWduOmNlbnRlcjsKfQoub25saW5lLXN0YXR1cy1jb21wYWN0ICNvbmxpbmVTdGF0dXNLaWNrZXIsCi5vbmxpbmUtc3RhdHVzLWNvbXBhY3QgI2dhbWVNZXNzYWdlIHsKICAgIHBvc2l0aW9uOmFic29sdXRlICFpbXBvcnRhbnQ7CiAgICB3aWR0aDoxcHggIWltcG9ydGFudDsKICAgIGhlaWdodDoxcHggIWltcG9ydGFudDsKICAgIG92ZXJmbG93OmhpZGRlbiAhaW1wb3J0YW50OwogICAgY2xpcDpyZWN0KDAgMCAwIDApICFpbXBvcnRhbnQ7CiAgICB3aGl0ZS1zcGFjZTpub3dyYXAgIWltcG9ydGFudDsKfQoub25saW5lLXN0YXR1cy1jb21wYWN0ICNnYW1lU3RhdHVzIHsKICAgIG1hcmdpbjowOwogICAgb3ZlcmZsb3c6aGlkZGVuOwogICAgY29sb3I6I2Y1ZGNhOTsKICAgIGZvbnQtc2l6ZToxMnB4OwogICAgbGluZS1oZWlnaHQ6MTsKICAgIHRleHQtb3ZlcmZsb3c6ZWxsaXBzaXM7CiAgICB3aGl0ZS1zcGFjZTpub3dyYXA7Cn0KCi5vbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCB7CiAgICBvcmRlcjozOwogICAgZGlzcGxheTpmbGV4OwogICAgYWxpZ24taXRlbXM6Y2VudGVyOwogICAgZmxleDowIDAgMjdweDsKICAgIHdpZHRoOmF1dG87CiAgICBtaW4taGVpZ2h0OjI3cHg7CiAgICBtYXJnaW46MXB4IDAgMnB4OwogICAgcGFkZGluZzoycHggN3B4OwogICAgZ2FwOjZweDsKICAgIGJvcmRlci1yYWRpdXM6MTNweDsKfQoub25saW5lLW9wcG9uZW50LWFsZXJ0LWNvbXBhY3QgPiBzcGFuIHsKICAgIGNvbG9yOiNmMGE2NDI7CiAgICBmb250LXNpemU6MTBweDsKfQoub25saW5lLW9wcG9uZW50LWFsZXJ0LWNvbXBhY3QgPiBkaXYgewogICAgZGlzcGxheTpmbGV4OwogICAgbWluLXdpZHRoOjA7CiAgICBhbGlnbi1pdGVtczpjZW50ZXI7CiAgICBnYXA6NXB4Owp9Ci5vbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCBzdHJvbmcsCi5vbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCBzbWFsbCB7CiAgICBvdmVyZmxvdzpoaWRkZW47CiAgICB0ZXh0LW92ZXJmbG93OmVsbGlwc2lzOwogICAgd2hpdGUtc3BhY2U6bm93cmFwOwp9Ci5vbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCBzdHJvbmcgeyBmb250LXNpemU6MTBweDsgfQoub25saW5lLW9wcG9uZW50LWFsZXJ0LWNvbXBhY3Qgc21hbGwgewogICAgbWFyZ2luOjA7CiAgICBmb250LXNpemU6OHB4Owp9Ci5vbmxpbmUtb3Bwb25lbnQtYWxlcnQtY29tcGFjdCBidXR0b24gewogICAgbWluLWhlaWdodDoyMnB4OwogICAgcGFkZGluZzowIDhweDsKICAgIGJvcmRlci1yYWRpdXM6MTBweDsKICAgIGZvbnQtc2l6ZTo5cHg7Cn0KCi5vbmxpbmUtY2FwdHVyZWQtcm93IHsKICAgIGRpc3BsYXk6ZmxleCAhaW1wb3J0YW50OwogICAgYWxpZ24taXRlbXM6Y2VudGVyOwogICAgZmxleDowIDAgMTdweDsKICAgIG1pbi1oZWlnaHQ6MTdweDsKICAgIG1heC1oZWlnaHQ6MTdweDsKICAgIHBhZGRpbmc6MCA5cHg7CiAgICBvdmVyZmxvdzpoaWRkZW47CiAgICBnYXA6MXB4OwogICAgYm9yZGVyOjA7CiAgICBiYWNrZ3JvdW5kOnRyYW5zcGFyZW50Owp9Ci5vbmxpbmUtY2FwdHVyZWQtcm93IC5jYXB0dXJlZC1waWVjZS1nbHlwaCB7CiAgICB3aWR0aDoxM3B4OwogICAgZmxleC1iYXNpczoxM3B4OwogICAgZm9udC1zaXplOjE0cHg7Cn0KLm9ubGluZS1jYXB0dXJlZC13aGl0ZSB7IGp1c3RpZnktY29udGVudDpmbGV4LXN0YXJ0OyB9Ci5vbmxpbmUtY2FwdHVyZWQtYmxhY2sgeyBqdXN0aWZ5LWNvbnRlbnQ6ZmxleC1lbmQ7IH0KCi5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtYm9hcmQtZnJhbWUgeyBvcmRlcjo1OyB9Ci5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtdG9vbHMgeyBvcmRlcjo3OyB9Ci5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtaGlzdG9yeSB7IG9yZGVyOjg7IH0KCmJvZHkub25saW5lLWdhbWUtYm9keVtkYXRhLXZpZXdlci1jb2xvcj0id2hpdGUiXSAub25saW5lLWNhcHR1cmVkLWJsYWNrLApib2R5Lm9ubGluZS1nYW1lLWJvZHk6bm90KFtkYXRhLXZpZXdlci1jb2xvcj0iYmxhY2siXSkgLm9ubGluZS1jYXB0dXJlZC1ibGFjayB7IG9yZGVyOjQ7IH0KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtdmlld2VyLWNvbG9yPSJ3aGl0ZSJdIC5vbmxpbmUtY2FwdHVyZWQtd2hpdGUsCmJvZHkub25saW5lLWdhbWUtYm9keTpub3QoW2RhdGEtdmlld2VyLWNvbG9yPSJibGFjayJdKSAub25saW5lLWNhcHR1cmVkLXdoaXRlIHsgb3JkZXI6NjsgfQpib2R5Lm9ubGluZS1nYW1lLWJvZHlbZGF0YS12aWV3ZXItY29sb3I9ImJsYWNrIl0gLm9ubGluZS1jYXB0dXJlZC13aGl0ZSB7IG9yZGVyOjQ7IH0KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtdmlld2VyLWNvbG9yPSJibGFjayJdIC5vbmxpbmUtY2FwdHVyZWQtYmxhY2sgeyBvcmRlcjo2OyB9Cgoub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLWJvYXJkLWxvY2sgewogICAgaW5zZXQ6NnB4OwogICAgZ2FwOjVweDsKfQoub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLWJvYXJkLWxvY2sgc3Ryb25nIHsgZm9udC1zaXplOjExcHg7IH0KLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS1sb2FkZXIgewogICAgd2lkdGg6MjJweDsKICAgIGhlaWdodDoyMnB4OwogICAgYm9yZGVyLXdpZHRoOjJweDsKfQoKLm9ubGluZS1tYWluLWNvbXBhY3QgLm9ubGluZS10b29scyB7CiAgICBmbGV4OjAgMCA0M3B4OwogICAgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOnJlcGVhdCg0LDM4cHgpOwogICAgZ2FwOjlweDsKICAgIG1hcmdpbi10b3A6NHB4Owp9Ci5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtdG9vbHMgLnJvdW5kLXdvb2QgewogICAgd2lkdGg6MzhweDsKICAgIGhlaWdodDozOHB4OwogICAgYm9yZGVyLXdpZHRoOjNweDsKICAgIGZvbnQtc2l6ZToxN3B4Owp9CgpAbWVkaWEgKG1heC13aWR0aDo2OTkuOThweCkgewogICAgLm9ubGluZS1nYW1lLWJvZHkgLm9ubGluZS10b3BiYXIgeyBoZWlnaHQ6NDhweDsgfQogICAgLm9ubGluZS1nYW1lLWJvZHkgLm9ubGluZS1tYWluLWNvbXBhY3QgewogICAgICAgIHRvcDo0OHB4OwogICAgICAgIHBhZGRpbmc6M3B4IDVweCA0cHg7CiAgICB9CiAgICAub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXBsYXllci1zdHJpcCB7CiAgICAgICAgbWluLWhlaWdodDo3NnB4OwogICAgICAgIGZsZXgtYmFzaXM6NzZweDsKICAgIH0KICAgIC5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtcGxheWVyLXN0cmlwIC5maWdodGVyLWF2YXRhciB7CiAgICAgICAgd2lkdGg6MzlweDsKICAgICAgICBoZWlnaHQ6MzlweDsKICAgICAgICBmb250LXNpemU6MjVweDsKICAgIH0KICAgIC5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtcGxheWVyLXN0cmlwIC5maWdodGVyIHN0cm9uZyB7IGZvbnQtc2l6ZToxMHB4OyB9CiAgICAub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXBsYXllci1zdHJpcCAuZmlnaHRlciBiIHsgZm9udC1zaXplOjEwcHg7IH0KICAgIC5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtcHJlc2VuY2UtZG90IHsKICAgICAgICB0b3A6NHB4OwogICAgICAgIHJpZ2h0OjZweDsKICAgICAgICB3aWR0aDo4cHg7CiAgICAgICAgaGVpZ2h0OjhweDsKICAgIH0KfQpAbWVkaWEgKG1heC13aWR0aDo2OTkuOThweCkgYW5kIChtYXgtaGVpZ2h0OjcwMHB4KSB7CiAgICAub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXBsYXllci1zdHJpcCB7CiAgICAgICAgbWluLWhlaWdodDo2OHB4OwogICAgICAgIGZsZXgtYmFzaXM6NjhweDsKICAgIH0KICAgIC5vbmxpbmUtbWFpbi1jb21wYWN0IC5vbmxpbmUtcGxheWVyLXN0cmlwIC5maWdodGVyLWF2YXRhciB7CiAgICAgICAgd2lkdGg6MzRweDsKICAgICAgICBoZWlnaHQ6MzRweDsKICAgICAgICBmb250LXNpemU6MjJweDsKICAgIH0KICAgIC5vbmxpbmUtc3RhdHVzLWNvbXBhY3QgewogICAgICAgIGZsZXgtYmFzaXM6MjVweDsKICAgICAgICBtaW4taGVpZ2h0OjI1cHg7CiAgICB9CiAgICAub25saW5lLWNhcHR1cmVkLXJvdyB7CiAgICAgICAgZmxleC1iYXNpczoxM3B4OwogICAgICAgIG1pbi1oZWlnaHQ6MTNweDsKICAgICAgICBtYXgtaGVpZ2h0OjEzcHg7CiAgICB9CiAgICAub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXRvb2xzIHsKICAgICAgICBmbGV4LWJhc2lzOjM1cHg7CiAgICAgICAgZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOnJlcGVhdCg0LDMycHgpOwogICAgICAgIGdhcDo3cHg7CiAgICAgICAgbWFyZ2luLXRvcDoycHg7CiAgICB9CiAgICAub25saW5lLW1haW4tY29tcGFjdCAub25saW5lLXRvb2xzIC5yb3VuZC13b29kIHsKICAgICAgICB3aWR0aDozMnB4OwogICAgICAgIGhlaWdodDozMnB4OwogICAgICAgIGZvbnQtc2l6ZToxNHB4OwogICAgfQp9Cg==
-          THEME_CSS_B64: Ci8qIE9ubGluZSBnYW1lcGxheSB0aGVtZSBsb2NrOiBzZWxlY3RlZCBib2FyZCBtdXN0IG92ZXJyaWRlIGV2ZXJ5IGJhc2UgcnVsZS4gKi8KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtYm9hcmQtdGhlbWU9ImVsZWdhbnQtY2xhc3NpYy0yZCJdIC5vbmxpbmUtYm9hcmQtZnJhbWUgLm9ubGluZS1jaGVzc2JvYXJkIC5zcXVhcmUubGlnaHQgewogICAgYmFja2dyb3VuZDojZjJkZmJjICFpbXBvcnRhbnQ7Cn0KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtYm9hcmQtdGhlbWU9ImVsZWdhbnQtY2xhc3NpYy0yZCJdIC5vbmxpbmUtYm9hcmQtZnJhbWUgLm9ubGluZS1jaGVzc2JvYXJkIC5zcXVhcmUuZGFyayB7CiAgICBiYWNrZ3JvdW5kOiM5NTYwMzkgIWltcG9ydGFudDsKfQpib2R5Lm9ubGluZS1nYW1lLWJvZHlbZGF0YS1ib2FyZC10aGVtZT0iZWxlZ2FudC1jbGFzc2ljLTJkIl0gLm9ubGluZS1jaGVzc2JvYXJkIC5waWVjZS1nbHlwaC53aGl0ZSB7CiAgICBjb2xvcjojZmZmM2Q1ICFpbXBvcnRhbnQ7CiAgICAtd2Via2l0LXRleHQtc3Ryb2tlOjFweCAjNGIzMzIyICFpbXBvcnRhbnQ7Cn0KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtYm9hcmQtdGhlbWU9ImVsZWdhbnQtY2xhc3NpYy0yZCJdIC5vbmxpbmUtY2hlc3Nib2FyZCAucGllY2UtZ2x5cGguYmxhY2sgewogICAgY29sb3I6IzI2MjExZCAhaW1wb3J0YW50OwogICAgLXdlYmtpdC10ZXh0LXN0cm9rZToxcHggIzBiMDkwOCAhaW1wb3J0YW50Owp9CmJvZHkub25saW5lLWdhbWUtYm9keVtkYXRhLWJvYXJkLXRoZW1lPSJyb3lhbC13b29kZW4tM2QiXSAub25saW5lLWJvYXJkLWZyYW1lIHsKICAgIGJhY2tncm91bmQ6bGluZWFyLWdyYWRpZW50KDE0NWRlZywjMWUwZDA2LCM3YjNkMWIgNDIlLCMyNDBlMDUpICFpbXBvcnRhbnQ7CiAgICBib3JkZXItY29sb3I6I2I5NzgyZCAhaW1wb3J0YW50Owp9CmJvZHkub25saW5lLWdhbWUtYm9keVtkYXRhLWJvYXJkLXRoZW1lPSJyb3lhbC13b29kZW4tM2QiXSAub25saW5lLWJvYXJkLWZyYW1lIC5vbmxpbmUtY2hlc3Nib2FyZCAuc3F1YXJlLmxpZ2h0IHsKICAgIGJhY2tncm91bmQ6bGluZWFyLWdyYWRpZW50KDEzNWRlZywjZjBjZjkxLCNiZDgyNDMpICFpbXBvcnRhbnQ7Cn0KYm9keS5vbmxpbmUtZ2FtZS1ib2R5W2RhdGEtYm9hcmQtdGhlbWU9InJveWFsLXdvb2Rlbi0zZCJdIC5vbmxpbmUtYm9hcmQtZnJhbWUgLm9ubGluZS1jaGVzc2JvYXJkIC5zcXVhcmUuZGFyayB7CiAgICBiYWNrZ3JvdW5kOmxpbmVhci1ncmFkaWVudCgxMzVkZWcsIzdiM2IxOCwjMzUxNDA4KSAhaW1wb3J0YW50Owp9CmJvZHkub25saW5lLWdhbWUtYm9keVtkYXRhLWJvYXJkLXRoZW1lPSJyb3lhbC13b29kZW4tM2QiXSAub25saW5lLWNoZXNzYm9hcmQgLnBpZWNlLWdseXBoIHsKICAgIHRyYW5zZm9ybTp0cmFuc2xhdGVZKC0ycHgpIHNjYWxlKDEuMDM1KSAhaW1wb3J0YW50OwogICAgZmlsdGVyOmRyb3Atc2hhZG93KDAgN3B4IDNweCByZ2JhKDE3LDUsMSwuNykpIHNlcGlhKC4yNSkgIWltcG9ydGFudDsKfQpib2R5Lm9ubGluZS1nYW1lLWJvZHlbZGF0YS1ib2FyZC10aGVtZT0ibW9kZXJuLWdsYXNzLTNkIl0gLm9ubGluZS1ib2FyZC1mcmFtZSB7CiAgICBiYWNrZ3JvdW5kOmxpbmVhci1ncmFkaWVudCgxNDVkZWcsIzA3MTMxZCwjMTYzODRiIDUyJSwjMDUwZDEzKSAhaW1wb3J0YW50OwogICAgYm9yZGVyLWNvbG9yOiMyOWJkZTggIWltcG9ydGFudDsKICAgIGJveC1zaGFkb3c6MCAwIDIwcHggcmdiYSgyMiwxOTEsMjM5LC40OCksMCAxOHB4IDMwcHggcmdiYSgwLDAsMCwuNTgpLGluc2V0IDAgMCAxMnB4ICMyOGI5ZTIgIWltcG9ydGFudDsKfQpib2R5Lm9ubGluZS1nYW1lLWJvZHlbZGF0YS1ib2FyZC10aGVtZT0ibW9kZXJuLWdsYXNzLTNkIl0gLm9ubGluZS1ib2FyZC1mcmFtZSAub25saW5lLWNoZXNzYm9hcmQgLnNxdWFyZS5saWdodCB7CiAgICBiYWNrZ3JvdW5kOmxpbmVhci1ncmFkaWVudCgxMzVkZWcsI2I0ZDBkYywjNTc3Njg3KSAhaW1wb3J0YW50Owp9CmJvZHkub25saW5lLWdhbWUtYm9keVtkYXRhLWJvYXJkLXRoZW1lPSJtb2Rlcm4tZ2xhc3MtM2QiXSAub25saW5lLWJvYXJkLWZyYW1lIC5vbmxpbmUtY2hlc3Nib2FyZCAuc3F1YXJlLmRhcmsgewogICAgYmFja2dyb3VuZDpsaW5lYXItZ3JhZGllbnQoMTM1ZGVnLCMxOTNiNTAsIzA0MTAxOSkgIWltcG9ydGFudDsKfQpib2R5Lm9ubGluZS1nYW1lLWJvZHlbZGF0YS1ib2FyZC10aGVtZT0ibW9kZXJuLWdsYXNzLTNkIl0gLm9ubGluZS1jaGVzc2JvYXJkIC5waWVjZS1nbHlwaCB7CiAgICBmaWx0ZXI6ZHJvcC1zaGFkb3coMCAwIDZweCByZ2JhKDEyOCwyMjUsMjU1LC45NSkpIGRyb3Atc2hhZG93KDAgN3B4IDNweCByZ2JhKDAsMCwwLC43KSkgIWltcG9ydGFudDsKfQ==
-        run: |
-          python3 - <<'PY'
-          import base64
-          import os
-          import re
-          from pathlib import Path
-
-          def decode(name):
-              return base64.b64decode(os.environ[name]).decode('utf-8')
-
-          root = Path('.')
-
-          session_path = root / 'chess/assets/js/player-session.js'
-          session = session_path.read_text(encoding='utf-8')
-          session, count = re.subn(
-              r"assets/js/quick-play\.js\?v=[0-9-]+",
-              "assets/js/quick-play.js?v=20260804-2",
-              session,
-              count=1
-          )
-          if count != 1:
-              raise SystemExit('Could not bump the Quick Play script version.')
-          session_path.write_text(session, encoding='utf-8')
-
-          page_path = root / 'chess/play-online.php'
-          page = page_path.read_text(encoding='utf-8')
-          page, count = re.subn(
-              r'    <main class="battle-main online-main".*?    </main>',
-              decode('MAIN_MARKUP_B64'),
-              page,
-              count=1,
-              flags=re.S
-          )
-          if count != 1:
-              raise SystemExit('Could not replace the active online-game main layout.')
-          page = re.sub(
-              r'assets/css/board-themes\.css\?v=[0-9-]+',
-              'assets/css/board-themes.css?v=20260804-2',
-              page,
-              count=1
-          )
-          page = re.sub(
-              r'assets/css/online-game\.css\?v=[0-9-]+',
-              'assets/css/online-game.css?v=20260804-3',
-              page,
-              count=1
-          )
-          page_path.write_text(page, encoding='utf-8')
-
-          online_css_path = root / 'chess/assets/css/online-game.css'
-          online_css = online_css_path.read_text(encoding='utf-8')
-          marker = '/* Compact board-first Quick Play match layout. */'
-          if marker in online_css:
-              online_css = online_css[:online_css.index(marker)].rstrip() + '\n'
-          online_css = online_css.rstrip() + '\n\n' + decode('COMPACT_CSS_B64').strip() + '\n'
-          online_css_path.write_text(online_css, encoding='utf-8')
-
-          themes_path = root / 'chess/assets/css/board-themes.css'
-          themes = themes_path.read_text(encoding='utf-8')
-          marker = '/* Online gameplay theme lock: selected board must override every base rule. */'
-          if marker in themes:
-              themes = themes[:themes.index(marker)].rstrip() + '\n'
-          themes = themes.rstrip() + '\n\n' + decode('THEME_CSS_B64').strip() + '\n'
-          themes_path.write_text(themes, encoding='utf-8')
-
-          ci_path = root / '.github/workflows/chess-online-game-check.yml'
-          ci = ci_path.read_text(encoding='utf-8')
-          if 'compact-quick-play-ui-contract.php' not in ci:
-              ci = ci.replace(
-                  '          php -l chess/tests/online-gameplay-contract.php\n',
-                  '          php -l chess/tests/online-gameplay-contract.php\n'
-                  '          php -l chess/tests/compact-quick-play-ui-contract.php\n'
-              )
-              ci = ci.replace(
-                  '          node --check chess/assets/js/player-session.js\n',
-                  '          node --check chess/assets/js/player-session.js\n'
-                  '          node --check chess/tests/compact-quick-play-ui-test.js\n'
-              )
-              ci = ci.replace(
-                  '          php chess/tests/online-gameplay-contract.php\n',
-                  '          php chess/tests/online-gameplay-contract.php\n'
-                  '          php chess/tests/compact-quick-play-ui-contract.php\n'
-                  '          npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock\n'
-                  '          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js\n'
-              )
-              ci = ci.replace(
-                  '          cp chess/assets/css/online-game.css package/chess/assets/css/\n',
-                  '          cp chess/assets/css/online-game.css package/chess/assets/css/\n'
-                  '          cp chess/assets/css/quick-play.css package/chess/assets/css/\n'
-                  '          cp chess/assets/css/board-themes.css package/chess/assets/css/\n'
-              )
-          ci_path.write_text(ci, encoding='utf-8')
-          PY
+      - name: Apply compact arena patch
+        run: python3 chess/tests/apply-compact-quick-play-patch.py
 
       - name: Validate source syntax
         run: |
@@ -138,6 +42,7 @@ jobs:
       - name: Commit verified implementation
         run: |
           rm -f .github/workflows/apply-compact-quick-play-arena.yml
+          rm -f chess/tests/apply-compact-quick-play-patch.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add chess .github/workflows/chess-online-game-check.yml .github/workflows/apply-compact-quick-play-arena.yml
