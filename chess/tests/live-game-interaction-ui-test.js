@@ -51,7 +51,8 @@ const html = `<!doctype html><html><body class="online-game-body" data-board-the
 
 const dom = new JSDOM(html, { url: 'https://example.test/chess/play-online.php?game=test', runScripts: 'outside-only', pretendToBeVisual: true });
 const { window } = dom;
-Object.defineProperty(window.document, 'visibilityState', { value: 'visible', configurable: true });
+// Reproduce Android/WebView shells that report hidden even while the match is open.
+Object.defineProperty(window.document, 'visibilityState', { value: 'hidden', configurable: true });
 window.HTMLElement.prototype.scrollIntoView = function () {};
 window.NNSound = { play() {} };
 window.NNOnlineGameConfig = { gameId: '11111111-1111-4111-8111-111111111111', csrfToken: 'csrf', viewerColor: 'white' };

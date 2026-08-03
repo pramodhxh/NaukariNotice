@@ -702,18 +702,23 @@ function renderBoard() {
     }
 
     function nextPollDelay(data = runtime.data) {
+        // Android WebViews can incorrectly expose visibilityState='hidden' while the
+        // match is on screen. Keep a low-frequency heartbeat alive in that mode.
+        if (document.visibilityState === 'hidden') return 5000;
         if (!data || data.status !== 'active') return 1200;
         return data.turn === data.viewerColor ? 1600 : 650;
     }
 
     function schedulePoll(delay = nextPollDelay()) {
         clearTimeout(runtime.pollTimer);
-        if (document.visibilityState !== 'visible') return;
-        runtime.pollTimer = setTimeout(fetchState, delay);
+        const safeDelay = document.visibilityState === 'hidden'
+            ? Math.max(5000, Number(delay || 0))
+            : Math.max(100, Number(delay || 0));
+        runtime.pollTimer = setTimeout(fetchState, safeDelay);
     }
 
     async function fetchState(force = false) {
-        if ((!force && runtime.busy) || runtime.syncInFlight || document.visibilityState !== 'visible') return false;
+        if ((!force && runtime.busy) || runtime.syncInFlight) return false;
         runtime.syncInFlight = true;
         const controller = new AbortController();
         runtime.syncController = controller;
@@ -848,9 +853,11 @@ function renderBoard() {
         clearTimeout(runtime.pollTimer);
         if (document.visibilityState === 'visible') {
             fitBoard();
-            fetchState();
+            fetchState(true);
         } else {
-            abortSyncRequest();
+            // Do not abort presence completely: WebView shells may remain interactive
+            // while reporting hidden. Background timer throttling still limits traffic.
+            schedulePoll(5000);
         }
     });
     window.addEventListener('resize', fitBoard, { passive:true });
