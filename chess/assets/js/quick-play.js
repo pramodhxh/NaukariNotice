@@ -13,12 +13,13 @@
         skippedRooms: new Set(),
         pollTimer: null,
         countdownTimer: null,
-        data: null
+        data: null,
+        announcedRequestId: ''
     };
 
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = 'assets/css/quick-play.css?v=20260803-1';
+    stylesheet.href = 'assets/css/quick-play.css?v=20260804-2';
     stylesheet.dataset.nnQuickPlayStyle = '1';
     document.head.appendChild(stylesheet);
 
@@ -27,36 +28,90 @@
     overlay.id = 'quickPlayOverlay';
     overlay.hidden = true;
     overlay.innerHTML = `
-        <section class="quick-play-dialog" role="dialog" aria-modal="true" aria-labelledby="quickPlayTitle">
-            <div class="quick-play-emblem" aria-hidden="true">♞</div>
-            <p class="quick-play-kicker">NN CHESS ARENA</p>
-            <h2 id="quickPlayTitle">Finding an opponent</h2>
-            <div class="quick-play-versus" id="quickPlayVersus" hidden>
-                <div class="quick-play-player"><span id="quickPlayMeAvatar">YOU</span><strong id="quickPlayMeName">You</strong></div>
-                <div class="quick-play-countdown" id="quickPlayCountdown">5</div>
-                <div class="quick-play-player"><span id="quickPlayOpponentAvatar">OPP</span><strong id="quickPlayOpponentName">Opponent</strong></div>
-            </div>
-            <div class="quick-play-spinner" id="quickPlaySpinner" aria-hidden="true"><i></i><i></i><i></i></div>
-            <p class="quick-play-message" id="quickPlayMessage">Checking active public tables…</p>
-            <div class="quick-play-settings" id="quickPlaySettings" hidden></div>
-            <p class="quick-play-note" id="quickPlayNote"></p>
-            <div class="quick-play-actions">
-                <button class="quick-play-reject" id="quickPlayReject" type="button" hidden>Reject</button>
-                <button class="quick-play-cancel" id="quickPlayCancel" type="button">Cancel Quick Play</button>
-            </div>
+        <section class="quick-play-screen" role="dialog" aria-modal="true" aria-labelledby="quickPlayTitle">
+            <header class="quick-play-topbar">
+                <button id="quickPlayBack" type="button" aria-label="Close Quick Play">←</button>
+                <div class="quick-play-heading">
+                    <strong>QUICK PLAY</strong>
+                    <small id="quickPlayConnection">Public lobby</small>
+                </div>
+                <div class="quick-play-top-actions">
+                    <span class="quick-play-viewers" aria-label="Spectators">◉ <b>0</b></span>
+                    <button id="quickPlayBoardSettings" type="button" aria-label="Board settings">⚙</button>
+                </div>
+            </header>
+
+            <main class="quick-play-main">
+                <section class="quick-play-player-strip">
+                    <div class="quick-play-player-card quick-play-me">
+                        <span class="quick-play-online-dot"></span>
+                        <div class="quick-play-avatar" id="quickPlayMeAvatar">YOU</div>
+                        <div class="quick-play-player-copy">
+                            <strong id="quickPlayMeName">You</strong>
+                            <small id="quickPlayMeRating">Rating —</small>
+                        </div>
+                    </div>
+
+                    <div class="quick-play-stake">
+                        <strong id="quickPlayStake">100 coins</strong>
+                        <b>VS</b>
+                        <small id="quickPlayTime">10+0</small>
+                    </div>
+
+                    <div class="quick-play-player-card quick-play-opponent" id="quickPlayOpponentCard">
+                        <span class="quick-play-online-dot" id="quickPlayOpponentDot"></span>
+                        <div class="quick-play-avatar" id="quickPlayOpponentAvatar">?</div>
+                        <div class="quick-play-player-copy">
+                            <strong id="quickPlayOpponentName">Waiting…</strong>
+                            <small id="quickPlayOpponentRating">Public table</small>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="quick-play-toast" id="quickPlayToast" role="status" aria-live="polite" hidden></div>
+
+                <div class="quick-play-captured quick-play-captured-top" aria-hidden="true"></div>
+
+                <section class="royal-board-frame quick-play-board-frame">
+                    <div class="board-coins"><span>♜</span><b>NN</b><span>♖</span></div>
+                    <div class="chessboard quick-play-board" id="quickPlayBoard" role="grid" aria-label="Quick Play waiting board"></div>
+                    <div class="quick-play-center-status" id="quickPlayCenterStatus">
+                        <div class="quick-play-spinner" id="quickPlaySpinner" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <strong id="quickPlayTitle">Searching…</strong>
+                        <small id="quickPlayMessage">Checking public tables</small>
+                        <b class="quick-play-countdown" id="quickPlayCountdown" hidden>5</b>
+                        <button class="quick-play-reject" id="quickPlayReject" type="button" hidden>Reject</button>
+                    </div>
+                </section>
+
+                <div class="quick-play-captured quick-play-captured-bottom" aria-hidden="true"></div>
+
+                <footer class="quick-play-footer">
+                    <button class="quick-play-cancel" id="quickPlayCancel" type="button">Cancel</button>
+                </footer>
+            </main>
         </section>`;
     document.body.appendChild(overlay);
 
     const byId = id => document.getElementById(id);
     const title = byId('quickPlayTitle');
     const message = byId('quickPlayMessage');
-    const note = byId('quickPlayNote');
     const spinner = byId('quickPlaySpinner');
-    const versus = byId('quickPlayVersus');
     const countdown = byId('quickPlayCountdown');
-    const settings = byId('quickPlaySettings');
     const rejectButton = byId('quickPlayReject');
     const cancelButton = byId('quickPlayCancel');
+    const backButton = byId('quickPlayBack');
+    const boardSettingsButton = byId('quickPlayBoardSettings');
+    const toast = byId('quickPlayToast');
+    const opponentCard = byId('quickPlayOpponentCard');
+    const opponentDot = byId('quickPlayOpponentDot');
+
+    const files = ['a','b','c','d','e','f','g','h'];
+    const glyphs = {
+        P:'♙', N:'♘', B:'♗', R:'♖', Q:'♕', K:'♔',
+        p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'
+    };
+    const startingRanks = ['rnbqkbnr','pppppppp','8','8','8','8','PPPPPPPP','RNBQKBNR'];
 
     function csrfToken() {
         return String(window.NNChessSession?.getCsrfToken?.() || '');
@@ -112,9 +167,114 @@
         element.textContent = player ? initials(player.displayName) : fallback;
     }
 
+    function renderWaitingBoard() {
+        const board = byId('quickPlayBoard');
+        if (!board || board.childElementCount === 64) return;
+        board.replaceChildren();
+
+        const expanded = startingRanks.map(rankText => {
+            const pieces = [];
+            for (const token of rankText) {
+                if (/\d/.test(token)) {
+                    for (let count = 0; count < Number(token); count += 1) pieces.push('');
+                } else {
+                    pieces.push(token);
+                }
+            }
+            return pieces;
+        });
+
+        expanded.forEach((rankPieces, rankIndex) => {
+            const rank = 8 - rankIndex;
+            rankPieces.forEach((token, fileIndex) => {
+                const squareName = files[fileIndex] + rank;
+                const square = document.createElement('div');
+                square.className = 'square ' + ((fileIndex + rank) % 2 === 0 ? 'dark' : 'light');
+                square.dataset.square = squareName;
+                square.setAttribute('role', 'gridcell');
+
+                if (token) {
+                    const piece = document.createElement('span');
+                    const color = token === token.toUpperCase() ? 'white' : 'black';
+                    piece.className = 'quick-play-piece ' + color;
+                    piece.textContent = glyphs[token];
+                    piece.setAttribute('aria-hidden', 'true');
+                    square.appendChild(piece);
+                }
+
+                if (fileIndex === 0) {
+                    const rankLabel = document.createElement('span');
+                    rankLabel.className = 'coord rank';
+                    rankLabel.textContent = String(rank);
+                    square.appendChild(rankLabel);
+                }
+                if (rankIndex === 7) {
+                    const fileLabel = document.createElement('span');
+                    fileLabel.className = 'coord file';
+                    fileLabel.textContent = files[fileIndex];
+                    square.appendChild(fileLabel);
+                }
+                board.appendChild(square);
+            });
+        });
+    }
+
+    function renderMe() {
+        const me = currentPlayer() || {};
+        renderAvatar(byId('quickPlayMeAvatar'), me, 'YOU');
+        byId('quickPlayMeName').textContent = me.displayName || 'You';
+        byId('quickPlayMeRating').textContent = 'Rating ' + Number(me.rating || 1200);
+    }
+
+    function resetOpponent() {
+        renderAvatar(byId('quickPlayOpponentAvatar'), null, '?');
+        byId('quickPlayOpponentName').textContent = 'Waiting…';
+        byId('quickPlayOpponentRating').textContent = 'Public table';
+        opponentCard.classList.remove('has-opponent');
+        opponentDot.classList.remove('online');
+    }
+
+    function renderOpponent(player) {
+        renderAvatar(byId('quickPlayOpponentAvatar'), player, 'OPP');
+        byId('quickPlayOpponentName').textContent = player?.displayName || 'Opponent';
+        byId('quickPlayOpponentRating').textContent = 'Rating ' + Number(player?.rating || 1200);
+        opponentCard.classList.add('has-opponent');
+        opponentDot.classList.add('online');
+    }
+
+    function renderSettings(source) {
+        const bet = Number(source?.entryCoins || 100);
+        const duration = Number(source?.baseMinutes || 10);
+        const increment = Number(source?.incrementSeconds || 0);
+        byId('quickPlayStake').textContent = bet.toLocaleString('en-IN') + ' coins';
+        byId('quickPlayTime').textContent = duration + '+' + increment;
+    }
+
+    function showToast(text) {
+        if (!text) return;
+        toast.textContent = text;
+        toast.hidden = false;
+        window.clearTimeout(showToast.timer);
+        showToast.timer = window.setTimeout(() => {
+            toast.hidden = true;
+        }, 1800);
+    }
+
+    function setCenterStatus(label, detail = '', mode = 'searching') {
+        title.textContent = label;
+        message.textContent = detail;
+        message.hidden = !detail;
+        spinner.hidden = mode !== 'searching' && mode !== 'waiting';
+        countdown.hidden = mode !== 'countdown' && mode !== 'starting';
+        rejectButton.hidden = mode !== 'countdown' || state.data?.joinRequest?.role !== 'owner';
+    }
+
     function openOverlay() {
         overlay.hidden = false;
         document.body.classList.add('quick-play-open');
+        window.NNBoardPreference?.apply?.(window.NNBoardPreference?.get?.());
+        renderWaitingBoard();
+        renderMe();
     }
 
     function hideOverlay() {
@@ -141,37 +301,19 @@
         return Date.parse(normalized.endsWith('Z') ? normalized : normalized + 'Z');
     }
 
-    function renderSettings(source) {
-        const bet = Number(source?.entryCoins || 0).toLocaleString('en-IN');
-        const duration = Number(source?.baseMinutes || 10);
-        const move = Number(source?.moveTimeSeconds || 0);
-        const increment = Number(source?.incrementSeconds || 0);
-        settings.textContent = bet + ' coins · ' + duration + ' min · '
-            + (move > 0 ? move + 's move' : 'move timer off') + ' · +' + increment + 's';
-        settings.hidden = false;
-    }
-
-    function showSearching(text = 'Checking active public tables…') {
-        title.textContent = 'Finding an opponent';
-        message.textContent = text;
-        note.textContent = 'Any active public table whose bet is within your coin balance can be matched.';
-        spinner.hidden = false;
-        versus.hidden = true;
-        settings.hidden = true;
-        rejectButton.hidden = true;
-        cancelButton.textContent = 'Cancel Quick Play';
+    function showSearching(text = 'Checking public tables') {
+        resetOpponent();
+        setCenterStatus(state.skippedRooms.size ? 'Searching next player…' : 'Searching…', text, 'searching');
+        cancelButton.textContent = 'Cancel';
+        byId('quickPlayConnection').textContent = 'Public lobby';
     }
 
     function showWaiting(room) {
-        title.textContent = 'Public table is open';
-        message.textContent = 'No compatible opponent was available, so you are now waiting as the table owner.';
-        note.textContent = (room?.lobby?.icon || '♟️') + ' ' + (room?.lobby?.name || 'Public lobby')
-            + ' · The next eligible Quick Player can challenge this table.';
-        spinner.hidden = false;
-        versus.hidden = true;
-        rejectButton.hidden = true;
-        cancelButton.textContent = state.createdRoom ? 'Close Table' : 'Stop Quick Play';
+        resetOpponent();
         renderSettings(room);
+        setCenterStatus('Waiting for opponent…', 'Public table open', 'waiting');
+        cancelButton.textContent = state.createdRoom ? 'Close Table' : 'Stop';
+        byId('quickPlayConnection').textContent = room?.lobby?.name || 'Public lobby';
     }
 
     function updateCountdown() {
@@ -179,28 +321,25 @@
         if (!request || request.status !== 'countdown') return;
         const endsAt = parseUtc(request.countdownEndsAt);
         const remaining = Number.isFinite(endsAt) ? Math.max(0, endsAt - Date.now()) : 0;
-        countdown.textContent = String(Math.max(0, Math.ceil(remaining / 1000)));
+        const seconds = Math.max(0, Math.ceil(remaining / 1000));
+        countdown.textContent = String(seconds);
+        title.textContent = seconds > 0 ? `Match starts in ${seconds}` : 'Starting match…';
     }
 
     function showCountdown(request) {
-        const me = currentPlayer() || {};
         const opponent = request.opponent || {};
-        title.textContent = request.role === 'owner' ? 'Quick opponent found' : 'Opponent found';
-        message.textContent = request.role === 'owner'
-            ? 'Reject before the timer ends, otherwise the game starts automatically.'
-            : 'The table owner has 5 seconds to reject. Otherwise the game starts automatically.';
-        note.textContent = request.role === 'owner'
-            ? 'No action means automatic acceptance.'
-            : 'Your coins are verified again when the match starts.';
-        spinner.hidden = true;
-        versus.hidden = false;
-        renderAvatar(byId('quickPlayMeAvatar'), me, 'YOU');
-        renderAvatar(byId('quickPlayOpponentAvatar'), opponent, 'OPP');
-        byId('quickPlayMeName').textContent = me.displayName || 'You';
-        byId('quickPlayOpponentName').textContent = opponent.displayName || 'Opponent';
-        rejectButton.hidden = request.role !== 'owner';
-        cancelButton.textContent = request.role === 'owner' ? 'Reject & Keep Waiting' : 'Cancel Match';
+        renderOpponent(opponent);
         renderSettings(request);
+        setCenterStatus('Match starts in 5', request.role === 'owner' ? 'Reject to skip' : 'Automatic accept', 'countdown');
+        cancelButton.textContent = request.role === 'owner' ? 'Reject & Wait' : 'Cancel Match';
+        byId('quickPlayConnection').textContent = 'Opponent found';
+
+        const requestId = String(request.id || '');
+        if (requestId && state.announcedRequestId !== requestId) {
+            state.announcedRequestId = requestId;
+            showToast((opponent.displayName || 'Opponent') + ' entered');
+        }
+
         updateCountdown();
         window.clearInterval(state.countdownTimer);
         state.countdownTimer = window.setInterval(updateCountdown, 100);
@@ -208,14 +347,13 @@
 
     function redirectToGame(gameId) {
         clearTimers();
-        title.textContent = 'Match ready';
-        message.textContent = 'Opening the chessboard…';
+        setCenterStatus('Starting match…', '', 'starting');
         countdown.textContent = 'GO';
         rejectButton.hidden = true;
         cancelButton.disabled = true;
         window.setTimeout(() => {
             window.location.href = 'play-online.php?game=' + encodeURIComponent(gameId);
-        }, 180);
+        }, 120);
     }
 
     async function ensureSession() {
@@ -226,7 +364,7 @@
     async function beginSearch() {
         if (!state.active || state.busy) return;
         state.busy = true;
-        showSearching(state.skippedRooms.size ? 'Finding another compatible public table…' : undefined);
+        showSearching(state.skippedRooms.size ? 'Finding another public table' : 'Checking public tables');
         try {
             await ensureSession();
             const data = await api('POST', {
@@ -236,14 +374,10 @@
             handleData(data);
         } catch (error) {
             if (error.code === 'quick_play_busy') {
-                message.textContent = 'Matching players…';
+                setCenterStatus('Matching players…', '', 'searching');
                 window.setTimeout(beginSearch, 700);
             } else {
-                title.textContent = 'Quick Play unavailable';
-                message.textContent = error.message;
-                note.textContent = error.code === 'insufficient_coins'
-                    ? 'Earn at least 50 coins before starting Quick Play.'
-                    : 'Your existing table and coins were not changed.';
+                setCenterStatus('Quick Play unavailable', error.message, 'error');
                 spinner.hidden = true;
             }
         } finally {
@@ -253,12 +387,11 @@
 
     function retryAfterTerminal(request) {
         state.requestId = '';
+        state.announcedRequestId = '';
         window.clearInterval(state.countdownTimer);
         state.countdownTimer = null;
         if (request.roomId) state.skippedRooms.add(request.roomId);
-        showSearching(request.status === 'rejected'
-            ? 'Opponent rejected. Finding another player…'
-            : 'That table became unavailable. Finding another player…');
+        showSearching(request.status === 'rejected' ? 'Opponent rejected' : 'Table unavailable');
         window.setTimeout(beginSearch, 350);
     }
 
@@ -277,7 +410,7 @@
             }
             if (request.status === 'countdown') {
                 showCountdown(request);
-                schedulePoll(350);
+                schedulePoll(300);
                 return;
             }
             if (request.role === 'joiner' && ['rejected', 'expired', 'failed', 'cancelled'].includes(request.status)) {
@@ -289,25 +422,28 @@
                 return;
             }
             state.requestId = '';
-            showWaiting(room || { entryCoins: request.entryCoins, baseMinutes: request.baseMinutes,
-                moveTimeSeconds: request.moveTimeSeconds, incrementSeconds: request.incrementSeconds });
-            schedulePoll(650);
+            showWaiting(room || {
+                entryCoins: request.entryCoins,
+                baseMinutes: request.baseMinutes,
+                incrementSeconds: request.incrementSeconds
+            });
+            schedulePoll(550);
             return;
         }
 
         if (room) {
             state.roomId = String(room.id || '');
             showWaiting(room);
-            schedulePoll(650);
+            schedulePoll(550);
             return;
         }
 
         showSearching();
-        schedulePoll(800);
+        schedulePoll(700);
     }
 
     async function poll() {
-        if (!state.active || state.busy) return;
+        if (!state.active || state.busy || document.visibilityState !== 'visible') return;
         state.busy = true;
         try {
             const query = state.requestId ? '?requestId=' + encodeURIComponent(state.requestId) : '';
@@ -316,10 +452,10 @@
         } catch (error) {
             if (error.code === 'quick_request_not_found') {
                 state.requestId = '';
-                schedulePoll(350);
+                schedulePoll(300);
             } else {
-                message.textContent = 'Connection interrupted. Reconnecting…';
-                schedulePoll(1200);
+                setCenterStatus('Reconnecting…', '', 'searching');
+                schedulePoll(900);
             }
         } finally {
             state.busy = false;
@@ -332,10 +468,11 @@
         rejectButton.disabled = true;
         try {
             const data = await api('POST', { action: 'reject', requestId: state.requestId });
+            state.announcedRequestId = '';
             handleData(data);
         } catch (error) {
-            message.textContent = error.message;
-            schedulePoll(500);
+            setCenterStatus('Could not reject', error.message, 'error');
+            schedulePoll(400);
         } finally {
             state.busy = false;
             rejectButton.disabled = false;
@@ -355,6 +492,7 @@
         state.roomId = '';
         state.createdRoom = false;
         state.data = null;
+        state.announcedRequestId = '';
         state.skippedRooms.clear();
         cancelButton.disabled = false;
 
@@ -371,7 +509,7 @@
                 await api('POST', { action: 'close_room', roomId });
             }
         } catch (error) {
-            // Heartbeat expiry safely removes a room if the final close request is interrupted.
+            // Heartbeat expiry safely removes the room if the final close request is interrupted.
         }
     }
 
@@ -386,6 +524,7 @@
         state.requestId = '';
         state.roomId = '';
         state.createdRoom = false;
+        state.announcedRequestId = '';
         state.skippedRooms.clear();
         openOverlay();
         showSearching();
@@ -409,6 +548,18 @@
             return;
         }
         stop(true);
+    });
+    backButton.addEventListener('click', () => stop(true));
+    boardSettingsButton.addEventListener('click', () => {
+        const existing = [...document.querySelectorAll('[data-board-settings]')]
+            .find(button => button !== boardSettingsButton);
+        existing?.click();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (!state.active) return;
+        window.clearTimeout(state.pollTimer);
+        if (document.visibilityState === 'visible') schedulePoll(50);
     });
 
     window.addEventListener('pagehide', () => {
