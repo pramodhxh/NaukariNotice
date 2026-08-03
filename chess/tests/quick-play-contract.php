@@ -60,4 +60,20 @@ foreach ($clientRequirements as $needle => $description) {
     }
 }
 
+$startAction = strpos($api, "if ($action === 'start')");
+$cleanupCall = $startAction === false ? false : strpos(
+    $api,
+    'chessRoomUserHasOpenGame($chessDb, $userId)',
+    $startAction
+);
+$startedLookup = $startAction === false ? false : strpos(
+    $api,
+    'chessQuickPlayStartedRequest($chessDb, $userId)',
+    $startAction
+);
+if ($startAction === false || $cleanupCall === false || $startedLookup === false || $cleanupCall > $startedLookup) {
+    fwrite(STDERR, "Stale Quick Play cleanup must run before returning a started match.\n");
+    exit(1);
+}
+
 echo "Quick Play workflow contract passed.\n";
