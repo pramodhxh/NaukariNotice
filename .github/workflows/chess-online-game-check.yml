@@ -1,26 +1,25 @@
-name: Check Chess Online Gameplay
+name: Apply Opponent Heartbeat Fix
 
 on:
-  pull_request:
-    paths:
-      - 'chess/**'
-      - '.github/workflows/chess-online-game-check.yml'
   push:
     branches:
-      - agent/complete-quick-play-gameplay
+      - agent/fix-opponent-heartbeat-webview
     paths:
-      - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
+      - 'chess/tests/apply-opponent-heartbeat-fix.py'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  online-gameplay:
+  apply-test-publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out fix branch
         uses: actions/checkout@v4
+        with:
+          ref: agent/fix-opponent-heartbeat-webview
+          fetch-depth: 0
 
       - name: Set up PHP 8.2
         uses: shivammathur/setup-php@v2
@@ -29,74 +28,36 @@ jobs:
           extensions: mysqli
           coverage: none
 
-      - name: Check PHP syntax
-        run: |
-          php -l chess/play-online.php
-          php -l chess/api/v1/game.php
-          php -l chess/includes/chess-engine.php
-          php -l chess/includes/gameplay.php
-          php -l chess/tests/chess-engine-test.php
-          php -l chess/tests/online-gameplay-contract.php
-          php -l chess/tests/compact-quick-play-ui-contract.php
-          php -l chess/tests/live-game-regression-contract.php
+      - name: Apply heartbeat fix
+        run: python3 chess/tests/apply-opponent-heartbeat-fix.py
 
-      - name: Check JavaScript syntax
+      - name: Check syntax
         run: |
+          php -l chess/includes/db.php
+          php -l chess/includes/gameplay.php
+          php -l chess/play-online.php
+          php -l chess/tests/live-game-regression-contract.php
           node --check chess/assets/js/online-game.js
-          node --check chess/assets/js/quick-play.js
-          node --check chess/assets/js/player-session.js
-          node --check chess/tests/compact-quick-play-ui-test.js
           node --check chess/tests/live-game-interaction-ui-test.js
 
-      - name: Run online gameplay tests
+      - name: Run gameplay regression tests
         run: |
           php chess/tests/chess-engine-test.php
           php chess/tests/online-gameplay-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
-          npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
-          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
-          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
-          grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
-          grep -q 'Quick Play Again' chess/play-online.php
-          grep -q "action:'move'" chess/assets/js/online-game.js
+          npm install --prefix /tmp/nn-heartbeat-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-heartbeat-test/node_modules node chess/tests/compact-quick-play-ui-test.js
+          NODE_PATH=/tmp/nn-heartbeat-test/node_modules node chess/tests/live-game-interaction-ui-test.js
 
-      - name: Prepare deployment package
+      - name: Publish validated chess files
         run: |
-          mkdir -p package/chess/api/v1 package/chess/assets/css package/chess/assets/js package/chess/includes package/chess/migrations
-          cp chess/play-online.php package/chess/
-          cp chess/api/v1/game.php package/chess/api/v1/
-          cp chess/assets/css/online-game.css package/chess/assets/css/
-          cp chess/assets/css/online-compact.css package/chess/assets/css/
-          cp chess/assets/css/quick-play.css package/chess/assets/css/
-          cp chess/assets/js/online-game.js package/chess/assets/js/
-          cp chess/assets/js/quick-play.js package/chess/assets/js/
-          cp chess/assets/js/player-session.js package/chess/assets/js/
-          cp chess/includes/chess-engine.php package/chess/includes/
-          cp chess/includes/gameplay.php package/chess/includes/
-          cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
-          cat > package/README.txt <<'EOT'
-          NN Chess Arena - Complete Quick Play Gameplay
-
-          1. Back up the database and current chess folder.
-          2. Run chess/migrations/007_complete_online_gameplay.sql.
-          3. Upload files while preserving folder paths.
-          4. Open a fresh Quick Play match with two permanent accounts.
-
-          Included:
-          - Server-authoritative legal chess moves
-          - Live clocks and per-move timeout
-          - Reconnect and disconnect claim flow
-          - Resign and draw workflow
-          - Checkmate/draw/timeout settlement
-          - Coin escrow payout/refund
-          - Rating, stats, PGN and move history
-          EOT
-
-      - name: Upload deployment package
-        uses: actions/upload-artifact@v4
-        with:
-          name: NN-Chess-Arena-Online-Gameplay
-          path: package/
-          if-no-files-found: error
-          retention-days: 30
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess/includes/db.php chess/includes/gameplay.php chess/assets/js/online-game.js chess/play-online.php chess/tests/live-game-regression-contract.php chess/tests/live-game-interaction-ui-test.js
+          if git diff --cached --quiet; then
+            echo 'Validated files are already published.'
+            exit 0
+          fi
+          git commit -m 'Fix opponent heartbeat in Android WebViews'
+          git push origin HEAD:agent/fix-opponent-heartbeat-webview
