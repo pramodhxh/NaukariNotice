@@ -33,7 +33,11 @@ jobs:
           959c1cf9f57f2968be09b3622997ca10e219f10c3d38fdc211fcbb20e3f558d0  .github/gameplay-patch/part01
           27869f211aa228b44fd00b4d19f73ec6d3c8474eeff5bb24d1ee9132c78bbe39  .github/gameplay-patch/part020
           70431a7d2e02ff97b52aed9f194a89c2d54b1faf26c4fdd7fe55ccc59de70d2f  .github/gameplay-patch/part021
-          0df2127f5a4a6f246ff5216d55aa3aeb8b4f10eae8b9bb95b0e7463e7ca04f17  .github/gameplay-patch/part022
+          5f608a5b7fdadb888c705e29f40ac35712d7d578bc2392ad3d624fdab42838d7  .github/gameplay-patch/part0220
+          3734e8db370685451d5d81b894c4beb6c4f683c0875a547675f89285d4b1cade  .github/gameplay-patch/part0221
+          f374708bf808cc7267d28e2507cb6020bfde7e4966490095930618fd048c0fbe  .github/gameplay-patch/part0222
+          f2c24d5177c43a9f25ca183736633bfb22c1e81d17bc733219382dd08fcf63bc  .github/gameplay-patch/part0223
+          c7941e3ce184e7603e8c28e7f27c23631cf5c29f39e8f452b06e7c0acfbd7bf9  .github/gameplay-patch/part0224
           891f93a24cd3235b14d913562de685b289f3281989b12f8c4fc5fff3226739eb  .github/gameplay-patch/part023
           7f7834712aa5a3d3d553dbbcb5086e092ca3d5d3da0cf05c7bd2fd69d9ab0bb4  .github/gameplay-patch/part030
           63b188dd9e1c973a98c94a07879589ff42463f8ea235e44a77dabba50fc94363  .github/gameplay-patch/part031
@@ -48,7 +52,11 @@ jobs:
             .github/gameplay-patch/part01 \
             .github/gameplay-patch/part020 \
             .github/gameplay-patch/part021 \
-            .github/gameplay-patch/part022 \
+            .github/gameplay-patch/part0220 \
+            .github/gameplay-patch/part0221 \
+            .github/gameplay-patch/part0222 \
+            .github/gameplay-patch/part0223 \
+            .github/gameplay-patch/part0224 \
             .github/gameplay-patch/part023 \
             .github/gameplay-patch/part030 \
             .github/gameplay-patch/part031 \
