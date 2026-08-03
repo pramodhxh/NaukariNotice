@@ -6,9 +6,6 @@ header('Pragma: no-cache');
 header('Expires: 0');
 
 require_once __DIR__ . '/includes/api.php';
-
-// The shared API bootstrap defaults responses to JSON. This endpoint renders
-// a browser page, so explicitly replace that content type after loading it.
 header('Content-Type: text/html; charset=utf-8');
 
 try {
@@ -16,46 +13,22 @@ try {
     chessApiStartSession($config);
     require __DIR__ . '/includes/db.php';
     require_once __DIR__ . '/includes/auth.php';
+    require_once __DIR__ . '/includes/gameplay.php';
 
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    $gamePublicId = strtolower(trim((string) ($_GET['game'] ?? '')));
-    if ($player === null || $userId < 1) {
+    if ($player === null || $userId < 1 || ($player['accountType'] ?? 'guest') === 'guest') {
         http_response_code(401);
-        throw new RuntimeException('Sign in to open this online match.');
+        throw new RuntimeException('Connect Google or Facebook to open an online match.');
     }
-    if (!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $gamePublicId)) {
-        http_response_code(404);
-        throw new RuntimeException('The online match identifier is invalid.');
-    }
-
-    $statement = $chessDb->prepare(
-        'SELECT g.*, '
-        . 'w.display_name AS white_name, w.rating AS white_rating, w.avatar_url AS white_avatar, '
-        . 'b.display_name AS black_name, b.rating AS black_rating, b.avatar_url AS black_avatar '
-        . 'FROM chess_games g '
-        . 'INNER JOIN chess_users w ON w.id = g.white_user_id '
-        . 'INNER JOIN chess_users b ON b.id = g.black_user_id '
-        . 'WHERE g.public_id = ? LIMIT 1'
-    );
-    $statement->bind_param('s', $gamePublicId);
-    $statement->execute();
-    $game = $statement->get_result()->fetch_assoc();
-    $statement->close();
-    if (!$game) {
+    $gamePublicId = chessGameplayValidatePublicId($_GET['game'] ?? '');
+    $game = chessGameplayLoadGame($chessDb, $gamePublicId, $userId, false);
+    if ($game === null) {
         http_response_code(404);
         throw new RuntimeException('This online match does not exist.');
     }
-    if ($userId !== (int) $game['white_user_id'] && $userId !== (int) $game['black_user_id']) {
-        http_response_code(403);
-        throw new RuntimeException('You are not a player in this online match.');
-    }
-
-    $isWhite = $userId === (int) $game['white_user_id'];
-    $opponentName = $isWhite ? (string) $game['black_name'] : (string) $game['white_name'];
-    $opponentRating = $isWhite ? (int) $game['black_rating'] : (int) $game['white_rating'];
-    $playerColor = $isWhite ? 'White' : 'Black';
-    $stake = (int) $game['coin_stake'];
+    $viewerColor = chessGameplayViewerColor($game, $userId);
+    $opponentName = $viewerColor === 'white' ? (string) $game['black_name'] : (string) $game['white_name'];
 } catch (Throwable $error) {
     $pageError = $error->getMessage();
 }
@@ -66,33 +39,176 @@ try {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow,noarchive">
-    <title>Online Match · NN Chess Arena</title>
-    <style>
-        *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(circle at 50% 0,#4a2115,#120806 55%);color:#fff7e9;font-family:Inter,system-ui,sans-serif}.handoff{width:min(520px,100%);padding:24px;border:1px solid rgba(255,211,126,.32);border-radius:24px;background:linear-gradient(180deg,#361a12,#170a07);box-shadow:0 25px 70px rgba(0,0,0,.5);text-align:center}.crest{font-size:58px}.handoff h1{margin:8px 0;color:#ffd47b;font-family:Georgia,serif}.handoff p{color:#ccbbaa;line-height:1.55}.match-card{margin:20px 0;padding:16px;border:1px solid rgba(255,211,126,.2);border-radius:18px;background:#24110c}.versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.player{padding:12px;border-radius:14px;background:#351b12}.player strong,.player small{display:block}.player small{margin-top:4px;color:#c9b7a5}.vs{color:#e95a4f;font-family:Georgia,serif;font-weight:900}.facts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}.facts span{padding:6px 9px;border-radius:999px;background:#44251a;color:#efd8ba;font-size:12px}.notice{padding:12px;border-radius:14px;background:#2b1b0f;color:#f7d899;font-size:13px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.actions a{display:grid;place-items:center;min-height:48px;border:1px solid rgba(255,211,126,.25);border-radius:14px;color:white;text-decoration:none;background:#3b2017;font-weight:800}.actions a:first-child{background:linear-gradient(180deg,#d2473d,#94241f)}.error{color:#ffaaa3}
-    </style>
+    <meta name="googlebot" content="noindex,nofollow,noarchive">
+    <meta name="description" content="Play a live Quick Play match in NN Chess Arena.">
+    <title>Online Match | NN Chess Arena</title>
+    <link rel="stylesheet" href="assets/css/app.css?v=20260801-2">
+    <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
+    <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
+    <link rel="stylesheet" href="assets/css/online-game.css?v=20260803-1">
 </head>
-<body>
-<section class="handoff">
-    <?php if (isset($pageError)): ?>
-        <div class="crest">⚠️</div>
+<body class="kingdom-body battle-body online-game-body"
+    data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
+    data-viewer-color="<?php echo isset($viewerColor) ? htmlspecialchars($viewerColor, ENT_QUOTES, 'UTF-8') : ''; ?>">
+<?php if (isset($pageError)): ?>
+<main class="online-error-shell">
+    <section class="online-error-card">
+        <div aria-hidden="true">⚠️</div>
         <h1>Match unavailable</h1>
-        <p class="error"><?php echo htmlspecialchars($pageError, ENT_QUOTES, 'UTF-8'); ?></p>
-        <div class="actions"><a href="play-friend.php">Friend tables</a><a href="index.php">Main lobby</a></div>
-    <?php else: ?>
-        <div class="crest">♚</div>
-        <h1>Online match created</h1>
-        <p>The universal countdown completed successfully and both players are now locked into this server match.</p>
-        <div class="match-card">
-            <div class="versus">
-                <div class="player"><strong><?php echo htmlspecialchars((string) $player['displayName'], ENT_QUOTES, 'UTF-8'); ?></strong><small><?php echo $playerColor; ?> · Rating <?php echo (int) $player['rating']; ?></small></div>
-                <div class="vs">VS</div>
-                <div class="player"><strong><?php echo htmlspecialchars($opponentName, ENT_QUOTES, 'UTF-8'); ?></strong><small>Rating <?php echo $opponentRating; ?></small></div>
-            </div>
-            <div class="facts"><span><?php echo (int) $game['base_minutes']; ?> min</span><span>+<?php echo (int) $game['increment_seconds']; ?> sec</span><span><?php echo number_format($stake); ?> coins each</span></div>
+        <p><?php echo htmlspecialchars($pageError, ENT_QUOTES, 'UTF-8'); ?></p>
+        <div><a href="./">Main lobby</a><a href="play-friend.php">Friend tables</a></div>
+    </section>
+</main>
+<?php else: ?>
+<div class="mobile-arena battle-arena online-arena">
+    <header class="kingdom-topbar battle-topbar online-topbar">
+        <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
+        <div class="online-match-identity">
+            <strong>QUICK PLAY</strong>
+            <small id="onlineConnectionLabel">Connecting to match…</small>
         </div>
-        <div class="notice">The table, lobby, invitation and countdown workflow is active. Real-time online move synchronization will be connected to this match record in the next gameplay phase.</div>
-        <div class="actions"><a href="play-friend.php">Friend tables</a><a href="index.php">Main lobby</a></div>
-    <?php endif; ?>
-</section>
+        <div class="top-actions">
+            <button id="onlineRefresh" type="button" aria-label="Refresh match state" title="Refresh match">↻</button>
+            <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button>
+            <button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
+        </div>
+    </header>
+
+    <main class="battle-main online-main" aria-busy="true">
+        <section class="versus-card online-versus-card">
+            <div class="fighter white-fighter" id="whiteFighter">
+                <span class="online-presence-dot" id="whitePresence" aria-label="White presence"></span>
+                <div class="fighter-avatar" id="whiteAvatar">W</div>
+                <strong id="whiteName">White</strong>
+                <small id="whiteMeta">Rating —</small>
+                <b id="whiteClock">--:--</b>
+                <div class="fighter-capture-row"><span>Captured</span><div id="whiteCaptured" class="captured-piece-tray"></div></div>
+            </div>
+            <div class="stake-panel online-stake-panel">
+                <span id="onlineStake">— coins</span>
+                <strong>VS</strong>
+                <small id="onlineTimeControl">—</small>
+                <em id="moveClock" hidden>Move —</em>
+            </div>
+            <div class="fighter black-fighter" id="blackFighter">
+                <span class="online-presence-dot" id="blackPresence" aria-label="Black presence"></span>
+                <div class="fighter-avatar" id="blackAvatar">B</div>
+                <strong id="blackName">Black</strong>
+                <small id="blackMeta">Rating —</small>
+                <b id="blackClock">--:--</b>
+                <div class="fighter-capture-row"><span>Captured</span><div id="blackCaptured" class="captured-piece-tray"></div></div>
+            </div>
+        </section>
+
+        <section class="battle-status online-status" aria-live="polite">
+            <div id="onlineTurnBadge" class="online-turn-badge">♟</div>
+            <div><small id="onlineStatusKicker">MATCH STATUS</small><h1 id="gameStatus">Loading board…</h1><p id="gameMessage">Please keep this page open during matchmaking and play.</p></div>
+            <div id="onlineSyncBadge" class="online-sync-badge">SYNC</div>
+        </section>
+
+        <aside class="online-opponent-alert" id="opponentAlert" hidden>
+            <span aria-hidden="true">📶</span>
+            <div><strong id="opponentAlertTitle">Opponent reconnecting</strong><small id="opponentAlertMessage">Their reconnect window is active.</small></div>
+            <button id="claimDisconnect" type="button" hidden>Claim Result</button>
+        </aside>
+
+        <section class="royal-board-frame online-board-frame">
+            <div class="board-coins"><span>♜</span><b>NN</b><span>♖</span></div>
+            <div id="chessboard" class="chessboard online-chessboard" role="grid" aria-label="Live online chessboard"></div>
+            <div class="online-board-lock" id="boardLock"><span class="online-loader"></span><strong>Synchronizing match…</strong></div>
+        </section>
+
+        <section class="battle-tools online-tools">
+            <button id="flipBoard" class="round-wood" type="button" title="Flip board">⟳</button>
+            <button id="showMoves" class="round-wood" type="button" title="Move history">📜</button>
+            <button id="offerDraw" class="round-wood draw-tool" type="button" title="Offer draw">🤝</button>
+            <button id="resignGame" class="round-wood danger-tool" type="button" title="Resign">🏳</button>
+        </section>
+
+        <section class="battle-history online-history" id="historyPanel" hidden>
+            <div class="panel-title"><h2>Move History</h2><span id="moveCount">0</span></div>
+            <ol id="moveHistory" class="move-history"><li class="empty-history">No moves yet</li></ol>
+        </section>
+    </main>
+</div>
+
+<aside class="connection-recovery online-recovery" id="connectionRecovery" data-state="offline" role="status" aria-live="polite" hidden>
+    <span class="connection-state-dot" aria-hidden="true"></span>
+    <div class="connection-recovery-copy"><strong id="connectionRecoveryTitle">Connection interrupted</strong><small id="connectionRecoveryMessage">Trying to restore the server position.</small></div>
+    <div class="connection-recovery-actions"><button id="retryConnection" type="button">Retry</button></div>
+</aside>
+
+<div class="arena-modal match-action-modal" id="promotionModal" hidden>
+    <div class="modal-backdrop"></div>
+    <section class="stone-dialog match-action-dialog promotion-dialog" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+        <div class="match-notice-icon" aria-hidden="true">♙</div>
+        <h2 id="promotionTitle">Promote Pawn</h2>
+        <p>Choose the piece for your promoted pawn.</p>
+        <div class="promotion-options">
+            <button type="button" data-promotion="q" aria-label="Promote to queen">♛<small>Queen</small></button>
+            <button type="button" data-promotion="r" aria-label="Promote to rook">♜<small>Rook</small></button>
+            <button type="button" data-promotion="b" aria-label="Promote to bishop">♝<small>Bishop</small></button>
+            <button type="button" data-promotion="n" aria-label="Promote to knight">♞<small>Knight</small></button>
+        </div>
+        <button class="match-action-close" type="button" data-promotion-cancel>Cancel</button>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal" id="resignModal" hidden>
+    <div class="modal-backdrop" data-resign-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="resignTitle">
+        <div class="match-notice-icon" aria-hidden="true">🏳️</div>
+        <h2 id="resignTitle">Resign Match?</h2>
+        <p>Your opponent will win the game and the match pot.</p>
+        <div class="match-confirm-actions"><button class="match-confirm-button" type="button" data-resign-close>Keep Playing</button><button class="match-confirm-button confirm-danger" id="confirmResign" type="button">Resign</button></div>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal" id="drawResponseModal" hidden>
+    <div class="modal-backdrop"></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="drawResponseTitle">
+        <div class="match-notice-icon" aria-hidden="true">🤝</div>
+        <h2 id="drawResponseTitle">Draw Offer</h2>
+        <p id="drawResponseMessage"><?php echo htmlspecialchars($opponentName, ENT_QUOTES, 'UTF-8'); ?> offered a draw.</p>
+        <div class="match-confirm-actions"><button class="match-confirm-button" id="declineDraw" type="button">Decline</button><button class="match-confirm-button confirm-draw" id="acceptDraw" type="button">Accept Draw</button></div>
+    </section>
+</div>
+
+<div class="arena-modal match-action-modal match-notice-modal" id="onlineNoticeModal" hidden>
+    <div class="modal-backdrop" data-notice-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="onlineNoticeTitle">
+        <div class="match-notice-icon" id="onlineNoticeIcon" aria-hidden="true">♟</div>
+        <h2 id="onlineNoticeTitle">Match Notice</h2>
+        <p id="onlineNoticeMessage"></p>
+        <button class="match-action-close" type="button" data-notice-close>Continue</button>
+    </section>
+</div>
+
+<div class="arena-modal checkmate-modal online-result-modal" id="resultModal" hidden>
+    <div class="modal-backdrop checkmate-backdrop"></div>
+    <section class="stone-dialog checkmate-dialog" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="victory-rays" aria-hidden="true"></div>
+        <p class="checkmate-label" id="resultLabel">MATCH COMPLETE</p>
+        <div class="victory-trophy" id="resultIcon" aria-hidden="true"><span class="trophy-crown">♛</span><span class="trophy-cup">🏆</span><span class="trophy-glow"></span></div>
+        <h2 id="resultTitle">Result</h2>
+        <p id="resultMessage"></p>
+        <p class="online-coin-result" id="resultCoins"></p>
+        <div class="checkmate-actions"><a class="dialog-button play" href="./?quick=1">♟ Quick Play Again</a><a class="dialog-button checkmate-lobby-button" href="./">Back to Lobby</a></div>
+    </section>
+</div>
+
+<?php require __DIR__ . '/includes/board-settings.php'; ?>
+<?php require __DIR__ . '/includes/sound-settings.php'; ?>
+<script>
+window.NNOnlineGameConfig = Object.freeze({
+    gameId: <?php echo json_encode($gamePublicId, JSON_UNESCAPED_SLASHES); ?>,
+    csrfToken: <?php echo json_encode(chessApiCsrfToken(), JSON_UNESCAPED_SLASHES); ?>,
+    viewerColor: <?php echo json_encode($viewerColor, JSON_UNESCAPED_SLASHES); ?>
+});
+</script>
+<script src="assets/js/board-preferences.js?v=20260801-3"></script>
+<script src="assets/js/sound-manager.js?v=20260801-5"></script>
+<script src="assets/js/online-game.js?v=20260803-1"></script>
+<?php endif; ?>
 </body>
 </html>

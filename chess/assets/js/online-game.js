@@ -1,0 +1,688 @@
+(() => {
+    'use strict';
+
+    const config = window.NNOnlineGameConfig || {};
+    const gameId = String(config.gameId || '');
+    const endpoint = 'api/v1/game.php';
+    const boardElement = document.getElementById('chessboard');
+    if (!gameId || !boardElement) return;
+
+    const files = ['a','b','c','d','e','f','g','h'];
+    const glyphs = {
+        P:'♙', N:'♘', B:'♗', R:'♖', Q:'♕', K:'♔',
+        p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'
+    };
+    const initialCounts = { P:8,N:2,B:2,R:2,Q:1,K:1,p:8,n:2,b:2,r:2,q:1,k:1 };
+    const elements = Object.fromEntries([
+        'whiteFighter','blackFighter','whitePresence','blackPresence','whiteAvatar','blackAvatar',
+        'whiteName','blackName','whiteMeta','blackMeta','whiteClock','blackClock','onlineStake',
+        'onlineTimeControl','moveClock','onlineConnectionLabel','onlineTurnBadge','onlineStatusKicker',
+        'gameStatus','gameMessage','onlineSyncBadge','opponentAlert','opponentAlertTitle',
+        'opponentAlertMessage','claimDisconnect','boardLock','flipBoard','showMoves','offerDraw',
+        'resignGame','historyPanel','moveCount','moveHistory','whiteCaptured','blackCaptured',
+        'connectionRecovery','connectionRecoveryTitle','connectionRecoveryMessage','retryConnection',
+        'onlineRefresh','promotionModal','resignModal','confirmResign','drawResponseModal',
+        'drawResponseMessage','acceptDraw','declineDraw','onlineNoticeModal','onlineNoticeIcon',
+        'onlineNoticeTitle','onlineNoticeMessage','resultModal','resultLabel','resultTitle',
+        'resultMessage','resultCoins','resultIcon'
+    ].map(id => [id, document.getElementById(id)]));
+
+    const runtime = {
+        data: null,
+        csrfToken: String(config.csrfToken || ''),
+        connected: false,
+        busy: false,
+        selected: '',
+        flipped: String(config.viewerColor || '') === 'black',
+        pollTimer: null,
+        clockTimer: null,
+        snapshotAt: performance.now(),
+        snapshotWhiteMs: 0,
+        snapshotBlackMs: 0,
+        snapshotMoveMs: null,
+        pendingPromotion: null,
+        lastRenderedPly: 0,
+        resultShown: false,
+        drawVersionShown: 0,
+        consecutiveErrors: 0
+    };
+
+    function setHidden(element, hidden) {
+        if (element) element.hidden = Boolean(hidden);
+    }
+
+    function initials(name) {
+        const parts = String(name || 'Player').trim().split(/\s+/).filter(Boolean);
+        return (parts.length > 1 ? parts[0][0] + parts.at(-1)[0] : parts[0]?.[0] || 'P').toUpperCase();
+    }
+
+    function renderAvatar(element, player, fallback) {
+        if (!element) return;
+        element.replaceChildren();
+        const url = String(player?.avatarUrl || '');
+        if (url) {
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = '';
+            image.referrerPolicy = 'no-referrer';
+            element.appendChild(image);
+        } else {
+            element.textContent = initials(player?.displayName || fallback);
+        }
+    }
+
+    function showModal(modal) {
+        if (!modal) return;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => modal.classList.add('action-active','notice-active'));
+    }
+
+    function closeModal(modal) {
+        if (!modal) return;
+        modal.classList.remove('action-active','notice-active');
+        modal.hidden = true;
+        if (!document.querySelector('.arena-modal:not([hidden])')) document.body.style.overflow = '';
+    }
+
+    function showNotice(icon, title, message) {
+        elements.onlineNoticeIcon.textContent = icon;
+        elements.onlineNoticeTitle.textContent = title;
+        elements.onlineNoticeMessage.textContent = message;
+        showModal(elements.onlineNoticeModal);
+    }
+
+    function apiErrorMessage(payload, fallback = 'The match could not be updated.') {
+        return String(payload?.error?.message || fallback);
+    }
+
+    async function api(method = 'GET', body = null) {
+        const headers = { Accept:'application/json' };
+        let url = endpoint + '?game=' + encodeURIComponent(gameId);
+        if (body !== null) {
+            url = endpoint;
+            headers['Content-Type'] = 'application/json';
+            headers['X-CSRF-Token'] = runtime.csrfToken;
+        }
+        const response = await fetch(url, {
+            method,
+            credentials:'same-origin',
+            cache:'no-store',
+            headers,
+            body:body === null ? null : JSON.stringify({ gameId, ...body })
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+            const error = new Error(apiErrorMessage(payload));
+            error.code = String(payload?.error?.code || 'game_request_failed');
+            error.details = payload?.error?.details || {};
+            throw error;
+        }
+        const data = payload.data || {};
+        if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
+        return data;
+    }
+
+    function parseFen(fen) {
+        const placement = String(fen || '').trim().split(/\s+/)[0] || '';
+        const board = new Map();
+        const ranks = placement.split('/');
+        ranks.forEach((rankText, rankIndex) => {
+            let fileIndex = 0;
+            for (const token of rankText) {
+                if (/\d/.test(token)) {
+                    fileIndex += Number(token);
+                    continue;
+                }
+                if (fileIndex < 8) {
+                    const square = files[fileIndex] + String(8 - rankIndex);
+                    board.set(square, token);
+                }
+                fileIndex += 1;
+            }
+        });
+        return board;
+    }
+
+    function pieceColor(piece) {
+        return piece && piece === piece.toUpperCase() ? 'white' : 'black';
+    }
+
+    function displaySquares() {
+        const ranks = runtime.flipped ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
+        const displayFiles = runtime.flipped ? [...files].reverse() : files;
+        return ranks.flatMap(rank => displayFiles.map(file => file + rank));
+    }
+
+    function legalByFrom() {
+        const map = new Map();
+        for (const move of runtime.data?.legalMoves || []) {
+            const list = map.get(move.from) || [];
+            list.push(move);
+            map.set(move.from, list);
+        }
+        return map;
+    }
+
+    function findKingSquare(board, color) {
+        const target = color === 'white' ? 'K' : 'k';
+        for (const [square, piece] of board.entries()) if (piece === target) return square;
+        return '';
+    }
+
+    function renderBoard() {
+        const data = runtime.data;
+        if (!data) return;
+        const board = parseFen(data.fen);
+        const byFrom = legalByFrom();
+        const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
+        const legalTargets = new Set(selectedMoves.map(move => move.to));
+        const captureTargets = new Set(selectedMoves.filter(move => move.capture).map(move => move.to));
+        const lastFrom = data.lastMove?.from || '';
+        const lastTo = data.lastMove?.to || '';
+        const checkedKing = data.inCheck ? findKingSquare(board, data.turn) : '';
+        const canInteract = data.status === 'active' && runtime.connected && !runtime.busy
+            && data.viewerColor === data.turn && (data.legalMoves || []).length > 0;
+
+        boardElement.replaceChildren();
+        displaySquares().forEach((squareName, index) => {
+            const fileIndex = files.indexOf(squareName[0]);
+            const rank = Number(squareName[1]);
+            const square = document.createElement('button');
+            square.type = 'button';
+            square.className = 'square ' + ((fileIndex + rank) % 2 === 0 ? 'dark' : 'light');
+            square.dataset.square = squareName;
+            square.setAttribute('role', 'gridcell');
+            square.setAttribute('aria-label', squareName);
+            if (runtime.selected === squareName) square.classList.add('selected');
+            if (legalTargets.has(squareName)) square.classList.add('legal');
+            if (captureTargets.has(squareName)) square.classList.add('capture');
+            if (squareName === lastFrom || squareName === lastTo) square.classList.add('last-move');
+            if (squareName === checkedKing) square.classList.add('king-in-check');
+
+            const piece = board.get(squareName);
+            if (piece) {
+                const glyph = document.createElement('span');
+                glyph.className = 'piece-glyph ' + pieceColor(piece);
+                glyph.textContent = glyphs[piece] || '';
+                glyph.setAttribute('aria-hidden', 'true');
+                square.appendChild(glyph);
+                square.setAttribute('aria-label', `${squareName}, ${pieceColor(piece)} piece`);
+            }
+            const displayFileIndex = index % 8;
+            const displayRankIndex = Math.floor(index / 8);
+            if (displayFileIndex === 0) {
+                const label = document.createElement('span');
+                label.className = 'coord rank';
+                label.textContent = squareName[1];
+                square.appendChild(label);
+            }
+            if (displayRankIndex === 7) {
+                const label = document.createElement('span');
+                label.className = 'coord file';
+                label.textContent = squareName[0];
+                square.appendChild(label);
+            }
+            square.disabled = !canInteract && !byFrom.has(squareName);
+            square.addEventListener('click', () => handleSquare(squareName, piece, byFrom));
+            boardElement.appendChild(square);
+        });
+    }
+
+    function handleSquare(squareName, piece, byFrom) {
+        const data = runtime.data;
+        if (!data || runtime.busy || !runtime.connected || data.status !== 'active') return;
+        if (data.viewerColor !== data.turn) {
+            showNotice('⏳', 'Opponent Turn', 'Wait for your opponent to make a move.');
+            return;
+        }
+        const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
+        const destinationMoves = selectedMoves.filter(move => move.to === squareName);
+        if (destinationMoves.length) {
+            const promotions = destinationMoves.filter(move => move.promotion);
+            if (promotions.length > 1) {
+                runtime.pendingPromotion = { from:runtime.selected, to:squareName };
+                showModal(elements.promotionModal);
+                return;
+            }
+            submitMove(runtime.selected, squareName, destinationMoves[0].promotion || null);
+            return;
+        }
+        const ownPiece = piece && pieceColor(piece) === data.viewerColor;
+        if (ownPiece && byFrom.has(squareName)) {
+            runtime.selected = squareName;
+            renderBoard();
+            window.NNSound?.play?.('click');
+            return;
+        }
+        runtime.selected = '';
+        renderBoard();
+    }
+
+    function formatClock(milliseconds) {
+        const safe = Math.max(0, Math.ceil(Number(milliseconds || 0) / 1000));
+        const minutes = Math.floor(safe / 60);
+        const seconds = String(safe % 60).padStart(2, '0');
+        return `${minutes}:${seconds}`;
+    }
+
+    function currentClockValues() {
+        const data = runtime.data;
+        if (!data) return { white:0, black:0, move:null };
+        let white = runtime.snapshotWhiteMs;
+        let black = runtime.snapshotBlackMs;
+        let move = runtime.snapshotMoveMs;
+        if (data.status === 'active' && runtime.connected) {
+            const elapsed = Math.max(0, performance.now() - runtime.snapshotAt);
+            if (data.turn === 'white') white = Math.max(0, white - elapsed);
+            else black = Math.max(0, black - elapsed);
+            if (move !== null) move = Math.max(0, move - elapsed);
+        }
+        return { white, black, move };
+    }
+
+    function renderClockTick() {
+        if (!runtime.data) return;
+        const clocks = currentClockValues();
+        elements.whiteClock.textContent = formatClock(clocks.white);
+        elements.blackClock.textContent = formatClock(clocks.black);
+        elements.whiteClock.classList.toggle('clock-low', clocks.white <= 60000);
+        elements.blackClock.classList.toggle('clock-low', clocks.black <= 60000);
+        if (clocks.move === null || runtime.data.status !== 'active') {
+            setHidden(elements.moveClock, true);
+        } else {
+            setHidden(elements.moveClock, false);
+            elements.moveClock.textContent = 'Move ' + formatClock(clocks.move);
+        }
+        renderOpponentCountdown();
+    }
+
+    function playerName(color) {
+        return String(runtime.data?.players?.[color]?.displayName || (color === 'white' ? 'White' : 'Black'));
+    }
+
+    function opponentColor() {
+        return runtime.data?.viewerColor === 'white' ? 'black' : 'white';
+    }
+
+    function renderPlayers() {
+        const data = runtime.data;
+        if (!data) return;
+        for (const color of ['white','black']) {
+            const player = data.players[color] || {};
+            const prefix = color === 'white' ? 'white' : 'black';
+            renderAvatar(elements[prefix + 'Avatar'], player, color[0].toUpperCase());
+            elements[prefix + 'Name'].textContent = player.displayName || color;
+            elements[prefix + 'Meta'].textContent = `${color[0].toUpperCase() + color.slice(1)} · Rating ${Number(player.rating || 1200)}`;
+            elements[prefix + 'Fighter'].classList.toggle('is-viewer', data.viewerColor === color);
+            elements[prefix + 'Fighter'].classList.toggle('is-turn', data.status === 'active' && data.turn === color);
+        }
+        const viewerDot = data.viewerColor === 'white' ? elements.whitePresence : elements.blackPresence;
+        const opponentDot = data.viewerColor === 'white' ? elements.blackPresence : elements.whitePresence;
+        viewerDot.className = 'online-presence-dot online';
+        opponentDot.className = 'online-presence-dot ' + (data.opponentOnline ? 'online' : 'offline');
+        elements.onlineStake.textContent = Number(data.coinStake || 0).toLocaleString('en-IN') + ' coins';
+        elements.onlineTimeControl.textContent = `${data.baseMinutes}+${data.incrementSeconds} online`;
+    }
+
+    function resultDescription(termination) {
+        const reasons = {
+            checkmate:'Checkmate decided the battle.',
+            stalemate:'The board reached stalemate.',
+            fifty_move:'Draw by the fifty-move rule.',
+            insufficient_material:'Neither side had enough material to checkmate.',
+            threefold_repetition:'The same position appeared three times.',
+            timeout:'The game clock expired.',
+            timeout_insufficient_material:'The clock expired, but checkmate was impossible with the remaining material.',
+            move_timeout:'The per-move timer expired.',
+            resignation:'A player resigned the match.',
+            draw_agreement:'Both players agreed to a draw.',
+            disconnect:'The opponent did not reconnect within the grace period.',
+            disconnect_before_first_move:'The match was cancelled before the first move.',
+            unplayed_cancelled:'The untouched match was cancelled.',
+        };
+        return reasons[String(termination || '')] || 'The online match has ended.';
+    }
+
+    function renderStatus() {
+        const data = runtime.data;
+        if (!data) return;
+        elements.onlineStatusKicker.textContent = data.status === 'active' ? 'MATCH STATUS' : 'FINAL RESULT';
+        elements.onlineTurnBadge.textContent = data.turn === 'white' ? '♙' : '♟';
+        if (data.status === 'active') {
+            const yourTurn = data.turn === data.viewerColor;
+            const turnName = playerName(data.turn);
+            if (data.inCheck) {
+                elements.gameStatus.textContent = yourTurn ? 'Check — Your move' : `${turnName} is in check`;
+            } else {
+                elements.gameStatus.textContent = yourTurn ? 'Your move' : `${turnName} to move`;
+            }
+            elements.gameMessage.textContent = yourTurn
+                ? 'Choose a highlighted legal move. The server validates every move.'
+                : 'The board will update automatically when your opponent moves.';
+        } else {
+            const labels = { win:'You won', loss:'You lost', draw:'Match drawn', cancelled:'Match cancelled' };
+            elements.gameStatus.textContent = labels[data.outcome] || 'Match complete';
+            elements.gameMessage.textContent = resultDescription(data.termination);
+        }
+    }
+
+    function renderCaptured() {
+        const board = parseFen(runtime.data?.fen || '');
+        const counts = {};
+        for (const piece of board.values()) counts[piece] = (counts[piece] || 0) + 1;
+        const missing = {};
+        for (const [piece, total] of Object.entries(initialCounts)) missing[piece] = Math.max(0, total - (counts[piece] || 0));
+        const fill = (element, pieces) => {
+            element.replaceChildren();
+            for (const piece of pieces) {
+                for (let i = 0; i < missing[piece]; i += 1) {
+                    const span = document.createElement('span');
+                    span.className = 'captured-piece-glyph ' + pieceColor(piece);
+                    span.textContent = glyphs[piece];
+                    element.appendChild(span);
+                }
+            }
+        };
+        fill(elements.whiteCaptured, ['q','r','b','n','p']);
+        fill(elements.blackCaptured, ['Q','R','B','N','P']);
+    }
+
+    function renderHistory() {
+        const moves = runtime.data?.moves || [];
+        elements.moveCount.textContent = String(moves.length);
+        elements.moveHistory.replaceChildren();
+        if (!moves.length) {
+            const empty = document.createElement('li');
+            empty.className = 'empty-history';
+            empty.textContent = 'No moves yet';
+            elements.moveHistory.appendChild(empty);
+            return;
+        }
+        for (let index = 0; index < moves.length; index += 2) {
+            const item = document.createElement('li');
+            const white = moves[index];
+            const black = moves[index + 1];
+            item.textContent = `${Math.floor(index / 2) + 1}. ${white?.san || ''}${black ? '  ' + black.san : ''}`;
+            if (index + 2 >= moves.length) item.classList.add('current-move');
+            elements.moveHistory.appendChild(item);
+        }
+    }
+
+    function renderDrawOffer() {
+        const offer = runtime.data?.drawOffer;
+        if (!offer) {
+            elements.offerDraw.textContent = '🤝';
+            elements.offerDraw.title = 'Offer draw';
+            closeModal(elements.drawResponseModal);
+            return;
+        }
+        if (offer.status === 'offered') {
+            elements.offerDraw.textContent = '✕';
+            elements.offerDraw.title = 'Cancel draw offer';
+            return;
+        }
+        elements.offerDraw.textContent = '🤝';
+        elements.drawResponseMessage.textContent = `${playerName(opponentColor())} offered a draw. Accepting returns both stakes.`;
+        if (runtime.drawVersionShown !== runtime.data.version) {
+            runtime.drawVersionShown = runtime.data.version;
+            showModal(elements.drawResponseModal);
+            window.NNSound?.play?.('check');
+        }
+    }
+
+    function renderOpponentCountdown() {
+        const data = runtime.data;
+        if (!data || data.status !== 'active' || data.opponentOnline) {
+            setHidden(elements.opponentAlert, true);
+            return;
+        }
+        setHidden(elements.opponentAlert, false);
+        const elapsedLocal = Math.floor(Math.max(0, performance.now() - runtime.snapshotAt) / 1000);
+        const age = Number(data.opponentPresenceAgeSeconds || 0) + elapsedLocal;
+        const remaining = Math.max(0, Number(data.disconnectGraceSeconds || 60) - age);
+        if (remaining > 0) {
+            elements.opponentAlertTitle.textContent = `${playerName(opponentColor())} disconnected`;
+            elements.opponentAlertMessage.textContent = `Reconnect grace: ${remaining}s. The match stays safe.`;
+            setHidden(elements.claimDisconnect, true);
+        } else {
+            elements.opponentAlertTitle.textContent = 'Opponent did not reconnect';
+            elements.opponentAlertMessage.textContent = (data.moves || []).length
+                ? 'You may claim the match result.'
+                : 'You may cancel this unplayed match and recover the stake.';
+            setHidden(elements.claimDisconnect, false);
+            elements.claimDisconnect.textContent = (data.moves || []).length ? 'Claim Win' : 'Cancel & Refund';
+        }
+    }
+
+    function showResult() {
+        const data = runtime.data;
+        if (!data || data.status === 'active' || runtime.resultShown) return;
+        runtime.resultShown = true;
+        const labels = {
+            win:['VICTORY','You Won!','🏆'],
+            loss:['DEFEAT','Opponent Won','⚔️'],
+            draw:['HONOURABLE DRAW','Match Drawn','🤝'],
+            cancelled:['MATCH CANCELLED','Stake Protected','🛡️']
+        };
+        const [label, title, icon] = labels[data.outcome] || ['MATCH COMPLETE','Result','♟'];
+        elements.resultLabel.textContent = label;
+        elements.resultTitle.textContent = title;
+        elements.resultMessage.textContent = resultDescription(data.termination);
+        elements.resultCoins.textContent = data.coinMessage || '';
+        elements.resultIcon.querySelector('.trophy-cup').textContent = icon;
+        showModal(elements.resultModal);
+        window.NNSound?.play?.(data.outcome === 'win' ? 'reward' : 'gameover');
+    }
+
+    function renderConnection() {
+        elements.onlineSyncBadge.className = 'online-sync-badge ' + (runtime.connected ? 'live' : 'error');
+        elements.onlineSyncBadge.textContent = runtime.connected ? 'LIVE' : 'RETRY';
+        elements.onlineConnectionLabel.textContent = runtime.connected
+            ? `Live with ${playerName(opponentColor())}`
+            : 'Reconnecting to server…';
+        setHidden(elements.connectionRecovery, runtime.connected);
+        if (!runtime.connected) {
+            elements.connectionRecoveryTitle.textContent = 'Connection interrupted';
+            elements.connectionRecoveryMessage.textContent = 'Moves are paused until the server position is restored.';
+        }
+    }
+
+    function renderActions() {
+        const active = runtime.data?.status === 'active';
+        elements.offerDraw.disabled = !active || runtime.busy || !runtime.connected;
+        elements.resignGame.disabled = !active || runtime.busy || !runtime.connected;
+        elements.flipBoard.disabled = !runtime.data;
+    }
+
+    function setBoardLock(message = '') {
+        if (!message) {
+            setHidden(elements.boardLock, true);
+            return;
+        }
+        elements.boardLock.querySelector('strong').textContent = message;
+        setHidden(elements.boardLock, false);
+    }
+
+    function playMoveSound(previousPly, data) {
+        const moves = data.moves || [];
+        if (moves.length <= previousPly) return;
+        const san = String(moves.at(-1)?.san || '');
+        if (san.includes('#') || san.includes('+')) window.NNSound?.play?.('check');
+        else if (/O-O/.test(san)) window.NNSound?.play?.('castle');
+        else if (san.includes('=')) window.NNSound?.play?.('promotion');
+        else if (san.includes('x')) window.NNSound?.play?.('capture');
+        else window.NNSound?.play?.('move');
+    }
+
+    function applyData(data, playSound = true) {
+        const previousPly = runtime.data?.moves?.length || 0;
+        runtime.data = data;
+        runtime.connected = true;
+        runtime.consecutiveErrors = 0;
+        runtime.snapshotAt = performance.now();
+        runtime.snapshotWhiteMs = Number(data.whiteTimeMs || 0);
+        runtime.snapshotBlackMs = Number(data.blackTimeMs || 0);
+        runtime.snapshotMoveMs = data.moveTimeRemainingMs === null ? null : Number(data.moveTimeRemainingMs);
+        runtime.selected = '';
+        document.querySelector('.online-main')?.setAttribute('aria-busy', 'false');
+        setBoardLock('');
+        renderPlayers();
+        renderStatus();
+        renderCaptured();
+        renderHistory();
+        renderDrawOffer();
+        renderConnection();
+        renderActions();
+        renderBoard();
+        renderClockTick();
+        showResult();
+        if (playSound) playMoveSound(previousPly, data);
+        runtime.lastRenderedPly = data.moves?.length || 0;
+    }
+
+    function handleRequestError(error) {
+        runtime.connected = false;
+        runtime.consecutiveErrors += 1;
+        renderConnection();
+        renderActions();
+        runtime.selected = '';
+        renderBoard();
+        if (!runtime.data) setBoardLock('Waiting for server…');
+        if (error.code === 'game_finished' || error.code === 'stale_game_state' || error.code === 'not_your_turn') {
+            schedulePoll(100);
+            return;
+        }
+        if (runtime.consecutiveErrors === 1 && error.code !== 'game_request_failed') {
+            showNotice('⚠️', 'Match Update', error.message);
+        }
+    }
+
+    function schedulePoll(delay = 1200) {
+        clearTimeout(runtime.pollTimer);
+        if (document.visibilityState !== 'visible') return;
+        runtime.pollTimer = setTimeout(fetchState, delay);
+    }
+
+    async function fetchState() {
+        if (runtime.busy || document.visibilityState !== 'visible') return;
+        try {
+            const data = await api('GET');
+            applyData(data, true);
+            if (data.status === 'active') schedulePoll(1200);
+        } catch (error) {
+            handleRequestError(error);
+            schedulePoll(Math.min(5000, 1000 + runtime.consecutiveErrors * 700));
+        }
+    }
+
+    async function submitMove(from, to, promotion = null) {
+        if (runtime.busy || !runtime.data) return;
+        runtime.busy = true;
+        runtime.selected = '';
+        renderActions();
+        setBoardLock('Submitting legal move…');
+        try {
+            const data = await api('POST', {
+                action:'move', from, to, promotion, version:runtime.data.version
+            });
+            applyData(data, true);
+            if (data.status === 'active') schedulePoll(900);
+        } catch (error) {
+            window.NNSound?.play?.('invalid');
+            handleRequestError(error);
+            await fetchState();
+        } finally {
+            runtime.busy = false;
+            renderActions();
+            if (runtime.connected) setBoardLock('');
+        }
+    }
+
+    async function performAction(action, busyMessage = 'Updating match…') {
+        if (runtime.busy || !runtime.data) return;
+        runtime.busy = true;
+        renderActions();
+        setBoardLock(busyMessage);
+        try {
+            const data = await api('POST', { action, version:runtime.data.version });
+            applyData(data, false);
+            if (data.status === 'active') schedulePoll(600);
+        } catch (error) {
+            handleRequestError(error);
+            showNotice('⚠️', 'Action Not Completed', error.message);
+            await fetchState();
+        } finally {
+            runtime.busy = false;
+            renderActions();
+            if (runtime.connected) setBoardLock('');
+        }
+    }
+
+    elements.flipBoard.addEventListener('click', () => {
+        runtime.flipped = !runtime.flipped;
+        runtime.selected = '';
+        renderBoard();
+    });
+    elements.showMoves.addEventListener('click', () => {
+        elements.historyPanel.hidden = !elements.historyPanel.hidden;
+        if (!elements.historyPanel.hidden) elements.historyPanel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    });
+    elements.offerDraw.addEventListener('click', () => {
+        const action = runtime.data?.drawOffer?.status === 'offered' ? 'cancel_draw' : 'offer_draw';
+        performAction(action, action === 'offer_draw' ? 'Sending draw offer…' : 'Cancelling draw offer…');
+    });
+    elements.resignGame.addEventListener('click', () => showModal(elements.resignModal));
+    document.querySelectorAll('[data-resign-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.resignModal)));
+    elements.confirmResign.addEventListener('click', () => {
+        closeModal(elements.resignModal);
+        performAction('resign', 'Resigning match…');
+    });
+    elements.acceptDraw.addEventListener('click', () => {
+        closeModal(elements.drawResponseModal);
+        performAction('accept_draw', 'Accepting draw…');
+    });
+    elements.declineDraw.addEventListener('click', () => {
+        closeModal(elements.drawResponseModal);
+        performAction('decline_draw', 'Declining draw…');
+    });
+    elements.claimDisconnect.addEventListener('click', () => performAction('claim_disconnect', 'Resolving disconnect…'));
+    elements.retryConnection.addEventListener('click', fetchState);
+    elements.onlineRefresh.addEventListener('click', fetchState);
+    document.querySelectorAll('[data-notice-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.onlineNoticeModal)));
+    document.querySelectorAll('[data-promotion]').forEach(button => button.addEventListener('click', () => {
+        const pending = runtime.pendingPromotion;
+        runtime.pendingPromotion = null;
+        closeModal(elements.promotionModal);
+        if (pending) submitMove(pending.from, pending.to, button.dataset.promotion || 'q');
+    }));
+    document.querySelector('[data-promotion-cancel]')?.addEventListener('click', () => {
+        runtime.pendingPromotion = null;
+        closeModal(elements.promotionModal);
+        runtime.selected = '';
+        renderBoard();
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        [elements.promotionModal,elements.resignModal,elements.onlineNoticeModal]
+            .find(modal => modal && !modal.hidden && modal !== elements.resultModal)
+            ?.querySelector('[data-promotion-cancel],[data-resign-close],[data-notice-close]')?.click();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        clearTimeout(runtime.pollTimer);
+        if (document.visibilityState === 'visible') fetchState();
+    });
+    window.addEventListener('online', fetchState);
+    window.addEventListener('offline', () => {
+        runtime.connected = false;
+        renderConnection();
+        renderActions();
+        renderBoard();
+    });
+
+    runtime.clockTimer = setInterval(renderClockTick, 200);
+    setBoardLock('Synchronizing match…');
+    fetchState();
+})();

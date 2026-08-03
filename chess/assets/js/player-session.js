@@ -18,7 +18,7 @@
     function loadQuickPlay() {
         if (document.querySelector('script[data-nn-quick-play]')) return;
         const script = document.createElement('script');
-        script.src = 'assets/js/quick-play.js?v=20260803-1';
+        script.src = 'assets/js/quick-play.js?v=20260803-3';
         script.async = false;
         script.dataset.nnQuickPlay = '1';
         document.body.appendChild(script);
