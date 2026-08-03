@@ -98,13 +98,7 @@ function chessQuickPlayHeartbeat(mysqli $database, int $userId): void
 
 function chessQuickPlayFallbackStake(int $balance): int
 {
-    if ($balance >= 250) {
-        return 250;
-    }
-    if ($balance >= 100) {
-        return 100;
-    }
-    return 50;
+    return $balance >= 100 ? 100 : 50;
 }
 
 function chessQuickPlayLobby(mysqli $database): string
