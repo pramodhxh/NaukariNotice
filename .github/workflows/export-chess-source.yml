@@ -1,0 +1,33 @@
+name: Export Chess Source
+
+on:
+  push:
+    branches:
+      - agent/complete-quick-play-gameplay
+    paths:
+      - '.github/workflows/export-chess-source.yml'
+      - '.github/chess-source-trigger.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create source manifest
+        run: |
+          find chess -type f -print | sort > chess-source-manifest.txt
+
+      - name: Upload chess source
+        uses: actions/upload-artifact@v4
+        with:
+          name: nn-chess-source-snapshot
+          path: |
+            chess/
+            chess-source-manifest.txt
+          if-no-files-found: error
+          retention-days: 3
