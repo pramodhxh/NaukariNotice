@@ -38,7 +38,10 @@
         return theme;
     }
 
-    const savedTheme = applyTheme(storageGet() || DEFAULT_THEME);
+    const pageThemeValue = String(document.body?.dataset.boardTheme || '').trim();
+    const pageTheme = THEMES.has(pageThemeValue) ? pageThemeValue : '';
+    const savedTheme = applyTheme(pageTheme || storageGet() || DEFAULT_THEME);
+    if (pageTheme) storageSet(pageTheme);
 
     document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('boardSettingsModal');

@@ -31,6 +31,7 @@ jobs:
 
       - name: Check PHP syntax
         run: |
+          php -l chess/index.php
           php -l chess/play-online.php
           php -l chess/api/v1/game.php
           php -l chess/includes/chess-engine.php
@@ -40,15 +41,18 @@ jobs:
           php -l chess/tests/compact-quick-play-ui-contract.php
           php -l chess/tests/live-game-regression-contract.php
           php -l chess/tests/exact-premium-pieces-contract.php
+          php -l chess/tests/quick-play-theme-continuity-contract.php
 
       - name: Check JavaScript syntax
         run: |
+          node --check chess/assets/js/board-preferences.js
           node --check chess/assets/js/piece-assets.js
           node --check chess/assets/js/online-game.js
           node --check chess/assets/js/quick-play.js
           node --check chess/assets/js/player-session.js
           node --check chess/tests/compact-quick-play-ui-test.js
           node --check chess/tests/live-game-interaction-ui-test.js
+          node --check chess/tests/board-theme-handoff-ui-test.js
 
       - name: Run online gameplay tests
         run: |
@@ -57,9 +61,11 @@ jobs:
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
           php chess/tests/exact-premium-pieces-contract.php
+          php chess/tests/quick-play-theme-continuity-contract.php
           npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/board-theme-handoff-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
@@ -68,11 +74,13 @@ jobs:
       - name: Prepare deployment package
         run: |
           mkdir -p package/chess/api/v1 package/chess/assets/css package/chess/assets/js package/chess/includes package/chess/migrations
+          cp chess/index.php package/chess/
           cp chess/play-online.php package/chess/
           cp chess/api/v1/game.php package/chess/api/v1/
           cp chess/assets/css/online-game.css package/chess/assets/css/
           cp chess/assets/css/online-compact.css package/chess/assets/css/
           cp chess/assets/css/quick-play.css package/chess/assets/css/
+          cp chess/assets/js/board-preferences.js package/chess/assets/js/
           cp chess/assets/js/piece-assets.js package/chess/assets/js/
           cp chess/assets/js/online-game.js package/chess/assets/js/
           cp chess/assets/js/quick-play.js package/chess/assets/js/
@@ -84,11 +92,12 @@ jobs:
           NN Chess Arena - Complete Quick Play Gameplay
 
           1. Back up the database and current chess folder.
-          2. Run chess/migrations/007_complete_online_gameplay.sql.
+          2. Run chess/migrations/007_complete_online_gameplay.sql if it is not already applied.
           3. Upload files while preserving folder paths.
-          4. Open a fresh Quick Play match with two permanent accounts.
+          4. Close old browser/app tabs and open a fresh Quick Play match with two permanent accounts.
 
           Included:
+          - Waiting-to-live selected board theme continuity
           - Exact approved 12-piece transparent WebP set for premium boards
           - Shared waiting, live-board and captured-piece renderer
           - Server-authoritative legal chess moves

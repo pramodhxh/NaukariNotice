@@ -8,6 +8,17 @@ header('Expires: 0');
 require_once __DIR__ . '/includes/api.php';
 header('Content-Type: text/html; charset=utf-8');
 
+$allowedBoardThemes = [
+    'current-default',
+    'elegant-classic-2d',
+    'royal-wooden-3d',
+    'modern-glass-3d',
+];
+$requestedBoardTheme = strtolower(trim((string) ($_GET['theme'] ?? '')));
+$initialBoardTheme = in_array($requestedBoardTheme, $allowedBoardThemes, true)
+    ? $requestedBoardTheme
+    : '';
+
 try {
     $config = chessApiLoadConfig();
     chessApiStartSession($config);
@@ -50,7 +61,8 @@ try {
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
-    data-viewer-color="<?php echo isset($viewerColor) ? htmlspecialchars($viewerColor, ENT_QUOTES, 'UTF-8') : ''; ?>">
+    data-viewer-color="<?php echo isset($viewerColor) ? htmlspecialchars($viewerColor, ENT_QUOTES, 'UTF-8') : ''; ?>"
+    data-board-theme="<?php echo htmlspecialchars($initialBoardTheme, ENT_QUOTES, 'UTF-8'); ?>">
 <?php if (isset($pageError)): ?>
 <main class="online-error-shell">
     <section class="online-error-card">
@@ -213,7 +225,7 @@ window.NNOnlineGameConfig = Object.freeze({
     viewerColor: <?php echo json_encode($viewerColor, JSON_UNESCAPED_SLASHES); ?>
 });
 </script>
-<script src="assets/js/board-preferences.js?v=20260801-3"></script>
+<script src="assets/js/board-preferences.js?v=20260804-1"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="assets/js/piece-assets.js?v=20260804-2"></script>
 <script src="assets/js/online-game.js?v=20260804-6"></script>

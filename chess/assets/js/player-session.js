@@ -20,7 +20,7 @@
         const appendQuickPlay = () => {
             if (document.querySelector('script[data-nn-quick-play]')) return;
             const script = document.createElement('script');
-            script.src = 'assets/js/quick-play.js?v=20260804-4';
+            script.src = 'assets/js/quick-play.js?v=20260804-5';
             script.async = false;
             script.dataset.nnQuickPlay = '1';
             document.body.appendChild(script);

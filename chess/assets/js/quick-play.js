@@ -366,8 +366,16 @@
         countdown.textContent = 'GO';
         rejectButton.hidden = true;
         cancelButton.disabled = true;
+        const boardTheme = String(
+            window.NNBoardPreference?.get?.()
+            || document.body.dataset.boardTheme
+            || 'current-default'
+        );
+        const target = new URL('play-online.php', window.location.href);
+        target.searchParams.set('game', String(gameId));
+        target.searchParams.set('theme', boardTheme);
         window.setTimeout(() => {
-            window.location.href = 'play-online.php?game=' + encodeURIComponent(gameId);
+            window.location.assign(target.href);
         }, 120);
     }
 
