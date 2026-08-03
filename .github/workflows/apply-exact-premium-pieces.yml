@@ -32,18 +32,23 @@ jobs:
           extensions: mysqli
           coverage: none
 
-      - name: Normalize compact browser fixture
+      - name: Normalize compact renderer fixtures
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path('chess/tests/compact-quick-play-ui-test.js')
-          source = path.read_text(encoding='utf-8')
+          test = Path('chess/tests/compact-quick-play-ui-test.js')
+          source = test.read_text(encoding='utf-8')
           source = source.replace(
               "const source = fs.readFileSync(path.join(__dirname, '../assets/js/quick-play.js'), 'utf8');",
               "const root = path.resolve(__dirname, '..');\nconst script = fs.readFileSync(path.join(root, 'assets/js/quick-play.js'), 'utf8');"
           )
           source = source.replace('window.eval(source);', 'window.eval(script);')
-          path.write_text(source, encoding='utf-8')
+          test.write_text(source, encoding='utf-8')
+
+          contract = Path('chess/tests/compact-quick-play-ui-contract.php')
+          source = contract.read_text(encoding='utf-8')
+          source = source.replace('quick-play.js?v=20260804-2', 'quick-play.js?v=20260804-3')
+          contract.write_text(source, encoding='utf-8')
           PY
 
       - name: Apply exact approved piece assets
@@ -59,6 +64,7 @@ jobs:
           node --check chess/tests/compact-quick-play-ui-test.js
           php -l chess/play-online.php
           php -l chess/tests/exact-premium-pieces-contract.php
+          php -l chess/tests/compact-quick-play-ui-contract.php
 
       - name: Run gameplay and renderer tests
         run: |
@@ -85,7 +91,8 @@ jobs:
             chess/play-online.php \
             chess/tests/exact-premium-pieces-contract.php \
             chess/tests/live-game-interaction-ui-test.js \
-            chess/tests/compact-quick-play-ui-test.js
+            chess/tests/compact-quick-play-ui-test.js \
+            chess/tests/compact-quick-play-ui-contract.php
           if git diff --cached --quiet; then
             echo 'Validated implementation is already published.'
             exit 0
