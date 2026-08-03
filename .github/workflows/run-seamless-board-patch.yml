@@ -21,6 +21,18 @@ jobs:
           ref: agent/seamless-quick-play-board
           fetch-depth: 0
 
+      - name: Limit patch to production files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('chess/tests/apply-seamless-board-patch.py')
+          source = path.read_text(encoding='utf-8')
+          marker = "\nworkflow = Path('.github/workflows/chess-online-game-check.yml')"
+          if marker in source:
+              source = source.split(marker, 1)[0] + '\n'
+          path.write_text(source, encoding='utf-8')
+          PY
+
       - name: Apply patch
         run: python3 chess/tests/apply-seamless-board-patch.py
 
