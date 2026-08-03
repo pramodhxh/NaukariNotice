@@ -2,6 +2,68 @@
 declare(strict_types=1);
 
 const CHESS_FRIEND_COUNTDOWN_SECONDS = 5;
+const CHESS_FRIEND_PRESENCE_GRACE_SECONDS = 2;
+const CHESS_FRIEND_STALE_WAITING_SECONDS = 8;
+
+function chessFriendTouchPresence(mysqli $database, int $userId): void
+{
+    if ($userId < 1) {
+        return;
+    }
+
+    $user = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
+    $user->bind_param('i', $userId);
+    $user->execute();
+    $user->close();
+
+    $rooms = $database->prepare(
+        "UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting'"
+    );
+    $rooms->bind_param('i', $userId);
+    $rooms->execute();
+    $rooms->close();
+}
+
+function chessFriendPruneOfflineWaitingRooms(mysqli $database): void
+{
+    $staleSeconds = CHESS_FRIEND_STALE_WAITING_SECONDS;
+    $condition = "r.status = 'waiting' AND (r.updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
+        . $staleSeconds . " SECOND) OR u.last_seen_at IS NULL OR u.last_seen_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
+        . $staleSeconds . ' SECOND))';
+
+    $database->query(
+        "UPDATE chess_room_join_requests j "
+        . "INNER JOIN chess_rooms r ON r.id = j.room_id "
+        . "INNER JOIN chess_users u ON u.id = r.created_by "
+        . "SET j.status = 'failed', j.resolved_at = COALESCE(j.resolved_at, UTC_TIMESTAMP(3)) "
+        . "WHERE j.status = 'countdown' AND " . $condition
+    );
+    $database->query(
+        "UPDATE chess_rooms r INNER JOIN chess_users u ON u.id = r.created_by "
+        . "SET r.status = 'closed', r.table_code = NULL, r.access_code_hash = NULL, r.updated_at = UTC_TIMESTAMP() "
+        . 'WHERE ' . $condition
+    );
+}
+
+function chessFriendPresenceIsFresh(array $user): bool
+{
+    $age = $user['presence_age_seconds'] ?? null;
+    if ($age === null) {
+        return false;
+    }
+
+    $seconds = (int) $age;
+    return $seconds >= -1 && $seconds <= CHESS_FRIEND_PRESENCE_GRACE_SECONDS;
+}
+
+$chessFriendPresenceUserId = (int) ($_SESSION['chess_user_id'] ?? 0);
+if (isset($chessDb) && $chessDb instanceof mysqli) {
+    if ($chessFriendPresenceUserId > 0) {
+        chessFriendTouchPresence($chessDb, $chessFriendPresenceUserId);
+    }
+    chessFriendPruneOfflineWaitingRooms($chessDb);
+}
+unset($chessFriendPresenceUserId);
 
 function chessFriendLobbies(): array
 {
@@ -60,7 +122,8 @@ function chessFriendTableFind(mysqli $database, string $publicId, bool $forUpdat
 {
     $sql = 'SELECT r.*, u.public_id AS owner_public_id, u.display_name AS owner_display_name, '
         . 'u.rating AS owner_rating, u.avatar_url AS owner_avatar_url, u.account_type AS owner_account_type, '
-        . 'u.status AS owner_status, COALESCE(a.balance, 0) AS owner_coin_balance '
+        . 'u.status AS owner_status, u.last_seen_at AS owner_last_seen_at, '
+        . 'COALESCE(a.balance, 0) AS owner_coin_balance '
         . 'FROM chess_rooms r '
         . 'INNER JOIN chess_users u ON u.id = r.created_by '
         . 'LEFT JOIN chess_coin_accounts a ON a.user_id = u.id '
@@ -86,7 +149,8 @@ function chessFriendTableFindByCode(mysqli $database, string $tableCode, bool $f
 
     $sql = 'SELECT r.*, u.public_id AS owner_public_id, u.display_name AS owner_display_name, '
         . 'u.rating AS owner_rating, u.avatar_url AS owner_avatar_url, u.account_type AS owner_account_type, '
-        . 'u.status AS owner_status, COALESCE(a.balance, 0) AS owner_coin_balance '
+        . 'u.status AS owner_status, u.last_seen_at AS owner_last_seen_at, '
+        . 'COALESCE(a.balance, 0) AS owner_coin_balance '
         . 'FROM chess_rooms r '
         . 'INNER JOIN chess_users u ON u.id = r.created_by '
         . 'LEFT JOIN chess_coin_accounts a ON a.user_id = u.id '
@@ -286,7 +350,9 @@ function chessFriendFinalizeCountdown(mysqli $database, string $requestId): arra
         $lowUserId = min($ownerId, $joinerId);
         $highUserId = max($ownerId, $joinerId);
         $users = $database->prepare(
-            'SELECT id, status, account_type FROM chess_users WHERE id IN (?, ?) ORDER BY id FOR UPDATE'
+            'SELECT id, status, account_type, last_seen_at, '
+            . 'TIMESTAMPDIFF(SECOND, last_seen_at, UTC_TIMESTAMP()) AS presence_age_seconds '
+            . 'FROM chess_users WHERE id IN (?, ?) ORDER BY id FOR UPDATE'
         );
         $users->bind_param('ii', $lowUserId, $highUserId);
         $users->execute();
@@ -302,6 +368,32 @@ function chessFriendFinalizeCountdown(mysqli $database, string $requestId): arra
             || ($lockedUsers[$ownerId]['account_type'] ?? 'guest') === 'guest'
             || ($lockedUsers[$joinerId]['account_type'] ?? 'guest') === 'guest') {
             throw new RuntimeException('A countdown player is no longer available.');
+        }
+
+        $ownerIsLive = chessFriendPresenceIsFresh($lockedUsers[$ownerId]);
+        $joinerIsLive = chessFriendPresenceIsFresh($lockedUsers[$joinerId]);
+        if (!$ownerIsLive || !$joinerIsLive) {
+            $joinRequestId = (int) $request['id'];
+            $failed = $database->prepare(
+                "UPDATE chess_room_join_requests SET status = 'failed', resolved_at = UTC_TIMESTAMP(3) "
+                . "WHERE id = ? AND status = 'countdown'"
+            );
+            $failed->bind_param('i', $joinRequestId);
+            $failed->execute();
+            $failed->close();
+
+            if (!$ownerIsLive) {
+                $closeRoom = $database->prepare(
+                    "UPDATE chess_rooms SET status = 'closed', table_code = NULL, access_code_hash = NULL, "
+                    . "updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'waiting'"
+                );
+                $closeRoom->bind_param('i', $roomId);
+                $closeRoom->execute();
+                $closeRoom->close();
+            }
+
+            $database->commit();
+            return chessFriendRequestWithRoom($database, $requestId) ?? $request;
         }
 
         if (chessRoomUserHasOpenGame($database, $ownerId) || chessRoomUserHasOpenGame($database, $joinerId)) {
