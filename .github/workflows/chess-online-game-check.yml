@@ -73,7 +73,8 @@ jobs:
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
-          grep -q 'piece-theme-bridge.js?v=20260804-1' chess/includes/board-settings.php
+          grep -q 'piece-theme-bridge.js?v=20260804-2' chess/includes/board-settings.php
+          grep -q "svg.dataset.pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 12
 
       - name: Prepare deployment package
@@ -104,10 +105,10 @@ jobs:
           4. Close old browser/app tabs and open a fresh Quick Play match with two permanent accounts.
 
           Included:
-          - Approved WebP pieces on Current Default, Royal Wooden and Modern Glass boards
+          - Glossy ivory/crystal and black/gunmetal 3D SVG Staunton pieces
+          - Dimensional gradients, beveled highlights, side depth and grounded shadows
           - Intentional 2D glyph pieces only on Elegant Classic 2D
           - Waiting-to-live selected board theme continuity
-          - Exact approved 12-piece transparent WebP set for premium boards
           - Shared waiting, live-board and captured-piece renderer
           - Server-authoritative legal chess moves
           - Live clocks and per-move timeout

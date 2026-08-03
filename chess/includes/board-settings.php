@@ -33,4 +33,4 @@
         </div>
     </section>
 </div>
-<script src="assets/js/piece-theme-bridge.js?v=20260804-1"></script>
+<script src="assets/js/piece-theme-bridge.js?v=20260804-2"></script>
