@@ -10,6 +10,17 @@
         'modern-glass-3d'
     ]);
 
+    function ensureTransitionFixStylesheet() {
+        if (document.querySelector('link[data-nn-board-transition-fix]')) return;
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'assets/css/board-transition-fix.css?v=20260804-1';
+        link.dataset.nnBoardTransitionFix = '1';
+        document.head.appendChild(link);
+    }
+
+    ensureTransitionFixStylesheet();
+
     function storageGet() {
         try { return window.localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
     }
