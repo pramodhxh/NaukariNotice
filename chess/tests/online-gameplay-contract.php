@@ -38,6 +38,7 @@ $requirements = [
         'claim_disconnect' => 'disconnect result claim',
         'draw_agreement' => 'draw agreement',
         'state_version' => 'concurrent move protection',
+        'SELECT game_id FROM chess_game_runtime LIMIT 0' => 'migration-only runtime schema validation',
     ],
     'api' => [
         "action === 'move'" => 'move endpoint',
@@ -79,6 +80,11 @@ foreach ($requirements as $file => $checks) {
             exit(1);
         }
     }
+}
+
+if (str_contains($content['gameplay'], 'CREATE TABLE IF NOT EXISTS chess_game_runtime')) {
+    fwrite(STDERR, "Gameplay requests must not execute runtime DDL inside transactions.\n");
+    exit(1);
 }
 
 echo "Online gameplay contract passed.\n";
