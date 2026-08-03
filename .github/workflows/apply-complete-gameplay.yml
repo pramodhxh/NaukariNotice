@@ -1,6 +1,11 @@
 name: Apply Complete Quick Play Gameplay
 
 on:
+  pull_request:
+    paths:
+      - '.github/complete-gameplay-trigger.txt'
+      - '.github/gameplay-patch/**'
+      - '.github/workflows/apply-complete-gameplay.yml'
   push:
     branches:
       - agent/complete-quick-play-gameplay
