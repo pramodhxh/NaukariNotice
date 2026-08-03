@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/chess-engine.php';
 require_once __DIR__ . '/rooms.php';
 
-const CHESS_GAME_OPPONENT_ONLINE_SECONDS = 12;
+const CHESS_GAME_OPPONENT_ONLINE_SECONDS = 20;
 const CHESS_GAME_DISCONNECT_GRACE_SECONDS = 60;
 const CHESS_GAME_RATING_K = 24;
 
@@ -48,8 +48,9 @@ function chessGameplayEnsureRuntime(mysqli $database, int $gameId, ?string $star
     chessGameplayEnsureSchema($database);
     $clockStartedAt = $startedAt !== null && trim($startedAt) !== '' ? $startedAt : null;
     $statement = $database->prepare(
-        'INSERT INTO chess_game_runtime (game_id, clock_started_at) '
-        . 'VALUES (?, COALESCE(?, UTC_TIMESTAMP(3))) '
+        'INSERT INTO chess_game_runtime '
+        . '(game_id, clock_started_at, white_last_seen_at, black_last_seen_at) '
+        . 'VALUES (?, COALESCE(?, UTC_TIMESTAMP(3)), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)) '
         . 'ON DUPLICATE KEY UPDATE game_id = VALUES(game_id)'
     );
     $statement->bind_param('is', $gameId, $clockStartedAt);
@@ -120,9 +121,14 @@ function chessGameplayTouchPresence(mysqli $database, array $game, int $userId):
     $gameId = (int) $game['id'];
     $column = $userId === (int) $game['white_user_id'] ? 'white_last_seen_at' : 'black_last_seen_at';
     $database->query(
-        'UPDATE chess_game_runtime SET ' . $column . ' = UTC_TIMESTAMP(3) WHERE game_id = ' . $gameId
+        'UPDATE chess_game_runtime SET ' . $column . ' = UTC_TIMESTAMP(3) '
+        . 'WHERE game_id = ' . $gameId . ' AND (' . $column . ' IS NULL '
+        . 'OR ' . $column . ' < UTC_TIMESTAMP(3) - INTERVAL 2 SECOND)'
     );
-    $statement = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
+    $statement = $database->prepare(
+        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() '
+        . 'WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < UTC_TIMESTAMP() - INTERVAL 10 SECOND)'
+    );
     $statement->bind_param('i', $userId);
     $statement->execute();
     $statement->close();
@@ -641,24 +647,34 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
 
 function chessGameplayReadState(mysqli $database, string $publicId, int $userId): array
 {
+    // Normal syncs are read-mostly and must not lock the game row. Two phones
+    // polling with SELECT ... FOR UPDATE caused move requests to queue behind
+    // presence refreshes, which made legal highlights and moves feel stuck.
+    $game = chessGameplayLoadGame($database, $publicId, $userId, false);
+    if ($game === null) {
+        chessApiError('game_not_found', 'This online match does not exist.', 404);
+    }
+    chessGameplayTouchPresence($database, $game, $userId);
+    $game = chessGameplayLoadGame($database, $publicId, $userId, false) ?? $game;
+    $clocks = chessGameplayClocks($game);
+    $timeoutDue = (string) $game['status'] === 'active'
+        && (($game['turn'] === 'white' ? $clocks['white'] : $clocks['black']) <= 0
+            || ($clocks['moveRemaining'] !== null && $clocks['moveRemaining'] <= 0));
+
+    if (!$timeoutDue) {
+        return chessGameplaySerialize($database, $game, $userId);
+    }
+
+    // Only the rare timeout settlement path needs an exclusive row lock.
     $database->begin_transaction();
     try {
-        $game = chessGameplayLoadGame($database, $publicId, $userId, true);
-        if ($game === null) {
+        $lockedGame = chessGameplayLoadGame($database, $publicId, $userId, true);
+        if ($lockedGame === null) {
             chessApiError('game_not_found', 'This online match does not exist.', 404);
         }
-        chessGameplayTouchPresence($database, $game, $userId);
-        if (chessGameplayFinalizeTimeout($database, $game)) {
-            $database->commit();
-            $game = chessGameplayLoadGame($database, $publicId, $userId, false);
-            if ($game === null) {
-                throw new RuntimeException('Completed match could not be reloaded.');
-            }
-            return chessGameplaySerialize($database, $game, $userId);
-        }
+        chessGameplayTouchPresence($database, $lockedGame, $userId);
+        chessGameplayFinalizeTimeout($database, $lockedGame);
         $database->commit();
-        $game = chessGameplayLoadGame($database, $publicId, $userId, false) ?? $game;
-        return chessGameplaySerialize($database, $game, $userId);
     } catch (Throwable $error) {
         try {
             $database->rollback();
@@ -666,6 +682,12 @@ function chessGameplayReadState(mysqli $database, string $publicId, int $userId)
         }
         throw $error;
     }
+
+    $game = chessGameplayLoadGame($database, $publicId, $userId, false);
+    if ($game === null) {
+        throw new RuntimeException('Completed match could not be reloaded.');
+    }
+    return chessGameplaySerialize($database, $game, $userId);
 }
 
 function chessGameplaySubmitMove(

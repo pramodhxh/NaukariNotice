@@ -268,3 +268,88 @@ body.online-game-body[data-board-theme="modern-glass-3d"] .online-board-frame .o
 body.online-game-body[data-board-theme="modern-glass-3d"] .online-chessboard .piece-glyph {
     filter:drop-shadow(0 0 6px rgba(128,225,255,.95)) drop-shadow(0 7px 3px rgba(0,0,0,.7)) !important;
 }
+
+
+/* Live piece sets: the selected board changes the pieces as well as the squares. */
+.online-chessboard .piece-glyph,
+.online-captured-row .captured-piece-glyph {
+    position:relative;
+    isolation:isolate;
+    font-variant-emoji:text;
+    will-change:transform,filter;
+}
+.online-chessboard .piece-glyph::before,
+.online-captured-row .captured-piece-glyph::before {
+    content:attr(data-glyph);
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    display:grid;
+    place-items:center;
+    pointer-events:none;
+}
+
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-chessboard .piece-glyph {
+    transform:translateY(-5%) scale(1.06) !important;
+    color:#e6b960 !important;
+    -webkit-text-stroke:1px #4b210b !important;
+    text-shadow:0 1px 0 #ffe0a1,0 2px 0 #b66f29,0 3px 0 #7b3c16,0 5px 4px rgba(19,5,1,.9) !important;
+    filter:none !important;
+}
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-chessboard .piece-glyph.black {
+    color:#33170b !important;
+    -webkit-text-stroke:1px #d1944e !important;
+    text-shadow:0 1px 0 #8b4a22,0 2px 0 #281006,0 4px 4px rgba(0,0,0,.95) !important;
+}
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-chessboard .piece-glyph::before {
+    transform:translateY(8%) scale(.96);
+    color:rgba(20,5,1,.62);
+    filter:blur(.6px);
+}
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-captured-row .captured-piece-glyph {
+    color:#dca958 !important;
+    -webkit-text-stroke:.5px #3d1908;
+    text-shadow:0 2px 1px rgba(18,4,1,.85);
+}
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-captured-row .captured-piece-glyph.black {
+    color:#32160a !important;
+    -webkit-text-stroke:.5px #be7d3c;
+}
+
+body.online-game-body[data-board-theme="modern-glass-3d"] .online-chessboard .piece-glyph {
+    transform:translateY(-4%) scale(1.055) !important;
+    color:#d8f7ff !important;
+    -webkit-text-stroke:1px #256b82 !important;
+    text-shadow:0 0 3px #c8f7ff,0 0 8px rgba(65,211,255,.95),0 4px 3px rgba(0,0,0,.85) !important;
+    filter:none !important;
+}
+body.online-game-body[data-board-theme="modern-glass-3d"] .online-chessboard .piece-glyph.black {
+    color:#07141d !important;
+    -webkit-text-stroke:1px #73dff8 !important;
+    text-shadow:0 0 4px rgba(71,220,255,.9),0 4px 3px rgba(0,0,0,.95) !important;
+}
+body.online-game-body[data-board-theme="modern-glass-3d"] .online-chessboard .piece-glyph::before {
+    transform:translateY(8%) scale(.97);
+    color:rgba(25,188,230,.38);
+    filter:blur(1px);
+}
+body.online-game-body[data-board-theme="modern-glass-3d"] .online-captured-row .captured-piece-glyph {
+    color:#c8f4ff !important;
+    -webkit-text-stroke:.5px #24667a;
+    text-shadow:0 0 4px rgba(60,214,255,.9);
+}
+body.online-game-body[data-board-theme="modern-glass-3d"] .online-captured-row .captured-piece-glyph.black {
+    color:#07141d !important;
+    -webkit-text-stroke:.5px #6edcf7;
+}
+
+/* The board responds immediately while the server validates the move. */
+.online-chessboard.is-submitting .piece-glyph {
+    transition:transform .12s ease,filter .12s ease;
+}
+.online-chessboard.is-submitting {
+    cursor:progress;
+}
+.online-chessboard.is-submitting .square.last-move {
+    box-shadow:inset 0 0 0 999px rgba(88,211,130,.28) !important;
+}

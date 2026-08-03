@@ -46,7 +46,7 @@ try {
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-2">
-    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260804-1">
+    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260804-2">
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
@@ -215,7 +215,7 @@ window.NNOnlineGameConfig = Object.freeze({
 </script>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
-<script src="assets/js/online-game.js?v=20260804-2"></script>
+<script src="assets/js/online-game.js?v=20260804-3"></script>
 <?php endif; ?>
 </body>
 </html>

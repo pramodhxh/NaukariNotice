@@ -38,6 +38,7 @@ jobs:
           php -l chess/tests/chess-engine-test.php
           php -l chess/tests/online-gameplay-contract.php
           php -l chess/tests/compact-quick-play-ui-contract.php
+          php -l chess/tests/live-game-regression-contract.php
 
       - name: Check JavaScript syntax
         run: |
@@ -45,14 +46,17 @@ jobs:
           node --check chess/assets/js/quick-play.js
           node --check chess/assets/js/player-session.js
           node --check chess/tests/compact-quick-play-ui-test.js
+          node --check chess/tests/live-game-interaction-ui-test.js
 
       - name: Run online gameplay tests
         run: |
           php chess/tests/chess-engine-test.php
           php chess/tests/online-gameplay-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
+          php chess/tests/live-game-regression-contract.php
           npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js

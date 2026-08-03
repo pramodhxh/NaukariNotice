@@ -13,6 +13,7 @@
         p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'
     };
     const initialCounts = { P:8,N:2,B:2,R:2,Q:1,K:1,p:8,n:2,b:2,r:2,q:1,k:1 };
+    const pieceNames = { p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen', k:'king' };
     const elements = Object.fromEntries([
         'whiteFighter','blackFighter','whitePresence','blackPresence','whiteAvatar','blackAvatar',
         'whiteName','blackName','whiteMeta','blackMeta','whiteClock','blackClock','onlineStake',
@@ -49,7 +50,10 @@
         syncController: null,
         requestSerial: 0,
         appliedSerial: 0,
-        appliedServerTime: 0
+        appliedServerTime: 0,
+        optimisticBoard: null,
+        optimisticMove: null,
+        opponentOfflineSamples: 0
     };
 
     function setHidden(element, hidden) {
@@ -190,6 +194,68 @@ function abortSyncRequest() {
         return piece && piece === piece.toUpperCase() ? 'white' : 'black';
     }
 
+
+    function opponentAppearsOnline(data = runtime.data) {
+        if (!data || data.status !== 'active') return true;
+        return Boolean(data.opponentOnline) || runtime.opponentOfflineSamples < 2;
+    }
+
+    function updateOpponentPresenceSample(data) {
+        if (!data || data.status !== 'active' || data.opponentOnline) {
+            runtime.opponentOfflineSamples = 0;
+            return;
+        }
+        runtime.opponentOfflineSamples = Math.min(3, runtime.opponentOfflineSamples + 1);
+    }
+
+    function selectionIsLegal(selection, data) {
+        if (!selection || !data || data.status !== 'active' || data.viewerColor !== data.turn) return false;
+        return (data.legalMoves || []).some(move => move.from === selection);
+    }
+
+    function positionChanged(previous, next) {
+        if (!previous) return true;
+        return String(previous.fen || '') !== String(next?.fen || '')
+            || Number(previous.version || 0) !== Number(next?.version || 0)
+            || String(previous.turn || '') !== String(next?.turn || '')
+            || String(previous.status || '') !== String(next?.status || '')
+            || Number(previous.moves?.length || 0) !== Number(next?.moves?.length || 0);
+    }
+
+    function optimisticBoardForMove(from, to, promotion = null) {
+        const board = parseFen(runtime.data?.fen || '');
+        const piece = board.get(from);
+        if (!piece) return null;
+        const legalMove = (runtime.data?.legalMoves || []).find(move =>
+            move.from === from && move.to === to
+            && String(move.promotion || '') === String(promotion || '')
+        ) || (runtime.data?.legalMoves || []).find(move => move.from === from && move.to === to);
+        if (!legalMove) return null;
+
+        const destinationPiece = board.get(to);
+        board.delete(from);
+        if (legalMove.capture && !destinationPiece && piece.toLowerCase() === 'p' && from[0] !== to[0]) {
+            board.delete(to[0] + from[1]);
+        }
+        let movedPiece = piece;
+        if (promotion) movedPiece = piece === piece.toUpperCase() ? promotion.toUpperCase() : promotion.toLowerCase();
+        board.set(to, movedPiece);
+
+        if (legalMove.castle) {
+            const rank = from[1];
+            if (to[0] === 'g') {
+                const rook = board.get('h' + rank);
+                board.delete('h' + rank);
+                if (rook) board.set('f' + rank, rook);
+            } else if (to[0] === 'c') {
+                const rook = board.get('a' + rank);
+                board.delete('a' + rank);
+                if (rook) board.set('d' + rank, rook);
+            }
+        }
+        return board;
+    }
+
     function displaySquares() {
         const ranks = runtime.flipped ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
         const displayFiles = runtime.flipped ? [...files].reverse() : files;
@@ -237,13 +303,13 @@ function abortSyncRequest() {
 function renderBoard() {
         const data = runtime.data;
         if (!data) return;
-        const board = parseFen(data.fen);
+        const board = runtime.optimisticBoard || parseFen(data.fen);
         const byFrom = legalByFrom();
         const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
         const legalTargets = new Set(selectedMoves.map(move => move.to));
         const captureTargets = new Set(selectedMoves.filter(move => move.capture).map(move => move.to));
-        const lastFrom = data.lastMove?.from || '';
-        const lastTo = data.lastMove?.to || '';
+        const lastFrom = runtime.optimisticMove?.from || data.lastMove?.from || '';
+        const lastTo = runtime.optimisticMove?.to || data.lastMove?.to || '';
         const checkedKing = data.inCheck ? findKingSquare(board, data.turn) : '';
         const canInteract = data.status === 'active' && runtime.connected && !runtime.busy
             && data.viewerColor === data.turn && (data.legalMoves || []).length > 0;
@@ -267,8 +333,10 @@ function renderBoard() {
             const piece = board.get(squareName);
             if (piece) {
                 const glyph = document.createElement('span');
-                glyph.className = 'piece-glyph ' + pieceColor(piece);
-                glyph.textContent = glyphs[piece] || '';
+                const glyphText = glyphs[piece] || '';
+                glyph.className = `piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
+                glyph.textContent = glyphText;
+                glyph.dataset.glyph = glyphText;
                 glyph.setAttribute('aria-hidden', 'true');
                 square.appendChild(glyph);
                 square.setAttribute('aria-label', `${squareName}, ${pieceColor(piece)} piece`);
@@ -287,7 +355,7 @@ function renderBoard() {
                 label.textContent = squareName[0];
                 square.appendChild(label);
             }
-            square.disabled = !canInteract && !byFrom.has(squareName);
+            square.disabled = !canInteract;
             square.addEventListener('click', () => handleSquare(squareName, piece, byFrom));
             boardElement.appendChild(square);
         });
@@ -384,7 +452,7 @@ function renderBoard() {
         const viewerDot = data.viewerColor === 'white' ? elements.whitePresence : elements.blackPresence;
         const opponentDot = data.viewerColor === 'white' ? elements.blackPresence : elements.whitePresence;
         viewerDot.className = 'online-presence-dot online';
-        opponentDot.className = 'online-presence-dot ' + (data.opponentOnline ? 'online' : 'offline');
+        opponentDot.className = 'online-presence-dot ' + (opponentAppearsOnline(data) ? 'online' : 'offline');
         elements.onlineStake.textContent = Number(data.coinStake || 0).toLocaleString('en-IN') + ' coins';
         elements.onlineTimeControl.textContent = `${data.baseMinutes}+${data.incrementSeconds} online`;
     }
@@ -442,8 +510,10 @@ function renderBoard() {
             for (const piece of pieces) {
                 for (let i = 0; i < missing[piece]; i += 1) {
                     const span = document.createElement('span');
-                    span.className = 'captured-piece-glyph ' + pieceColor(piece);
-                    span.textContent = glyphs[piece];
+                    const glyphText = glyphs[piece] || '';
+                    span.className = `captured-piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
+                    span.textContent = glyphText;
+                    span.dataset.glyph = glyphText;
                     element.appendChild(span);
                 }
             }
@@ -497,7 +567,7 @@ function renderBoard() {
 
     function renderOpponentCountdown() {
         const data = runtime.data;
-        if (!data || data.status !== 'active' || data.opponentOnline) {
+        if (!data || data.status !== 'active' || opponentAppearsOnline(data)) {
             setHidden(elements.opponentAlert, true);
             return;
         }
@@ -581,16 +651,23 @@ function renderBoard() {
 
     function applyData(data, playSound = true, serial = 0) {
         if (!shouldApplyData(data, serial)) return false;
-        const previousPly = runtime.data?.moves?.length || 0;
+        const previousData = runtime.data;
+        const previousPly = previousData?.moves?.length || 0;
+        const boardChanged = positionChanged(previousData, data);
+        const previousSelection = runtime.selected;
         runtime.data = data;
+        runtime.optimisticBoard = null;
+        runtime.optimisticMove = null;
         runtime.connected = true;
         runtime.consecutiveErrors = 0;
         runtime.snapshotAt = performance.now();
         runtime.snapshotWhiteMs = Number(data.whiteTimeMs || 0);
         runtime.snapshotBlackMs = Number(data.blackTimeMs || 0);
         runtime.snapshotMoveMs = data.moveTimeRemainingMs === null ? null : Number(data.moveTimeRemainingMs);
-        runtime.selected = '';
+        updateOpponentPresenceSample(data);
+        runtime.selected = selectionIsLegal(previousSelection, data) && !boardChanged ? previousSelection : '';
         document.querySelector('.online-main')?.setAttribute('aria-busy', 'false');
+        boardElement.classList.remove('is-submitting');
         setBoardLock('');
         renderPlayers();
         renderStatus();
@@ -599,7 +676,7 @@ function renderBoard() {
         renderDrawOffer();
         renderConnection();
         renderActions();
-        renderBoard();
+        if (boardChanged || boardElement.childElementCount !== 64 || runtime.selected !== previousSelection) renderBoard();
         renderClockTick();
         fitBoard();
         showResult();
@@ -614,8 +691,6 @@ function renderBoard() {
         runtime.consecutiveErrors += 1;
         renderConnection();
         renderActions();
-        runtime.selected = '';
-        renderBoard();
         if (!runtime.data) setBoardLock('Waiting for server…');
         if (error.code === 'game_finished' || error.code === 'stale_game_state' || error.code === 'not_your_turn') {
             schedulePoll(100);
@@ -626,57 +701,73 @@ function renderBoard() {
         }
     }
 
-    function schedulePoll(delay = 900) {
-    clearTimeout(runtime.pollTimer);
-    if (document.visibilityState !== 'visible') return;
-    runtime.pollTimer = setTimeout(fetchState, delay);
-}
-
-async function fetchState() {
-    if (runtime.busy || runtime.syncInFlight || document.visibilityState !== 'visible') return;
-    runtime.syncInFlight = true;
-    const controller = new AbortController();
-    runtime.syncController = controller;
-    const serial = ++runtime.requestSerial;
-    try {
-        const data = await api('POST', {
-            action:'sync', version:Number(runtime.data?.version || 0)
-        }, { signal:controller.signal, serial });
-        applyData(data, true, serial);
-        if (data.status === 'active') schedulePoll(900);
-    } catch (error) {
-        if (error?.name !== 'AbortError') {
-            handleRequestError(error);
-            schedulePoll(Math.min(4000, 800 + runtime.consecutiveErrors * 600));
-        }
-    } finally {
-        if (runtime.syncController === controller) runtime.syncController = null;
-        runtime.syncInFlight = false;
+    function nextPollDelay(data = runtime.data) {
+        if (!data || data.status !== 'active') return 1200;
+        return data.turn === data.viewerColor ? 1600 : 650;
     }
-}
+
+    function schedulePoll(delay = nextPollDelay()) {
+        clearTimeout(runtime.pollTimer);
+        if (document.visibilityState !== 'visible') return;
+        runtime.pollTimer = setTimeout(fetchState, delay);
+    }
+
+    async function fetchState(force = false) {
+        if ((!force && runtime.busy) || runtime.syncInFlight || document.visibilityState !== 'visible') return false;
+        runtime.syncInFlight = true;
+        const controller = new AbortController();
+        runtime.syncController = controller;
+        const serial = ++runtime.requestSerial;
+        try {
+            const data = await api('POST', {
+                action:'sync', version:Number(runtime.data?.version || 0)
+            }, { signal:controller.signal, serial });
+            applyData(data, true, serial);
+            if (data.status === 'active') schedulePoll(nextPollDelay(data));
+            return true;
+        } catch (error) {
+            if (error?.name !== 'AbortError') {
+                handleRequestError(error);
+                schedulePoll(Math.min(4000, 800 + runtime.consecutiveErrors * 600));
+            }
+            return false;
+        } finally {
+            if (runtime.syncController === controller) runtime.syncController = null;
+            runtime.syncInFlight = false;
+        }
+    }
 
     async function submitMove(from, to, promotion = null) {
         if (runtime.busy || !runtime.data) return;
         abortSyncRequest();
         runtime.busy = true;
+        runtime.optimisticBoard = optimisticBoardForMove(from, to, promotion);
+        runtime.optimisticMove = { from, to };
         runtime.selected = '';
+        boardElement.classList.add('is-submitting');
         renderActions();
-        setBoardLock('Submitting legal move…');
+        renderBoard();
+        elements.onlineSyncBadge.textContent = 'MOVE';
         const serial = ++runtime.requestSerial;
+        let needsResync = false;
         try {
             const data = await api('POST', {
                 action:'move', from, to, promotion, version:runtime.data.version
             }, { serial });
             applyData(data, true, serial);
-            if (data.status === 'active') schedulePoll(900);
+            if (data.status === 'active') schedulePoll(nextPollDelay(data));
         } catch (error) {
+            runtime.optimisticBoard = null;
+            runtime.optimisticMove = null;
             window.NNSound?.play?.('invalid');
             handleRequestError(error);
-            await fetchState();
+            needsResync = true;
         } finally {
             runtime.busy = false;
+            boardElement.classList.remove('is-submitting');
             renderActions();
             if (runtime.connected) setBoardLock('');
+            if (needsResync) await fetchState(true);
         }
     }
 
@@ -690,11 +781,11 @@ async function fetchState() {
         try {
             const data = await api('POST', { action, version:runtime.data.version }, { serial });
             applyData(data, false, serial);
-            if (data.status === 'active') schedulePoll(600);
+            if (data.status === 'active') schedulePoll(nextPollDelay(data));
         } catch (error) {
             handleRequestError(error);
             showNotice('⚠️', 'Action Not Completed', error.message);
-            await fetchState();
+            schedulePoll(100);
         } finally {
             runtime.busy = false;
             renderActions();
