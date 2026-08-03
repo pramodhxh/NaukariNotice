@@ -1,0 +1,44 @@
+name: Run Seamless Board Patch
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/run-seamless-board-patch.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/seamless-quick-play-board
+          fetch-depth: 0
+
+      - name: Apply patch
+        run: python3 chess/tests/apply-seamless-board-patch.py
+
+      - name: Validate patch
+        run: |
+          php -l chess/index.php
+          php -l chess/play-online.php
+          php -l chess/tests/quick-play-theme-continuity-contract.php
+          node --check chess/assets/js/board-preferences.js
+          node --check chess/assets/js/quick-play.js
+          node --check chess/tests/board-theme-handoff-ui-test.js
+          php chess/tests/quick-play-theme-continuity-contract.php
+          npm install --prefix /tmp/nn-theme-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-theme-test/node_modules node chess/tests/board-theme-handoff-ui-test.js
+
+      - name: Publish feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess .github/workflows/chess-online-game-check.yml
+          git commit -m 'Keep selected board through Quick Play handoff'
+          git push origin HEAD:agent/seamless-quick-play-board
