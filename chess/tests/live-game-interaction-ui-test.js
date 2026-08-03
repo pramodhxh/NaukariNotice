@@ -5,6 +5,7 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
+const pieceAssetsScript = fs.readFileSync(path.join(root, 'assets/js/piece-assets.js'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'assets/js/online-game.js'), 'utf8');
 
 const ids = [
@@ -108,12 +109,14 @@ function assert(condition, message) {
 }
 
 (async () => {
+  window.eval(pieceAssetsScript);
   window.eval(script);
   await wait(40);
 
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
-  const pawn = square('e2').querySelector('.piece-glyph');
-  assert(pawn && pawn.dataset.glyph === '♙' && pawn.classList.contains('piece-pawn'), 'theme-ready piece metadata missing');
+  const pawn = square('e2').querySelector('.piece-image');
+  assert(pawn && pawn.dataset.pieceAsset === 'approved-webp' && pawn.src.startsWith('data:image/webp;base64,'),
+    'approved premium WebP piece was not rendered');
 
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
@@ -126,8 +129,11 @@ function assert(condition, message) {
 
   square('e4').click();
   await wait(5);
-  assert(!square('e2').querySelector('.piece-glyph'), 'optimistic move left the pawn on e2');
-  assert(square('e4').querySelector('.piece-glyph')?.textContent === '♙', 'optimistic move did not place the pawn on e4');
+  const optimisticOrigin = square('e2').querySelector('[data-piece-key="wp"]');
+  const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key="wp"]');
+  assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');
+  assert(optimisticPawn?.dataset.pieceAsset === 'approved-webp',
+    'optimistic move did not place the approved pawn on e4');
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
 
   currentState = {

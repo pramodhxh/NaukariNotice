@@ -2,7 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-const source = fs.readFileSync(path.join(__dirname, '../assets/js/quick-play.js'), 'utf8');
+const root = path.resolve(__dirname, '..');
+const pieceAssetsScript = fs.readFileSync(path.join(root, 'assets/js/piece-assets.js'), 'utf8');
+const script = fs.readFileSync(path.join(root, 'assets/js/quick-play.js'), 'utf8');
 
 const dom = new JSDOM(`<!doctype html><html><head></head><body data-board-theme="current-default">
 <button id="quickButton" data-table-mode="quick">Quick Play</button>
@@ -136,7 +138,8 @@ function assert(condition, message) {
 }
 
 (async () => {
-    window.eval(source);
+    window.eval(pieceAssetsScript);
+  window.eval(script);
     window.document.getElementById('quickButton').click();
     await wait(30);
 

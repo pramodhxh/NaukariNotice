@@ -14,7 +14,8 @@
         pollTimer: null,
         countdownTimer: null,
         data: null,
-        announcedRequestId: ''
+        announcedRequestId: '',
+        renderedBoardTheme: ''
     };
 
     const stylesheet = document.createElement('link');
@@ -112,6 +113,7 @@
         p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'
     };
     const startingRanks = ['rnbqkbnr','pppppppp','8','8','8','8','PPPPPPPP','RNBQKBNR'];
+    const pieceRenderer = window.NNChessPieces || null;
 
     function csrfToken() {
         return String(window.NNChessSession?.getCsrfToken?.() || '');
@@ -167,9 +169,11 @@
         element.textContent = player ? initials(player.displayName) : fallback;
     }
 
-    function renderWaitingBoard() {
+    function renderWaitingBoard(force = false) {
         const board = byId('quickPlayBoard');
-        if (!board || board.childElementCount === 64) return;
+        const theme = String(document.body.dataset.boardTheme || 'royal-wooden-3d');
+        if (!board || (!force && board.childElementCount === 64 && state.renderedBoardTheme === theme)) return;
+        state.renderedBoardTheme = theme;
         board.replaceChildren();
 
         const expanded = startingRanks.map(rankText => {
@@ -194,12 +198,17 @@
                 square.setAttribute('role', 'gridcell');
 
                 if (token) {
-                    const piece = document.createElement('span');
-                    const color = token === token.toUpperCase() ? 'white' : 'black';
-                    piece.className = 'quick-play-piece ' + color;
-                    piece.textContent = glyphs[token];
-                    piece.setAttribute('aria-hidden', 'true');
-                    square.appendChild(piece);
+                    const visual = pieceRenderer?.create
+                        ? pieceRenderer.create(token, { extraClass:'quick-play-piece' })
+                        : (() => {
+                            const piece = document.createElement('span');
+                            const color = token === token.toUpperCase() ? 'white' : 'black';
+                            piece.className = 'quick-play-piece ' + color;
+                            piece.textContent = glyphs[token];
+                            piece.setAttribute('aria-hidden', 'true');
+                            return piece;
+                        })();
+                    square.appendChild(visual);
                 }
 
                 if (fileIndex === 0) {
@@ -273,7 +282,13 @@
         overlay.hidden = false;
         document.body.classList.add('quick-play-open');
         window.NNBoardPreference?.apply?.(window.NNBoardPreference?.get?.());
-        renderWaitingBoard();
+        const quickPlayThemeObserver = new MutationObserver(mutations => {
+        if (!mutations.some(mutation => mutation.attributeName === 'data-board-theme')) return;
+        renderWaitingBoard(true);
+    });
+    quickPlayThemeObserver.observe(document.body, { attributes:true, attributeFilter:['data-board-theme'] });
+
+    renderWaitingBoard();
         renderMe();
     }
 

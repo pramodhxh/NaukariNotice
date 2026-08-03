@@ -36,7 +36,7 @@ $checks = [
     ['compactCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
     ['compactCss', '#gameMessage', 'hidden long game description'],
     ['compactCss', 'Online gameplay theme lock', 'live board theme lock'],
-    ['session', 'quick-play.js?v=20260804-2', 'Quick Play cache bump'],
+    ['session', 'quick-play.js?v=20260804-3', 'Quick Play cache bump'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {

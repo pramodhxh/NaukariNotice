@@ -215,7 +215,8 @@ window.NNOnlineGameConfig = Object.freeze({
 </script>
 <script src="assets/js/board-preferences.js?v=20260801-3"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
-<script src="assets/js/online-game.js?v=20260804-4"></script>
+<script src="assets/js/piece-assets.js?v=20260804-1"></script>
+<script src="assets/js/online-game.js?v=20260804-5"></script>
 <?php endif; ?>
 </body>
 </html>
