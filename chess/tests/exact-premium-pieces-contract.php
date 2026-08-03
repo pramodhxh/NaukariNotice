@@ -20,8 +20,8 @@ $checks = [
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-1', 'online asset loader'],
-    [$session, 'piece-assets.js?v=20260804-1', 'waiting asset loader'],
+    [$page, 'piece-assets.js?v=20260804-2', 'online asset loader'],
+    [$session, 'piece-assets.js?v=20260804-2', 'waiting asset loader'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 foreach ($checks as [$content,$needle,$label]) {
