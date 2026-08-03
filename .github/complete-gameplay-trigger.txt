@@ -1,1 +1,1 @@
-apply complete Quick Play gameplay
+reapply complete Quick Play gameplay after part04
