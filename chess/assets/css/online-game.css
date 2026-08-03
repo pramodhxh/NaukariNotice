@@ -101,3 +101,22 @@
     .online-loader,.online-versus-card .fighter b.clock-low { animation:none; }
     .online-chessboard .piece-glyph,.promotion-options button { transition:none; }
 }
+
+/* Keep player photos perfectly circular at every responsive size. */
+.online-versus-card .fighter-avatar {
+    aspect-ratio:1 / 1;
+    overflow:hidden;
+    flex:none;
+    padding:0;
+    line-height:1;
+}
+.online-versus-card .fighter-avatar > img {
+    display:block;
+    width:100%;
+    height:100%;
+    max-width:none;
+    border:0;
+    border-radius:50%;
+    object-fit:cover;
+    object-position:center center;
+}

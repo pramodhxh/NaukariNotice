@@ -45,7 +45,7 @@ try {
     <link rel="stylesheet" href="assets/css/app.css?v=20260801-2">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
-    <link rel="stylesheet" href="assets/css/online-game.css?v=20260803-1">
+    <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-1">
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
