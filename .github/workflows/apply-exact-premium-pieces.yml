@@ -36,6 +36,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           test = Path('chess/tests/compact-quick-play-ui-test.js')
           source = test.read_text(encoding='utf-8')
           source = source.replace(
@@ -54,6 +55,19 @@ jobs:
           source = live_contract.read_text(encoding='utf-8')
           source = source.replace('online-game.js?v=20260804-4', 'online-game.js?v=20260804-5')
           live_contract.write_text(source, encoding='utf-8')
+
+          live_test = Path('chess/tests/live-game-interaction-ui-test.js')
+          source = live_test.read_text(encoding='utf-8')
+          source = source.replace(
+              "  assert(!square('e2').querySelector('.piece-glyph'), 'optimistic move left the pawn on e2');\n"
+              "  assert(square('e4').querySelector('.piece-glyph')?.textContent === '♙', 'optimistic move did not place the pawn on e4');",
+              "  const optimisticOrigin = square('e2').querySelector('[data-piece-key=\"wp\"]');\n"
+              "  const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key=\"wp\"]');\n"
+              "  assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');\n"
+              "  assert(optimisticPawn?.dataset.pieceAsset === 'approved-webp',\n"
+              "    'optimistic move did not place the approved pawn on e4');"
+          )
+          live_test.write_text(source, encoding='utf-8')
           PY
 
       - name: Apply exact approved piece assets
