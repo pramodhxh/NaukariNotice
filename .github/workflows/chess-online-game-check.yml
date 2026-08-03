@@ -7,6 +7,10 @@ on:
     paths:
       - '.github/workflows/chess-online-game-check.yml'
       - 'chess/tests/apply-live-game-regression-fix.py'
+  pull_request:
+    paths:
+      - '.github/workflows/chess-online-game-check.yml'
+      - 'chess/tests/apply-live-game-regression-fix.py'
 
 permissions:
   contents: write
