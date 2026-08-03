@@ -7,6 +7,10 @@ on:
     paths:
       - 'chess/tests/apply-exact-premium-pieces.py'
       - '.github/workflows/apply-exact-premium-pieces.yml'
+  pull_request:
+    paths:
+      - 'chess/tests/apply-exact-premium-pieces.py'
+      - '.github/workflows/apply-exact-premium-pieces.yml'
 
 permissions:
   contents: write
