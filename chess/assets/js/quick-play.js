@@ -426,4 +426,28 @@
     });
 
     window.NNQuickPlay = Object.freeze({ start, stop: () => stop(true) });
+
+    function startFromUrlWhenReady() {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('quick') !== '1') return;
+        url.searchParams.delete('quick');
+        window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+
+        const tryStart = () => {
+            const player = currentPlayer();
+            if (player && String(player.accountType || 'guest') !== 'guest') {
+                start();
+                return true;
+            }
+            return false;
+        };
+        if (tryStart()) return;
+        const onSession = () => {
+            if (tryStart()) window.removeEventListener('nn:player-session', onSession);
+        };
+        window.addEventListener('nn:player-session', onSession);
+        window.setTimeout(() => window.removeEventListener('nn:player-session', onSession), 12000);
+    }
+
+    startFromUrlWhenReady();
 })();

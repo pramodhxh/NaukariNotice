@@ -1,0 +1,103 @@
+.online-game-body {
+    --online-green:#4fd18b;
+    --online-red:#ff6b61;
+    --online-amber:#ffd16f;
+    min-height:100vh;
+    min-height:100dvh;
+}
+.online-arena { min-height:100vh; min-height:100dvh; }
+.online-topbar { position:sticky; top:0; z-index:40; }
+.online-match-identity { display:grid; min-width:0; text-align:center; line-height:1.1; }
+.online-match-identity strong { color:#ffe0a1; font-family:Georgia,serif; letter-spacing:.1em; font-size:.8rem; }
+.online-match-identity small { margin-top:4px; max-width:42vw; overflow:hidden; color:#c9b79d; font-size:.66rem; text-overflow:ellipsis; white-space:nowrap; }
+.online-main { position:relative; }
+.online-main[aria-busy="true"] { cursor:progress; }
+.online-versus-card { position:relative; }
+.online-versus-card .fighter { position:relative; }
+.online-presence-dot {
+    position:absolute; top:9px; right:10px; width:10px; height:10px; border:2px solid #2d160e;
+    border-radius:50%; background:#6b5f57; box-shadow:0 0 0 2px rgba(255,255,255,.08);
+}
+.online-presence-dot.online { background:var(--online-green); box-shadow:0 0 8px rgba(79,209,139,.8); }
+.online-presence-dot.offline { background:var(--online-red); box-shadow:0 0 8px rgba(255,107,97,.55); }
+.online-versus-card .fighter.is-viewer { outline:2px solid rgba(255,209,111,.52); outline-offset:-2px; }
+.online-versus-card .fighter.is-turn { box-shadow:inset 0 0 0 2px rgba(79,209,139,.65),0 0 18px rgba(79,209,139,.18); }
+.online-versus-card .fighter b.clock-low { color:#ff8b7f; animation:online-clock-pulse .8s ease-in-out infinite alternate; }
+@keyframes online-clock-pulse { to { transform:scale(1.04); text-shadow:0 0 10px rgba(255,107,97,.6); } }
+.online-stake-panel em { display:block; margin-top:6px; color:#ffe0a1; font-size:.65rem; font-style:normal; }
+.online-status { position:relative; grid-template-columns:auto 1fr auto; }
+.online-turn-badge,.online-sync-badge {
+    display:grid; place-items:center; min-width:42px; min-height:42px; border:1px solid rgba(255,215,146,.24);
+    border-radius:13px; background:rgba(35,15,9,.58); color:#f7d795; font-weight:900;
+}
+.online-sync-badge { min-width:48px; color:#b8a58d; font-size:.62rem; letter-spacing:.08em; }
+.online-sync-badge.live { color:var(--online-green); border-color:rgba(79,209,139,.45); }
+.online-sync-badge.error { color:var(--online-red); border-color:rgba(255,107,97,.4); }
+.online-status h1 { margin-bottom:2px; }
+.online-status p { margin:0; color:#cdbca8; font-size:.76rem; line-height:1.35; }
+.online-opponent-alert {
+    display:flex; align-items:center; gap:10px; margin:0 auto 12px; width:min(100%,580px); padding:11px 12px;
+    border:1px solid rgba(255,209,111,.28); border-radius:14px; background:rgba(54,30,14,.88); color:#f9dfaa;
+}
+.online-opponent-alert > span { font-size:1.35rem; }
+.online-opponent-alert > div { display:grid; flex:1; min-width:0; }
+.online-opponent-alert small { margin-top:3px; color:#ccbca7; }
+.online-opponent-alert button { min-height:38px; padding:0 12px; border:1px solid #f0b75c; border-radius:10px; background:#a74b20; color:#fff; font-weight:800; }
+.online-board-frame { position:relative; }
+.online-chessboard .square { touch-action:manipulation; }
+.online-chessboard .square:disabled { cursor:default; }
+.online-chessboard .piece-glyph {
+    display:block !important; position:relative; z-index:3; width:100%; pointer-events:none;
+    font-family:"DejaVu Sans","Noto Sans Symbols 2","Segoe UI Symbol",serif;
+    font-size:clamp(31px,10vw,64px); line-height:1; text-align:center;
+    filter:drop-shadow(0 3px 1px rgba(20,8,3,.48)); transition:transform .12s ease;
+}
+.online-chessboard .piece-glyph.white { color:#fff4d9; -webkit-text-stroke:1px rgba(68,39,20,.92); }
+.online-chessboard .piece-glyph.black { color:#201b18; -webkit-text-stroke:1px rgba(236,220,190,.4); }
+.online-chessboard .square:hover .piece-glyph,.online-chessboard .square.selected .piece-glyph { transform:translateY(-2px) scale(1.04); }
+.online-chessboard .square.legal::after { inset:34%; z-index:4; background:rgba(22,84,58,.52); }
+.online-chessboard .square.legal.capture::after { inset:7%; z-index:4; border-color:rgba(150,25,28,.72); }
+.online-chessboard .square.last-move { box-shadow:inset 0 0 0 999px rgba(255,225,76,.25); }
+.online-chessboard .square.king-in-check { box-shadow:inset 0 0 0 999px rgba(197,31,31,.42); }
+.online-chessboard .square.waiting-piece .piece-glyph { opacity:.72; }
+.online-board-lock {
+    position:absolute; z-index:12; inset:46px 12px 12px; display:grid; align-content:center; justify-items:center; gap:10px;
+    border-radius:4px; background:rgba(16,7,5,.72); color:#f9dfaa; backdrop-filter:blur(3px); transition:opacity .18s ease;
+}
+.online-board-lock[hidden] { display:none; }
+.online-loader { width:30px; height:30px; border:3px solid rgba(255,255,255,.18); border-top-color:#ffd16f; border-radius:50%; animation:online-spin .8s linear infinite; }
+@keyframes online-spin { to { transform:rotate(360deg); } }
+.online-tools .draw-tool { color:#ffe2a7; }
+.online-tools button:disabled { opacity:.45; cursor:not-allowed; filter:grayscale(.35); }
+.online-history { scroll-margin-top:80px; }
+.online-history .move-history { max-height:220px; overflow:auto; }
+.online-history .move-history li.current-move { color:#ffe09b; }
+.online-recovery { z-index:80; }
+.promotion-dialog { width:min(92vw,480px); }
+.promotion-options { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:18px 0; }
+.promotion-options button {
+    display:grid; place-items:center; min-height:86px; border:1px solid rgba(255,215,145,.32); border-radius:14px;
+    background:linear-gradient(180deg,#5b301f,#2c150e); color:#fff0cf; font-size:2.25rem; cursor:pointer;
+}
+.promotion-options button:hover,.promotion-options button:focus-visible { border-color:#ffd16f; transform:translateY(-2px); }
+.promotion-options small { display:block; margin-top:3px; color:#cab79d; font-size:.65rem; }
+.online-result-modal .online-coin-result { margin:10px 0 0; padding:10px; border-radius:12px; background:rgba(93,53,20,.54); color:#ffda83; font-weight:800; }
+.online-error-shell { min-height:100vh; display:grid; place-items:center; padding:20px; background:radial-gradient(circle at top,#4a2115,#120806 60%); }
+.online-error-card { width:min(480px,100%); padding:28px; border:1px solid rgba(255,211,126,.32); border-radius:22px; background:#28120d; color:#f8ead7; text-align:center; }
+.online-error-card > div:first-child { font-size:3rem; }
+.online-error-card h1 { color:#ffd47b; font-family:Georgia,serif; }
+.online-error-card p { color:#d1bdab; line-height:1.55; }
+.online-error-card > div:last-child { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+.online-error-card a { display:grid; place-items:center; min-height:46px; border:1px solid rgba(255,211,126,.28); border-radius:12px; background:#46251a; color:#fff; text-decoration:none; font-weight:800; }
+@media (max-width:560px) {
+    .online-match-identity small { max-width:34vw; }
+    .online-presence-dot { top:7px; right:7px; width:9px; height:9px; }
+    .online-opponent-alert { align-items:flex-start; flex-wrap:wrap; }
+    .online-opponent-alert button { width:100%; }
+    .promotion-options { gap:6px; }
+    .promotion-options button { min-height:72px; font-size:1.85rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .online-loader,.online-versus-card .fighter b.clock-low { animation:none; }
+    .online-chessboard .piece-glyph,.promotion-options button { transition:none; }
+}

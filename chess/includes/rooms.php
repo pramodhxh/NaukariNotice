@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+const CHESS_UNTOUCHED_HANDOFF_STALE_SECONDS = 300;
+
 function chessRoomRequirePermanentAccount(?array $player): void
 {
     if ($player === null || (int) ($_SESSION['chess_user_id'] ?? 0) < 1) {
@@ -159,7 +161,7 @@ function chessRoomUserHasOpenGame(mysqli $database, int $userId): bool
 {
     $statement = $database->prepare(
         'SELECT g.id, g.public_id, g.room_id, g.white_user_id, g.black_user_id, '
-        . 'g.status, g.current_fen, '
+        . 'g.status, g.current_fen, g.started_at, '
         . 'EXISTS(SELECT 1 FROM chess_moves m WHERE m.game_id = g.id LIMIT 1) AS has_moves '
         . "FROM chess_games g WHERE g.status IN ('waiting','active') "
         . 'AND (g.white_user_id = ? OR g.black_user_id = ?) ORDER BY g.id FOR UPDATE'
@@ -175,10 +177,16 @@ function chessRoomUserHasOpenGame(mysqli $database, int $userId): bool
 
     $hasOpenGame = false;
     foreach ($games as $game) {
-        $isUntouchedHandoff = (string) $game['status'] === 'active'
+        $startedAt = strtotime((string) ($game['started_at'] ?? '') . ' UTC');
+        $ageSeconds = $startedAt === false ? 0 : max(0, time() - $startedAt);
+        $isStaleUntouchedHandoff = (string) $game['status'] === 'active'
             && (string) $game['current_fen'] === 'start'
-            && (int) $game['has_moves'] === 0;
-        if (!$isUntouchedHandoff) {
+            && (int) $game['has_moves'] === 0
+            && $ageSeconds >= CHESS_UNTOUCHED_HANDOFF_STALE_SECONDS;
+        if (!$isStaleUntouchedHandoff) {
+            // A newly created zero-move game is now a real playable match. Keep it
+            // open and let Quick Play return the player to its live board. Only
+            // legacy/abandoned handoffs older than the grace period are refunded.
             $hasOpenGame = true;
             continue;
         }
