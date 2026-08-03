@@ -1,0 +1,73 @@
+name: Refine Online Sync Recovery
+
+on:
+  push:
+    branches:
+      - agent/fix-online-board-presence-sync
+    paths:
+      - '.github/workflows/refine-online-sync-fix.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  refine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: agent/fix-online-board-presence-sync
+          fetch-depth: 0
+      - name: Refine controller recovery
+        shell: bash
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+          path = Path('chess/assets/js/online-game.js')
+          text = path.read_text()
+          old = """function abortSyncRequest() {
+    if (runtime.syncController) runtime.syncController.abort();
+    runtime.syncController = null;
+    runtime.syncInFlight = false;
+}
+"""
+          new = """function abortSyncRequest() {
+    clearTimeout(runtime.pollTimer);
+    if (runtime.syncController) runtime.syncController.abort();
+    runtime.syncController = null;
+    runtime.syncInFlight = false;
+}
+"""
+          if old not in text:
+              raise SystemExit('Missing abortSyncRequest anchor')
+          text = text.replace(old, new, 1)
+          old_finally = """        } finally {
+            runtime.busy = false;
+            renderActions();
+            if (runtime.connected) setBoardLock('');
+        }
+"""
+          new_finally = """        } finally {
+            runtime.busy = false;
+            renderActions();
+            if (runtime.connected) setBoardLock('');
+            if (runtime.data?.status === 'active') schedulePoll(100);
+        }
+"""
+          if text.count(old_finally) < 2:
+              raise SystemExit('Missing move/action finally anchors')
+          text = text.replace(old_finally, new_finally, 2)
+          path.write_text(text)
+          PY
+          node --check chess/assets/js/online-game.js
+          grep -q 'clearTimeout(runtime.pollTimer)' chess/assets/js/online-game.js
+          test "$(grep -c "schedulePoll(100);" chess/assets/js/online-game.js)" -ge 2
+      - name: Commit refinement
+        shell: bash
+        run: |
+          rm -f .github/workflows/refine-online-sync-fix.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess/assets/js/online-game.js .github/workflows/refine-online-sync-fix.yml
+          git commit -m 'Keep online polling alive after actions'
+          git push origin HEAD:agent/fix-online-board-presence-sync
