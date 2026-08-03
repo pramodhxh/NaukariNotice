@@ -12,7 +12,7 @@ $compact = file_get_contents($root . '/assets/css/online-compact.css');
 
 $checks = [
     [$bridge, "version:'20260804-2'", '3D bridge version'],
-    [$bridge, "data.pieceAsset = 'approved-3d-svg'", 'real SVG asset marker'],
+    [$bridge, "svg.dataset.pieceAsset = 'approved-3d-svg'", 'real SVG asset marker'],
     [$bridge, "glossy-ivory-crystal", 'ivory crystal finish'],
     [$bridge, "glossy-gunmetal-crystal", 'gunmetal crystal finish'],
     [$bridge, 'drawPawn', 'pawn silhouette'],
