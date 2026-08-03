@@ -1,0 +1,76 @@
+name: Apply Exact Premium Pieces
+
+on:
+  push:
+    branches:
+      - agent/apply-exact-premium-pieces
+    paths:
+      - 'chess/tests/apply-exact-premium-pieces.py'
+      - '.github/workflows/apply-exact-premium-pieces.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply-test-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/apply-exact-premium-pieces
+          fetch-depth: 0
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+
+      - name: Apply exact approved piece assets
+        run: python3 chess/tests/apply-exact-premium-pieces.py
+
+      - name: Check syntax
+        run: |
+          node --check chess/assets/js/piece-assets.js
+          node --check chess/assets/js/online-game.js
+          node --check chess/assets/js/quick-play.js
+          node --check chess/assets/js/player-session.js
+          node --check chess/tests/live-game-interaction-ui-test.js
+          node --check chess/tests/compact-quick-play-ui-test.js
+          php -l chess/play-online.php
+          php -l chess/tests/exact-premium-pieces-contract.php
+
+      - name: Run gameplay and renderer tests
+        run: |
+          php chess/tests/chess-engine-test.php
+          php chess/tests/online-gameplay-contract.php
+          php chess/tests/compact-quick-play-ui-contract.php
+          php chess/tests/live-game-regression-contract.php
+          php chess/tests/exact-premium-pieces-contract.php
+          npm install --prefix /tmp/nn-exact-pieces-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-exact-pieces-test/node_modules node chess/tests/compact-quick-play-ui-test.js
+          NODE_PATH=/tmp/nn-exact-pieces-test/node_modules node chess/tests/live-game-interaction-ui-test.js
+
+      - name: Publish validated implementation
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add \
+            chess/assets/js/piece-assets.js \
+            chess/assets/js/online-game.js \
+            chess/assets/js/quick-play.js \
+            chess/assets/js/player-session.js \
+            chess/assets/css/online-compact.css \
+            chess/assets/css/quick-play.css \
+            chess/play-online.php \
+            chess/tests/exact-premium-pieces-contract.php \
+            chess/tests/live-game-interaction-ui-test.js \
+            chess/tests/compact-quick-play-ui-test.js
+          if git diff --cached --quiet; then
+            echo 'Validated implementation is already published.'
+            exit 0
+          fi
+          git commit -m 'Apply exact approved premium chess pieces'
+          git push origin HEAD:agent/apply-exact-premium-pieces
