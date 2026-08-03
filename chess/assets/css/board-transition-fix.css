@@ -1,0 +1,86 @@
+/* Keep the Quick Play waiting board visually identical to the selected live board. */
+.quick-play-board-frame {
+    border-width:7px !important;
+    border-style:ridge !important;
+}
+body[data-board-theme="current-default"] .quick-play-board-frame {
+    background:linear-gradient(145deg,#24120a,#75411f 46%,#1b0b05) !important;
+    border-color:#bc7b32 !important;
+    box-shadow:0 18px 30px rgba(0,0,0,.64),inset 0 0 0 3px #321307 !important;
+}
+body[data-board-theme="current-default"] .quick-play-board .square.light {
+    background:linear-gradient(135deg,#efcf91,#c18b4f) !important;
+}
+body[data-board-theme="current-default"] .quick-play-board .square.dark {
+    background:linear-gradient(135deg,#773918,#3a180a) !important;
+}
+body[data-board-theme="elegant-classic-2d"] .quick-play-board-frame {
+    transform:none !important;
+    background:linear-gradient(145deg,#3b2113,#7d4a29 46%,#2a150c) !important;
+    border-color:#d99a46 !important;
+    box-shadow:0 12px 28px rgba(22,8,2,.56),inset 0 0 0 2px #402113 !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame {
+    transform:perspective(900px) rotateX(3deg) !important;
+    transform-origin:center bottom !important;
+    box-shadow:0 24px 38px rgba(0,0,0,.68),inset 0 0 0 4px #2e1006 !important;
+}
+body[data-board-theme="modern-glass-3d"] .quick-play-board-frame {
+    transform:perspective(900px) rotateX(3deg) !important;
+    transform-origin:center bottom !important;
+}
+.quick-play-board .piece-image.quick-play-piece {
+    display:block !important;
+    width:96% !important;
+    height:96% !important;
+    max-width:none !important;
+    object-fit:contain !important;
+    object-position:center bottom !important;
+}
+body[data-board-theme="current-default"] .quick-play-board .piece-image.quick-play-piece {
+    transform:translateY(-3px) scale(1.02) !important;
+    filter:drop-shadow(0 7px 3px rgba(17,5,1,.62)) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .piece-image.quick-play-piece[aria-label^="White"] {
+    transform:translateY(-4px) scale(1.035) !important;
+    filter:sepia(.82) saturate(1.25) hue-rotate(-13deg) brightness(1.13) drop-shadow(0 8px 3px rgba(34,12,3,.7)) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .piece-image.quick-play-piece[aria-label^="Black"] {
+    transform:translateY(-4px) scale(1.035) !important;
+    filter:sepia(.72) saturate(1.55) hue-rotate(-18deg) brightness(.68) contrast(1.28) drop-shadow(0 8px 3px rgba(12,3,1,.82)) !important;
+}
+body[data-board-theme="modern-glass-3d"] .quick-play-board .piece-image.quick-play-piece {
+    transform:translateY(-4px) scale(1.03) !important;
+    filter:drop-shadow(0 0 7px rgba(128,225,255,.95)) drop-shadow(0 8px 3px rgba(0,0,0,.72)) saturate(.65) contrast(1.25) !important;
+}
+body[data-board-theme="elegant-classic-2d"] .quick-play-board .piece-image.quick-play-piece {
+    display:none !important;
+}
+body[data-board-theme="elegant-classic-2d"] .quick-play-board .piece-glyph.quick-play-piece {
+    display:block !important;
+}
+
+/* On phones the board is width-driven. Status/player rows must never shrink it. */
+@media (max-width:699.98px) {
+    body.online-game-body {
+        overflow-y:auto !important;
+    }
+    body.online-game-body .online-arena,
+    body.online-game-body .online-main-compact {
+        min-height:100dvh !important;
+        height:auto !important;
+        overflow:visible !important;
+    }
+    body.online-game-body .online-main-compact .online-board-frame {
+        --online-board-size:calc(100vw - 10px) !important;
+        flex:0 0 min(calc(100vw - 10px),480px) !important;
+        width:min(calc(100vw - 10px),480px) !important;
+        height:min(calc(100vw - 10px),480px) !important;
+        min-width:min(calc(100vw - 10px),480px) !important;
+        min-height:min(calc(100vw - 10px),480px) !important;
+        max-width:480px !important;
+        max-height:480px !important;
+        margin-right:auto !important;
+        margin-left:auto !important;
+    }
+}
