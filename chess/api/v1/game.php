@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');
+header('Pragma: no-cache');
+header('Expires: 0');
+header('Vary: Cookie');
+
 require_once dirname(__DIR__, 2) . '/includes/api.php';
 
 try {
@@ -28,6 +33,10 @@ try {
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
     $version = filter_var($payload['version'] ?? 0, FILTER_VALIDATE_INT);
     $version = $version === false || $version === null ? 0 : max(0, (int) $version);
+
+    if ($action === 'sync') {
+        chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
+    }
 
     if ($action === 'move') {
         $from = strtolower(trim((string) ($payload['from'] ?? '')));

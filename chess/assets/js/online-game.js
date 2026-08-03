@@ -44,7 +44,12 @@
         lastRenderedPly: 0,
         resultShown: false,
         drawVersionShown: 0,
-        consecutiveErrors: 0
+        consecutiveErrors: 0,
+        syncInFlight: false,
+        syncController: null,
+        requestSerial: 0,
+        appliedSerial: 0,
+        appliedServerTime: 0
     };
 
     function setHidden(element, hidden) {
@@ -96,32 +101,69 @@
         return String(payload?.error?.message || fallback);
     }
 
-    async function api(method = 'GET', body = null) {
-        const headers = { Accept:'application/json' };
-        let url = endpoint + '?game=' + encodeURIComponent(gameId);
-        if (body !== null) {
-            url = endpoint;
-            headers['Content-Type'] = 'application/json';
-            headers['X-CSRF-Token'] = runtime.csrfToken;
-        }
-        const response = await fetch(url, {
-            method,
-            credentials:'same-origin',
-            cache:'no-store',
-            headers,
-            body:body === null ? null : JSON.stringify({ gameId, ...body })
-        });
-        const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload?.ok) {
-            const error = new Error(apiErrorMessage(payload));
-            error.code = String(payload?.error?.code || 'game_request_failed');
-            error.details = payload?.error?.details || {};
-            throw error;
-        }
-        const data = payload.data || {};
-        if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
-        return data;
+    async function api(method = 'GET', body = null, options = {}) {
+    const headers = { Accept:'application/json' };
+    const serial = Number(options.serial || 0);
+    let url = endpoint + '?game=' + encodeURIComponent(gameId) + '&_=' + Date.now();
+    if (body !== null) {
+        url = endpoint;
+        headers['Content-Type'] = 'application/json';
+        headers['X-CSRF-Token'] = runtime.csrfToken;
     }
+    const response = await fetch(url, {
+        method,
+        credentials:'same-origin',
+        cache:'no-store',
+        headers,
+        signal:options.signal || undefined,
+        body:body === null ? null : JSON.stringify({ gameId, ...body })
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.ok) {
+        const error = new Error(apiErrorMessage(payload));
+        error.code = String(payload?.error?.code || 'game_request_failed');
+        error.details = payload?.error?.details || {};
+        error.serial = serial;
+        throw error;
+    }
+    const data = payload.data || {};
+    if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
+    return data;
+}
+
+function serverTimeMilliseconds(value) {
+    const valueText = String(value || '').trim();
+    if (!valueText) return 0;
+    const normalized = /Z$|[+-]\d\d:\d\d$/.test(valueText)
+        ? valueText
+        : valueText.replace(' ', 'T') + 'Z';
+    const parsed = Date.parse(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function shouldApplyData(data, serial) {
+    const nextVersion = Number(data?.version || 0);
+    const currentVersion = Number(runtime.data?.version || 0);
+    const nextPly = Number(data?.moves?.length || 0);
+    const currentPly = Number(runtime.data?.moves?.length || 0);
+    const nextServerTime = serverTimeMilliseconds(data?.serverTime);
+    if (serial && serial < runtime.appliedSerial) return false;
+    if (runtime.data && nextVersion < currentVersion) return false;
+    if (runtime.data && nextVersion === currentVersion && nextPly < currentPly) return false;
+    if (runtime.data && nextVersion === currentVersion && nextPly === currentPly
+        && nextServerTime && runtime.appliedServerTime && nextServerTime < runtime.appliedServerTime) {
+        return false;
+    }
+    runtime.appliedSerial = Math.max(runtime.appliedSerial, Number(serial || 0));
+    runtime.appliedServerTime = Math.max(runtime.appliedServerTime, nextServerTime);
+    return true;
+}
+
+function abortSyncRequest() {
+    if (runtime.syncController) runtime.syncController.abort();
+    runtime.syncController = null;
+    runtime.syncInFlight = false;
+}
 
     function parseFen(fen) {
         const placement = String(fen || '').trim().split(/\s+/)[0] || '';
@@ -170,7 +212,29 @@
         return '';
     }
 
-    function renderBoard() {
+    function fitBoard() {
+    const main = document.querySelector('.online-main');
+    const frame = document.querySelector('.online-board-frame');
+    if (!main || !frame) return;
+    const mainStyle = getComputedStyle(main);
+    const horizontalPadding = parseFloat(mainStyle.paddingLeft || '0') + parseFloat(mainStyle.paddingRight || '0');
+    const verticalPadding = parseFloat(mainStyle.paddingTop || '0') + parseFloat(mainStyle.paddingBottom || '0');
+    let occupied = verticalPadding;
+    for (const child of main.children) {
+        if (child === frame || child.hidden) continue;
+        const style = getComputedStyle(child);
+        if (style.position === 'absolute' || style.position === 'fixed' || style.display === 'none') continue;
+        occupied += child.getBoundingClientRect().height
+            + parseFloat(style.marginTop || '0')
+            + parseFloat(style.marginBottom || '0');
+    }
+    const availableWidth = Math.max(0, main.clientWidth - horizontalPadding);
+    const availableHeight = Math.max(0, main.clientHeight - occupied - 8);
+    const size = Math.max(160, Math.floor(Math.min(availableWidth, availableHeight)));
+    frame.style.setProperty('--online-board-size', size + 'px');
+}
+
+function renderBoard() {
         const data = runtime.data;
         if (!data) return;
         const board = parseFen(data.fen);
@@ -515,7 +579,8 @@
         else window.NNSound?.play?.('move');
     }
 
-    function applyData(data, playSound = true) {
+    function applyData(data, playSound = true, serial = 0) {
+        if (!shouldApplyData(data, serial)) return false;
         const previousPly = runtime.data?.moves?.length || 0;
         runtime.data = data;
         runtime.connected = true;
@@ -536,12 +601,15 @@
         renderActions();
         renderBoard();
         renderClockTick();
+        fitBoard();
         showResult();
         if (playSound) playMoveSound(previousPly, data);
         runtime.lastRenderedPly = data.moves?.length || 0;
+        return true;
     }
 
     function handleRequestError(error) {
+        if (error?.name === 'AbortError') return;
         runtime.connected = false;
         runtime.consecutiveErrors += 1;
         renderConnection();
@@ -558,35 +626,48 @@
         }
     }
 
-    function schedulePoll(delay = 1200) {
-        clearTimeout(runtime.pollTimer);
-        if (document.visibilityState !== 'visible') return;
-        runtime.pollTimer = setTimeout(fetchState, delay);
-    }
+    function schedulePoll(delay = 900) {
+    clearTimeout(runtime.pollTimer);
+    if (document.visibilityState !== 'visible') return;
+    runtime.pollTimer = setTimeout(fetchState, delay);
+}
 
-    async function fetchState() {
-        if (runtime.busy || document.visibilityState !== 'visible') return;
-        try {
-            const data = await api('GET');
-            applyData(data, true);
-            if (data.status === 'active') schedulePoll(1200);
-        } catch (error) {
+async function fetchState() {
+    if (runtime.busy || runtime.syncInFlight || document.visibilityState !== 'visible') return;
+    runtime.syncInFlight = true;
+    const controller = new AbortController();
+    runtime.syncController = controller;
+    const serial = ++runtime.requestSerial;
+    try {
+        const data = await api('POST', {
+            action:'sync', version:Number(runtime.data?.version || 0)
+        }, { signal:controller.signal, serial });
+        applyData(data, true, serial);
+        if (data.status === 'active') schedulePoll(900);
+    } catch (error) {
+        if (error?.name !== 'AbortError') {
             handleRequestError(error);
-            schedulePoll(Math.min(5000, 1000 + runtime.consecutiveErrors * 700));
+            schedulePoll(Math.min(4000, 800 + runtime.consecutiveErrors * 600));
         }
+    } finally {
+        if (runtime.syncController === controller) runtime.syncController = null;
+        runtime.syncInFlight = false;
     }
+}
 
     async function submitMove(from, to, promotion = null) {
         if (runtime.busy || !runtime.data) return;
+        abortSyncRequest();
         runtime.busy = true;
         runtime.selected = '';
         renderActions();
         setBoardLock('Submitting legal move…');
+        const serial = ++runtime.requestSerial;
         try {
             const data = await api('POST', {
                 action:'move', from, to, promotion, version:runtime.data.version
-            });
-            applyData(data, true);
+            }, { serial });
+            applyData(data, true, serial);
             if (data.status === 'active') schedulePoll(900);
         } catch (error) {
             window.NNSound?.play?.('invalid');
@@ -601,12 +682,14 @@
 
     async function performAction(action, busyMessage = 'Updating match…') {
         if (runtime.busy || !runtime.data) return;
+        abortSyncRequest();
         runtime.busy = true;
         renderActions();
         setBoardLock(busyMessage);
+        const serial = ++runtime.requestSerial;
         try {
-            const data = await api('POST', { action, version:runtime.data.version });
-            applyData(data, false);
+            const data = await api('POST', { action, version:runtime.data.version }, { serial });
+            applyData(data, false, serial);
             if (data.status === 'active') schedulePoll(600);
         } catch (error) {
             handleRequestError(error);
@@ -672,8 +755,16 @@
 
     document.addEventListener('visibilitychange', () => {
         clearTimeout(runtime.pollTimer);
-        if (document.visibilityState === 'visible') fetchState();
+        if (document.visibilityState === 'visible') {
+            fitBoard();
+            fetchState();
+        } else {
+            abortSyncRequest();
+        }
     });
+    window.addEventListener('resize', fitBoard, { passive:true });
+    window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
+    window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });
     window.addEventListener('online', fetchState);
     window.addEventListener('offline', () => {
         runtime.connected = false;

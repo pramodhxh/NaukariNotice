@@ -120,3 +120,40 @@
     object-fit:cover;
     object-position:center center;
 }
+
+
+/* Keep the live board square while the reconnect banner appears or disappears. */
+.online-board-frame {
+    box-sizing:border-box !important;
+    flex:0 0 var(--online-board-size, auto) !important;
+    width:var(--online-board-size, 100%) !important;
+    height:var(--online-board-size, auto) !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    aspect-ratio:1 / 1 !important;
+    margin-right:auto !important;
+    margin-left:auto !important;
+}
+.online-chessboard {
+    display:grid !important;
+    grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(8,minmax(0,1fr)) !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+    aspect-ratio:1 / 1 !important;
+}
+.online-chessboard .square {
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+    border-radius:0 !important;
+}
