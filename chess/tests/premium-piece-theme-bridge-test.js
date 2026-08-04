@@ -90,8 +90,10 @@ window.document.body.dataset.boardTheme = 'elegant-classic-2d';
 const classic = renderer.create('P', { extraClass:'classic-test' });
 if (
     classic.tagName !== 'SPAN' ||
-    classic.dataset.pieceAsset !== 'classic-2d-glyph' ||
     classic.textContent !== '♙' ||
+    classic.dataset.glyph !== '♙' ||
+    classic.dataset.pieceKey !== 'wp' ||
+    !classic.classList.contains('piece-glyph') ||
     !classic.classList.contains('classic-test') ||
     classic.querySelector('img, svg, picture, source')
 ) {
