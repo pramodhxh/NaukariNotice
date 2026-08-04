@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 const CHESS_FRIEND_COUNTDOWN_SECONDS = 5;
 const CHESS_FRIEND_PRESENCE_GRACE_SECONDS = 12;
-const CHESS_FRIEND_STALE_WAITING_SECONDS = 20;
-const CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 5;
-const CHESS_FRIEND_PRUNE_INTERVAL_SECONDS = 5;
+const CHESS_FRIEND_STALE_WAITING_SECONDS = 30;
+const CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8;
+const CHESS_FRIEND_PRUNE_INTERVAL_SECONDS = 30;
+const CHESS_FRIEND_PRUNE_LOCK_NAME = 'nn_chess_waiting_room_prune';
 
 function chessFriendTouchPresence(mysqli $database, int $userId): void
 {
@@ -31,25 +32,48 @@ function chessFriendTouchPresence(mysqli $database, int $userId): void
     $rooms->close();
 }
 
-function chessFriendPruneOfflineWaitingRooms(mysqli $database): void
+function chessFriendWaitingRoomFreshCondition(string $roomAlias = 'r', string $userAlias = 'u'): string
 {
     $staleSeconds = CHESS_FRIEND_STALE_WAITING_SECONDS;
-    $condition = "r.status = 'waiting' AND (r.updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
-        . $staleSeconds . " SECOND) OR u.last_seen_at IS NULL OR u.last_seen_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
-        . $staleSeconds . ' SECOND))';
+    return $roomAlias . ".status = 'waiting' AND "
+        . $roomAlias . '.updated_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ' . $staleSeconds . ' SECOND) AND '
+        . $userAlias . '.last_seen_at IS NOT NULL AND '
+        . $userAlias . '.last_seen_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ' . $staleSeconds . ' SECOND)';
+}
 
-    $database->query(
-        "UPDATE chess_room_join_requests j "
-        . "INNER JOIN chess_rooms r ON r.id = j.room_id "
-        . "INNER JOIN chess_users u ON u.id = r.created_by "
-        . "SET j.status = 'failed', j.resolved_at = COALESCE(j.resolved_at, UTC_TIMESTAMP(3)) "
-        . "WHERE j.status = 'countdown' AND " . $condition
-    );
-    $database->query(
-        "UPDATE chess_rooms r INNER JOIN chess_users u ON u.id = r.created_by "
-        . "SET r.status = 'closed', r.table_code = NULL, r.access_code_hash = NULL, r.updated_at = UTC_TIMESTAMP() "
-        . 'WHERE ' . $condition
-    );
+function chessFriendPruneOfflineWaitingRooms(mysqli $database): void
+{
+    $lockName = CHESS_FRIEND_PRUNE_LOCK_NAME;
+    $lock = $database->prepare('SELECT GET_LOCK(?, 0) AS acquired');
+    $lock->bind_param('s', $lockName);
+    $lock->execute();
+    $acquired = (int) ($lock->get_result()->fetch_assoc()['acquired'] ?? 0) === 1;
+    $lock->close();
+    if (!$acquired) {
+        return;
+    }
+
+    try {
+        $fresh = chessFriendWaitingRoomFreshCondition('r', 'u');
+        $stale = "r.status = 'waiting' AND NOT (" . $fresh . ')';
+        $database->query(
+            "UPDATE chess_room_join_requests j "
+            . "INNER JOIN chess_rooms r ON r.id = j.room_id "
+            . "INNER JOIN chess_users u ON u.id = r.created_by "
+            . "SET j.status = 'failed', j.resolved_at = COALESCE(j.resolved_at, UTC_TIMESTAMP(3)) "
+            . "WHERE j.status = 'countdown' AND " . $stale
+        );
+        $database->query(
+            "UPDATE chess_rooms r INNER JOIN chess_users u ON u.id = r.created_by "
+            . "SET r.status = 'closed', r.table_code = NULL, r.access_code_hash = NULL, r.updated_at = UTC_TIMESTAMP() "
+            . 'WHERE ' . $stale
+        );
+    } finally {
+        $release = $database->prepare('SELECT RELEASE_LOCK(?)');
+        $release->bind_param('s', $lockName);
+        $release->execute();
+        $release->close();
+    }
 }
 
 function chessFriendPresenceIsFresh(array $user): bool
@@ -65,7 +89,8 @@ function chessFriendPresenceIsFresh(array $user): bool
 
 $chessFriendPresenceUserId = (int) ($_SESSION['chess_user_id'] ?? 0);
 if (isset($chessDb) && $chessDb instanceof mysqli) {
-    if ($chessFriendPresenceUserId > 0) {
+    if ($chessFriendPresenceUserId > 0
+        && (!defined('CHESS_FRIEND_AUTO_PRESENCE') || CHESS_FRIEND_AUTO_PRESENCE === true)) {
         chessFriendTouchPresence($chessDb, $chessFriendPresenceUserId);
     }
     $lastPrune = (int) ($_SESSION['chess_friend_last_prune_at'] ?? 0);

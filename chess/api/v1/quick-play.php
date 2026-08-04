@@ -149,6 +149,7 @@ try {
     require dirname(__DIR__, 2) . '/includes/db.php';
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
     require_once dirname(__DIR__, 2) . '/includes/rooms.php';
+    define('CHESS_FRIEND_AUTO_PRESENCE', false);
     require_once dirname(__DIR__, 2) . '/includes/friend-tables.php';
 
     $method = chessApiRequireMethod('GET', 'POST');
@@ -266,7 +267,7 @@ try {
                 . "WHERE r.status = 'waiting' AND r.visibility = 'public' AND r.created_by <> ? "
                 . 'AND r.entry_coins <= ? AND COALESCE(a.balance, 0) >= r.entry_coins '
                 . "AND u.status = 'active' AND u.account_type <> 'guest' "
-                . 'AND r.updated_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ' . CHESS_FRIEND_STALE_WAITING_SECONDS . ' SECOND) '
+                . 'AND ' . chessFriendWaitingRoomFreshCondition('r', 'u') . ' '
                 . "AND NOT EXISTS (SELECT 1 FROM chess_room_join_requests j WHERE j.room_id = r.id AND j.status = 'countdown') "
                 . "AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.status = 'active' "
                 . 'AND (g.white_user_id = r.created_by OR g.black_user_id = r.created_by)) '

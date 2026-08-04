@@ -125,15 +125,11 @@ function chessGameplayTouchPresence(mysqli $database, array $game, int $userId):
     $database->query(
         'UPDATE chess_game_runtime SET ' . $column . ' = UTC_TIMESTAMP(3) '
         . 'WHERE game_id = ' . $gameId . ' AND (' . $column . ' IS NULL '
-        . 'OR ' . $column . ' < UTC_TIMESTAMP(3) - INTERVAL 2 SECOND)'
+        . 'OR ' . $column . ' < UTC_TIMESTAMP(3) - INTERVAL 3 SECOND)'
     );
-    $statement = $database->prepare(
-        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() '
-        . 'WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < UTC_TIMESTAMP() - INTERVAL 10 SECOND)'
-    );
-    $statement->bind_param('i', $userId);
-    $statement->execute();
-    $statement->close();
+    // Match synchronization writes only game-specific presence. Lobby/social
+    // presence is maintained by lobby endpoints and must never keep a disconnected
+    // match participant artificially online.
 }
 
 /** @return array{white:int,black:int,elapsed:int,moveRemaining:?int} */
@@ -562,22 +558,15 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
     $clocks = chessGameplayClocks($game);
     $viewerColor = chessGameplayViewerColor($game, $userId);
     $viewerIsWhite = $viewerColor === 'white';
-    // Prefer the freshest of the match-specific heartbeat and the user's global
-    // heartbeat. Some Android WebViews report the page as hidden while it is visibly
-    // open; the global heartbeat keeps presence accurate during that transition.
-    $presenceCandidates = [];
+    // Disconnect decisions are based only on the game runtime heartbeat. A player
+    // browsing the lobby in another tab must not appear connected to this match.
     $runtimePresence = $viewerIsWhite ? ($game['black_presence_age'] ?? null) : ($game['white_presence_age'] ?? null);
-    $userPresence = $viewerIsWhite ? ($game['black_user_presence_age'] ?? null) : ($game['white_user_presence_age'] ?? null);
-    foreach ([$runtimePresence, $userPresence] as $presenceAge) {
-        if ($presenceAge !== null && is_numeric($presenceAge)) {
-            $presenceCandidates[] = max(0, (int) $presenceAge);
-        }
-    }
-    if ($presenceCandidates === []) {
+    if ($runtimePresence !== null && is_numeric($runtimePresence)) {
+        $opponentPresence = max(0, (int) $runtimePresence);
+    } else {
         $started = strtotime((string) ($game['started_at'] ?? '') . ' UTC');
-        $presenceCandidates[] = $started === false ? 0 : max(0, time() - $started);
+        $opponentPresence = $started === false ? 0 : max(0, time() - $started);
     }
-    $opponentPresence = min($presenceCandidates);
     $statusDetails = ['over' => false, 'type' => 'active', 'winner' => null, 'inCheck' => false, 'legalCount' => 0];
     try {
         $statusDetails = chessEngineStatus(chessEngineParseFen((string) $game['current_fen']));
