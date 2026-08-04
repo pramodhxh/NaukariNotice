@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNQuickPlayTurnRing?.version === '20260805-1') return;
+    if (window.NNQuickPlayTurnRing?.version === '20260805-2') return;
 
     const state = {
         activeKey:'',
@@ -25,10 +25,11 @@
     }
 
     function clearTurnClasses() {
-        document.querySelectorAll('.quick-play-player-card.turn-active,.fighter.turn-active').forEach(card => {
+        document.querySelectorAll('.quick-play-player-card,.fighter').forEach(card => {
             card.classList.remove('turn-active','turn-self','turn-opponent');
+            card.classList.add('turn-ring-visible','turn-idle');
             const avatar = card.querySelector('.quick-play-avatar,.fighter-avatar');
-            avatar?.style.removeProperty('--turn-progress');
+            avatar?.style.setProperty('--turn-progress','360deg');
         });
     }
 
@@ -60,7 +61,7 @@
 
         const byName = players.find(player => {
             const name = normalize(player.name);
-            return name && status.startsWith(name + ' ') || status === name + ' to move';
+            return name && (status.startsWith(name + ' ') || status === name + ' to move');
         });
         if (byName) return byName;
 
@@ -80,6 +81,12 @@
     function updateOnlineRing() {
         const players = onlinePlayers();
         if (!players.length) return false;
+
+        players.forEach(player => {
+            player.card.classList.add('turn-ring-visible');
+            player.avatar?.style.setProperty('--turn-progress','360deg');
+        });
+
         const active = activeOnlinePlayer(players);
         if (!active || !active.avatar) {
             clearTurnClasses();
@@ -93,7 +100,6 @@
             state.turnStartSeconds = Math.max(1, Number(seconds || 60));
             state.lastMoveSeconds = seconds;
         } else if (Number.isFinite(seconds)) {
-            // Accept a larger value only when a new server snapshot resets the move timer.
             if (seconds > state.turnStartSeconds + 1) state.turnStartSeconds = seconds;
             state.lastMoveSeconds = seconds;
         }
@@ -108,10 +114,10 @@
         players.forEach(player => {
             const isActive = player.key === active.key;
             player.card.classList.toggle('turn-active',isActive);
-            player.card.classList.toggle('turn-self',isActive && player.key === viewerColor);
-            player.card.classList.toggle('turn-opponent',isActive && player.key !== viewerColor);
-            if (isActive) player.avatar?.style.setProperty('--turn-progress',degrees + 'deg');
-            else player.avatar?.style.removeProperty('--turn-progress');
+            player.card.classList.toggle('turn-idle',!isActive);
+            player.card.classList.toggle('turn-self',player.key === viewerColor);
+            player.card.classList.toggle('turn-opponent',player.key !== viewerColor);
+            player.avatar?.style.setProperty('--turn-progress',(isActive ? degrees : 360) + 'deg');
         });
         return true;
     }
@@ -134,5 +140,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
     else start();
 
-    window.NNQuickPlayTurnRing = Object.freeze({version:'20260805-1',refresh:tick});
+    window.NNQuickPlayTurnRing = Object.freeze({version:'20260805-2',refresh:tick});
 })();
