@@ -33,6 +33,4 @@
         </div>
     </section>
 </div>
-<script src="assets/js/quick-play-stability.js?v=20260804-2"></script>
-<script src="assets/js/piece-theme-bridge.js?v=20260804-9"></script>
-<!-- exact approved artwork renderer shared by waiting and live boards -->
+<script src="assets/js/piece-theme-bridge.js?v=20260804-4"></script>
