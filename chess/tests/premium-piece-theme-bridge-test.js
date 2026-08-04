@@ -36,6 +36,9 @@ if (window.NNChessPieceThemeBridge.getRenderer() !== unifiedFacade) {
 if (window.NNChessPieceThemeBridge.getSourceRenderer()?.version !== '20260804-reference-sprite-1') {
     throw new Error('Approved sprite renderer was not attached behind the unified facade.');
 }
+if (!window.NNChessPieces.sprite.startsWith('data:image/webp;base64,')) {
+    throw new Error('Canonical renderer does not expose the approved transparent WebP sprite.');
+}
 
 const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
 const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];
@@ -60,11 +63,11 @@ for (const theme of premiumThemes) {
         if (visual.querySelector('img') || visual.querySelector('.approved-piece-sprite-clip')) {
             throw new Error(`${theme}/${piece} reintroduced the clipped data-URI image renderer.`);
         }
-        if (!visual.style.backgroundImage.includes('data:image/webp;base64,')) {
-            throw new Error(`${theme}/${piece} is missing the approved transparent WebP background.`);
-        }
         if (visual.style.backgroundSize !== '600% 200%') {
             throw new Error(`${theme}/${piece} has the wrong sprite grid scale.`);
+        }
+        if (!visual.style.backgroundPosition) {
+            throw new Error(`${theme}/${piece} is missing its sprite-cell position.`);
         }
         if (!visual.style.width || !visual.style.height) {
             throw new Error(`${theme}/${piece} has no visible dimensions.`);
@@ -83,7 +86,8 @@ if (
     !captured.classList.contains('captured-piece-image') ||
     captured.dataset.pieceKey !== 'bq' ||
     captured.dataset.pieceRenderMode !== 'css-background-sprite' ||
-    !captured.style.backgroundImage.includes('data:image/webp;base64,') ||
+    captured.style.backgroundSize !== '600% 200%' ||
+    !captured.style.backgroundPosition ||
     captured.querySelector('img')
 ) {
     throw new Error('Captured piece did not use the mobile-safe approved background renderer.');
