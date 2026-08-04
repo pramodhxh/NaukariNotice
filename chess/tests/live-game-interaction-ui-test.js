@@ -93,6 +93,19 @@ function square(name) {
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
+function isVisibleApprovedPiece(piece, key) {
+  return Boolean(
+    piece &&
+    piece.dataset.pieceAsset === 'approved-reference-sprite' &&
+    piece.dataset.pieceRenderMode === 'css-background-sprite' &&
+    piece.dataset.pieceKey === key &&
+    piece.style.backgroundSize === '600% 200%' &&
+    piece.style.backgroundPosition &&
+    piece.style.width &&
+    piece.style.height &&
+    !piece.querySelector('img')
+  );
+}
 
 (async () => {
   window.eval(pieceBridgeScript);
@@ -100,17 +113,10 @@ function assert(condition, message) {
   window.eval(script);
   await wait(40);
 
+  assert(window.NNChessPieces.sprite.startsWith('data:image/webp;base64,'), 'approved sprite source is unavailable');
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
   const pawn = square('e2').querySelector('.piece-image');
-  const pawnSource = pawn?.querySelector('.approved-piece-sprite-source');
-  assert(
-    pawn &&
-    pawn.dataset.pieceAsset === 'approved-reference-sprite' &&
-    pawn.dataset.pieceRenderMode === 'clipped-reference-sprite' &&
-    pawn.dataset.pieceKey === 'wp' &&
-    pawnSource?.src.startsWith('data:image/webp;base64,'),
-    'approved reference pawn image was not rendered'
-  );
+  assert(isVisibleApprovedPiece(pawn, 'wp'), 'approved mobile-safe pawn background was not rendered');
 
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
@@ -125,14 +131,8 @@ function assert(condition, message) {
   await wait(5);
   const optimisticOrigin = square('e2').querySelector('[data-piece-key="wp"]');
   const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key="wp"]');
-  const optimisticSource = optimisticPawn?.querySelector('.approved-piece-sprite-source');
   assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');
-  assert(
-    optimisticPawn?.dataset.pieceAsset === 'approved-reference-sprite' &&
-    optimisticPawn.dataset.pieceRenderMode === 'clipped-reference-sprite' &&
-    optimisticSource?.src.startsWith('data:image/webp;base64,'),
-    'optimistic move did not place the approved reference pawn on e4'
-  );
+  assert(isVisibleApprovedPiece(optimisticPawn, 'wp'), 'optimistic move did not place the mobile-safe pawn on e4');
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
 
   currentState = {

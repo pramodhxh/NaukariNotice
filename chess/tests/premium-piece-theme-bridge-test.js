@@ -13,7 +13,7 @@ const { window } = dom;
 window.eval(bridgeSource);
 
 const unifiedFacade = window.NNChessPieces;
-if (!unifiedFacade || unifiedFacade.version !== '20260804-unified-facade-1') {
+if (!unifiedFacade || unifiedFacade.version !== '20260804-unified-facade-2') {
     throw new Error('Piece bridge did not publish the stable unified renderer facade before assets loaded.');
 }
 const earlyFallback = unifiedFacade.create('P', { extraClass:'early-fallback' });
@@ -36,10 +36,13 @@ if (window.NNChessPieceThemeBridge.getRenderer() !== unifiedFacade) {
 if (window.NNChessPieceThemeBridge.getSourceRenderer()?.version !== '20260804-reference-sprite-1') {
     throw new Error('Approved sprite renderer was not attached behind the unified facade.');
 }
+if (!window.NNChessPieces.sprite.startsWith('data:image/webp;base64,')) {
+    throw new Error('Canonical renderer does not expose the approved transparent WebP sprite.');
+}
 
 const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
 const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];
-const seenTransforms = new Set();
+const seenPositions = new Set();
 
 for (const theme of premiumThemes) {
     window.document.body.dataset.boardTheme = theme;
@@ -51,44 +54,43 @@ for (const theme of premiumThemes) {
         if (visual.dataset.pieceAsset !== 'approved-reference-sprite') {
             throw new Error(`${theme}/${piece} did not use the approved reference artwork.`);
         }
-        if (visual.dataset.pieceRenderMode !== 'clipped-reference-sprite') {
-            throw new Error(`${theme}/${piece} did not use the clipped image renderer.`);
+        if (visual.dataset.pieceRenderMode !== 'css-background-sprite') {
+            throw new Error(`${theme}/${piece} did not use the mobile-safe CSS background renderer.`);
         }
         if (!visual.classList.contains('test-piece')) {
             throw new Error(`${theme}/${piece} lost the caller's renderer class.`);
         }
-
-        const clip = visual.querySelector('.approved-piece-sprite-clip');
-        const source = visual.querySelector('.approved-piece-sprite-source');
-        if (!clip || !source || source.tagName !== 'IMG') {
-            throw new Error(`${theme}/${piece} is missing its clipped sprite image.`);
+        if (visual.querySelector('img') || visual.querySelector('.approved-piece-sprite-clip')) {
+            throw new Error(`${theme}/${piece} reintroduced the clipped data-URI image renderer.`);
         }
-        if (!source.src.startsWith('data:image/webp;base64,')) {
-            throw new Error(`${theme}/${piece} is missing the approved transparent WebP source.`);
+        if (visual.style.backgroundSize !== '600% 200%') {
+            throw new Error(`${theme}/${piece} has the wrong sprite grid scale.`);
         }
-        if (source.style.height !== '200%' || source.style.width !== 'auto') {
-            throw new Error(`${theme}/${piece} does not preserve the approved piece aspect ratio.`);
+        if (!visual.style.backgroundPosition) {
+            throw new Error(`${theme}/${piece} is missing its sprite-cell position.`);
         }
-        if (!source.style.transform.startsWith('translate(')) {
-            throw new Error(`${theme}/${piece} is missing its sprite-cell translation.`);
+        if (!visual.style.width || !visual.style.height) {
+            throw new Error(`${theme}/${piece} has no visible dimensions.`);
         }
-        seenTransforms.add(source.style.transform);
+        seenPositions.add(visual.style.backgroundPosition);
     }
 }
 
-if (seenTransforms.size !== 12) {
-    throw new Error(`Expected 12 distinct approved piece cells, found ${seenTransforms.size}.`);
+if (seenPositions.size !== 12) {
+    throw new Error(`Expected 12 distinct approved piece cells, found ${seenPositions.size}.`);
 }
 
 window.document.body.dataset.boardTheme = 'royal-wooden-3d';
 const captured = window.NNChessPieces.create('q', { captured:true, extraClass:'captured-test' });
-const capturedSource = captured.querySelector('.approved-piece-sprite-source');
 if (
     !captured.classList.contains('captured-piece-image') ||
     captured.dataset.pieceKey !== 'bq' ||
-    !capturedSource?.src.startsWith('data:image/webp;base64,')
+    captured.dataset.pieceRenderMode !== 'css-background-sprite' ||
+    captured.style.backgroundSize !== '600% 200%' ||
+    !captured.style.backgroundPosition ||
+    captured.querySelector('img')
 ) {
-    throw new Error('Captured piece did not use the approved reference image renderer.');
+    throw new Error('Captured piece did not use the mobile-safe approved background renderer.');
 }
 
 window.document.body.dataset.boardTheme = 'elegant-classic-2d';
@@ -102,4 +104,4 @@ if (
     throw new Error('Elegant Classic must remain the intentional 2D piece set.');
 }
 
-console.log('Approved clipped reference sprite renderer test: PASS');
+console.log('Approved mobile-safe background sprite renderer test: PASS');

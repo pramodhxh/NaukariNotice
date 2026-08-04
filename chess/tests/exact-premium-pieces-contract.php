@@ -14,15 +14,14 @@ $compact = file_get_contents($root . '/assets/css/online-compact.css');
 $checks = [
     [$assets, "version:'20260804-reference-sprite-1'", 'approved sprite renderer version'],
     [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
-    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite fallback scale'],
+    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite scale'],
     [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
-    [$bridge, "version:'20260804-5'", 'unified reference sprite bridge version'],
-    [$bridge, "version:'20260804-unified-facade-1'", 'stable renderer facade'],
+    [$bridge, "version:'20260804-6'", 'mobile-safe sprite bridge version'],
+    [$bridge, "version:'20260804-unified-facade-2'", 'stable renderer facade'],
     [$bridge, 'getSourceRenderer', 'single source renderer registry'],
     [$bridge, 'fallbackVisual', 'centralized renderer fallback'],
-    [$bridge, 'approved-piece-sprite-clip', 'aspect-ratio-preserving sprite clip'],
-    [$bridge, 'approved-piece-sprite-source', 'real WebP image source'],
-    [$bridge, "pieceRenderMode = 'clipped-reference-sprite'", 'clipped image render marker'],
+    [$bridge, "backgroundSize = '600% 200%'", 'mobile-safe CSS sprite scale'],
+    [$bridge, "pieceRenderMode = 'css-background-sprite'", 'CSS background render marker'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
@@ -30,7 +29,7 @@ $checks = [
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
     [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
     [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-5', 'unified renderer cache key'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-6', 'renderer hotfix cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 
@@ -53,6 +52,15 @@ if (substr_count($assets, 'data:image/webp;base64,') !== 1) {
     exit(1);
 }
 
+if (
+    str_contains($bridge, 'approved-piece-sprite-clip') ||
+    str_contains($bridge, 'approved-piece-sprite-source') ||
+    str_contains($bridge, "pieceRenderMode = 'clipped-reference-sprite'")
+) {
+    fwrite(STDERR, "Blank-prone clipped image renderer is still active.\n");
+    exit(1);
+}
+
 if (str_contains($bridge, 'approved-3d-svg') || str_contains($assets, 'approved-3d-svg')) {
     fwrite(STDERR, "Old SVG approximation is still active.\n");
     exit(1);
@@ -63,4 +71,4 @@ if (str_contains($assets, 'PLACEHOLDER')) {
     exit(1);
 }
 
-echo "Approved clipped reference piece contract: PASS\n";
+echo "Approved mobile-safe background piece contract: PASS\n";
