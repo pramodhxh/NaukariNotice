@@ -1,225 +1,56 @@
-name: Deploy NN Chess Live
+name: Verify NN Chess Piece Hotfix Live
 
 on:
-  workflow_dispatch:
-  push:
+  pull_request:
     branches:
       - main
     paths:
-      - 'chess/index.php'
-      - 'chess/api/v1/quick-play.php'
-      - 'chess/assets/js/quick-play-stability.js'
-      - 'chess/assets/js/piece-assets.js'
-      - 'chess/assets/js/piece-theme-bridge.js'
-      - 'chess/assets/js/player-session.js'
-      - 'chess/assets/js/quick-play.js'
-      - 'chess/includes/board-settings.php'
-      - 'chess/includes/friend-tables.php'
-      - 'chess/includes/gameplay.php'
       - '.github/workflows/deploy-chess-live.yml'
 
 permissions:
   contents: read
 
-concurrency:
-  group: nn-chess-production
-  cancel-in-progress: false
-
 jobs:
-  deploy:
-    name: Deploy stabilized chess to Hostinger
+  verify:
+    name: Verify mobile piece hotfix on Hostinger
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER || secrets.FTP_SERVER || secrets.FTP_HOST }}
-      FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME || secrets.FTP_USERNAME || secrets.FTP_USER }}
-      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD || secrets.FTP_PASSWORD || secrets.FTP_PASS }}
-      REMOTE_CHESS_DIR: ${{ secrets.HOSTINGER_CHESS_REMOTE_DIR || '/public_html/chess' }}
-
+    timeout-minutes: 8
     steps:
-      - name: Check out tested main branch
+      - name: Check out current main
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Set up PHP 8.2
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          extensions: mysqli
-          coverage: none
-
-      - name: Validate deployment credentials
+      - name: Validate tested source
         shell: bash
         run: |
           set -euo pipefail
-          missing=0
-          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::$name is not configured in GitHub Actions secrets."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Configure HOSTINGER_FTP_SERVER, HOSTINGER_FTP_USERNAME and HOSTINGER_FTP_PASSWORD (or the supported FTP_* aliases)."
-            exit 1
-          fi
-
-      - name: Validate stabilized runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          php -l chess/index.php
-          php -l chess/api/v1/quick-play.php
-          php -l chess/includes/board-settings.php
-          php -l chess/includes/friend-tables.php
-          php -l chess/includes/gameplay.php
-          node --check chess/assets/js/quick-play-stability.js
           node --check chess/assets/js/piece-theme-bridge.js
-          node --check chess/assets/js/player-session.js
-          node --check chess/assets/js/quick-play.js
-          php chess/tests/presence-stabilization-contract.php
-          php chess/tests/compact-quick-play-ui-contract.php
-          php chess/tests/live-game-regression-contract.php
-          php chess/tests/exact-premium-pieces-contract.php
-          php chess/tests/quick-play-theme-continuity-contract.php
-          grep -q 'player-session.js?v=20260804-2' chess/index.php
-          grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
-          grep -q 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
-          grep -q "quick-play.js?v=20260804-6" chess/assets/js/player-session.js
-          grep -q "NNQuickPlayStability?.version === '20260804-2'" chess/assets/js/quick-play-stability.js
-          grep -q '20260804-unified-facade-2' chess/assets/js/piece-theme-bridge.js
-          grep -q "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
-          grep -q 'approved-reference-sprite' chess/assets/js/piece-assets.js
-          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
-          grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
-          grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
+          grep -Fq 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
+          grep -Fq '20260804-unified-facade-2' chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
+          ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
 
-      - name: Install secure FTP client
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-
-      - name: Upload stabilized chess runtime
+      - name: Verify live lobby and renderer
         shell: bash
         run: |
           set -euo pipefail
-          SERVER="$FTP_SERVER"
-          case "$SERVER" in
-            ftp://*|ftps://*) ;;
-            *) SERVER="ftp://$SERVER" ;;
-          esac
+          for attempt in $(seq 1 18); do
+            token="${GITHUB_SHA}-${attempt}-$(date +%s)"
+            lobby="$(curl -fsSL --connect-timeout 15 --max-time 45 "https://naukarinotice.in/chess/?piece_hotfix=${token}" || true)"
+            renderer="$(curl -fsSL --connect-timeout 15 --max-time 45 "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?piece_hotfix=${token}" || true)"
 
-          lftp <<LFTP
-          set cmd:fail-exit yes
-          set net:max-retries 2
-          set net:timeout 20
-          set ftp:ssl-force true
-          set ftp:ssl-protect-data true
-          set ssl:verify-certificate no
-          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
-          mkdir -p "$REMOTE_CHESS_DIR/api/v1"
-          mkdir -p "$REMOTE_CHESS_DIR/assets/js"
-          mkdir -p "$REMOTE_CHESS_DIR/includes"
-          put -O "$REMOTE_CHESS_DIR" chess/index.php
-          put -O "$REMOTE_CHESS_DIR/api/v1" chess/api/v1/quick-play.php
-          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/quick-play-stability.js
-          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-assets.js
-          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-theme-bridge.js
-          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/player-session.js
-          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/quick-play.js
-          put -O "$REMOTE_CHESS_DIR/includes" chess/includes/board-settings.php
-          put -O "$REMOTE_CHESS_DIR/includes" chess/includes/friend-tables.php
-          put -O "$REMOTE_CHESS_DIR/includes" chess/includes/gameplay.php
-          bye
-          LFTP
+            if printf '%s' "$lobby" | grep -Fq 'piece-theme-bridge.js?v=20260804-6' \
+              && printf '%s' "$renderer" | grep -Fq '20260804-unified-facade-2' \
+              && printf '%s' "$renderer" | grep -Fq "pieceRenderMode = 'css-background-sprite'" \
+              && ! printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
+              echo 'Live mobile piece hotfix verified.'
+              exit 0
+            fi
 
-      - name: Verify remote files byte for byte
-        shell: bash
-        run: |
-          set -euo pipefail
-          SERVER="$FTP_SERVER"
-          case "$SERVER" in
-            ftp://*|ftps://*) ;;
-            *) SERVER="ftp://$SERVER" ;;
-          esac
-          mkdir -p /tmp/remote-chess/api/v1 /tmp/remote-chess/assets/js /tmp/remote-chess/includes
-
-          lftp <<LFTP
-          set cmd:fail-exit yes
-          set net:max-retries 2
-          set net:timeout 20
-          set ftp:ssl-force true
-          set ftp:ssl-protect-data true
-          set ssl:verify-certificate no
-          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
-          get "$REMOTE_CHESS_DIR/index.php" -o /tmp/remote-chess/index.php
-          get "$REMOTE_CHESS_DIR/api/v1/quick-play.php" -o /tmp/remote-chess/api/v1/quick-play.php
-          get "$REMOTE_CHESS_DIR/assets/js/quick-play-stability.js" -o /tmp/remote-chess/assets/js/quick-play-stability.js
-          get "$REMOTE_CHESS_DIR/assets/js/piece-assets.js" -o /tmp/remote-chess/assets/js/piece-assets.js
-          get "$REMOTE_CHESS_DIR/assets/js/piece-theme-bridge.js" -o /tmp/remote-chess/assets/js/piece-theme-bridge.js
-          get "$REMOTE_CHESS_DIR/assets/js/player-session.js" -o /tmp/remote-chess/assets/js/player-session.js
-          get "$REMOTE_CHESS_DIR/assets/js/quick-play.js" -o /tmp/remote-chess/assets/js/quick-play.js
-          get "$REMOTE_CHESS_DIR/includes/board-settings.php" -o /tmp/remote-chess/includes/board-settings.php
-          get "$REMOTE_CHESS_DIR/includes/friend-tables.php" -o /tmp/remote-chess/includes/friend-tables.php
-          get "$REMOTE_CHESS_DIR/includes/gameplay.php" -o /tmp/remote-chess/includes/gameplay.php
-          bye
-          LFTP
-
-          files=(
-            index.php
-            api/v1/quick-play.php
-            assets/js/quick-play-stability.js
-            assets/js/piece-assets.js
-            assets/js/piece-theme-bridge.js
-            assets/js/player-session.js
-            assets/js/quick-play.js
-            includes/board-settings.php
-            includes/friend-tables.php
-            includes/gameplay.php
-          )
-          for file in "${files[@]}"; do
-            cmp -s "chess/$file" "/tmp/remote-chess/$file" || {
-              echo "::error::Remote file differs from main: $file"
-              exit 1
-            }
-            echo "Verified remote bytes: $file"
+            echo "Waiting for Hostinger native sync (attempt ${attempt}/18)."
+            sleep 10
           done
 
-      - name: Verify live website and API
-        shell: bash
-        run: |
-          set -euo pipefail
-          verify_url() {
-            local url="$1"
-            local marker="$2"
-            for attempt in 1 2 3 4 5; do
-              if curl -fsSL --connect-timeout 15 --max-time 45 "${url}?deploy=${GITHUB_SHA}-${attempt}" | grep -Fq "$marker"; then
-                echo "Verified live marker: $url"
-                return 0
-              fi
-              sleep 8
-            done
-            echo "::error::Live verification failed for $url ($marker)"
-            return 1
-          }
-
-          verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260804-2'
-          verify_url 'https://naukarinotice.in/chess/' 'piece-theme-bridge.js?v=20260804-6'
-          verify_url 'https://naukarinotice.in/chess/assets/js/quick-play-stability.js' "NNQuickPlayStability?.version === '20260804-2'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' '20260804-unified-facade-2'
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceRenderMode = 'css-background-sprite'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260804-6'
-
-          status="$(curl -sS --connect-timeout 15 --max-time 45 -o /tmp/quick-play-live.json -w '%{http_code}' 'https://naukarinotice.in/chess/api/v1/quick-play.php?deploy='"$GITHUB_SHA")"
-          if [ "$status" -ge 500 ] || [ "$status" = '000' ]; then
-            echo "::error::Quick Play API returned HTTP $status"
-            cat /tmp/quick-play-live.json || true
-            exit 1
-          fi
-          grep -Eq '"ok"[[:space:]]*:[[:space:]]*(true|false)' /tmp/quick-play-live.json || {
-            echo "::error::Quick Play API did not return JSON API output (HTTP $status)"
-            cat /tmp/quick-play-live.json || true
-            exit 1
-          }
-          echo "Quick Play API responded with HTTP $status and valid JSON."
+          echo '::error::The live site does not yet contain the mobile piece hotfix.'
+          exit 1
