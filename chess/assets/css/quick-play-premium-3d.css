@@ -1,0 +1,134 @@
+/* Premium 3D visual layer for Quick Play. Visual-only; gameplay logic untouched. */
+.quick-play-board-frame,
+.online-board-frame {
+  position:relative !important;
+  padding:14px !important;
+  border:0 !important;
+  border-radius:24px !important;
+  background:
+    linear-gradient(145deg,rgba(255,235,181,.12),transparent 18% 82%,rgba(0,0,0,.22)),
+    repeating-linear-gradient(94deg,#2d1208 0 10px,#6a2f14 11px 22px,#3a1609 23px 34px,#7b3a19 35px 44px) !important;
+  box-shadow:
+    0 0 0 2px #f1c56f,
+    0 0 0 6px #7a3a17,
+    0 0 0 10px #220c04,
+    0 24px 44px rgba(0,0,0,.76),
+    inset 0 0 0 2px rgba(255,235,184,.28),
+    inset 0 0 28px rgba(255,171,60,.26) !important;
+  isolation:isolate;
+}
+
+.quick-play-board-frame::before,
+.online-board-frame::before {
+  content:'♜  NN  ♜';
+  position:absolute;
+  z-index:8;
+  left:50%;
+  top:-18px;
+  transform:translateX(-50%);
+  min-width:112px;
+  padding:5px 14px 6px;
+  border:2px solid #edbd61;
+  border-radius:12px;
+  color:#ffd98e;
+  background:linear-gradient(180deg,#4a2110,#1b0b06);
+  box-shadow:0 0 0 2px #6f3214,0 6px 14px rgba(0,0,0,.58),inset 0 0 10px rgba(255,210,126,.12);
+  font:700 13px Georgia,serif;
+  letter-spacing:.12em;
+  text-align:center;
+  pointer-events:none;
+}
+
+.quick-play-board-frame::after,
+.online-board-frame::after {
+  content:'♔  VS  ♕';
+  position:absolute;
+  z-index:8;
+  left:50%;
+  bottom:-21px;
+  transform:translateX(-50%);
+  min-width:108px;
+  padding:6px 12px 7px;
+  border:2px solid #efc46e;
+  border-radius:999px;
+  color:#ffe6a7;
+  background:radial-gradient(circle at 40% 28%,#7a2f1b,#2a0f08 68%);
+  box-shadow:0 0 0 3px #713015,0 7px 16px rgba(0,0,0,.65),inset 0 0 12px rgba(255,215,129,.2);
+  font:700 15px Georgia,serif;
+  letter-spacing:.08em;
+  text-align:center;
+  pointer-events:none;
+}
+
+.quick-play-board,
+.online-chessboard,
+.chessboard {
+  border:2px solid #1b0904 !important;
+  border-radius:8px !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,235,190,.34),
+    inset 0 0 22px rgba(23,7,2,.54),
+    0 0 0 2px #8e4b20 !important;
+}
+
+.quick-play-board .square.light,
+.online-chessboard .square.light,
+.chessboard .square.light {
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.24),transparent 38%),
+    repeating-linear-gradient(6deg,rgba(99,54,22,.05) 0 1px,transparent 1px 5px),
+    linear-gradient(135deg,#f4ce8d,#d7a25d 58%,#b66d2c) !important;
+  box-shadow:inset 0 0 10px rgba(255,245,210,.07);
+}
+
+.quick-play-board .square.dark,
+.online-chessboard .square.dark,
+.chessboard .square.dark {
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.08),transparent 36%),
+    repeating-linear-gradient(7deg,rgba(0,0,0,.075) 0 1px,transparent 1px 5px),
+    linear-gradient(135deg,#6d3419,#44200f 58%,#251007) !important;
+  box-shadow:inset 0 0 12px rgba(0,0,0,.08);
+}
+
+.nnqp-piece {
+  width:98% !important;
+  height:118% !important;
+  transform:translateY(-7%) scale(1.02) !important;
+  transform-origin:center bottom !important;
+}
+.nnqp-piece.piece-p {
+  width:86% !important;
+  height:106% !important;
+  transform:translateY(-1%) scale(1.01) !important;
+}
+.nnqp-piece.piece-q,
+.nnqp-piece.piece-k { height:122% !important; }
+.nnqp-piece.white {
+  filter:
+    drop-shadow(0 8px 3px rgba(61,22,4,.62))
+    drop-shadow(0 0 2px rgba(255,248,222,.92))
+    saturate(1.08) contrast(1.08) brightness(1.03) !important;
+}
+.nnqp-piece.black {
+  filter:
+    drop-shadow(0 8px 3px rgba(0,0,0,.92))
+    drop-shadow(0 0 2px rgba(236,174,68,.72))
+    saturate(1.14) contrast(1.16) !important;
+}
+
+.quick-play-center-status,
+.online-status {
+  border:2px solid #d59a49 !important;
+  background:linear-gradient(180deg,rgba(62,29,16,.98),rgba(23,10,7,.99)) !important;
+  box-shadow:0 7px 16px rgba(0,0,0,.56),inset 0 0 0 1px rgba(255,225,165,.14),inset 0 0 16px rgba(255,176,67,.08) !important;
+}
+
+@media (max-width:520px) {
+  .quick-play-board-frame,
+  .online-board-frame { padding:11px !important; border-radius:18px !important; }
+  .quick-play-board-frame::before,
+  .online-board-frame::before { top:-14px; min-width:92px; padding:4px 10px; font-size:11px; }
+  .quick-play-board-frame::after,
+  .online-board-frame::after { bottom:-17px; min-width:92px; padding:5px 10px; font-size:13px; }
+}
