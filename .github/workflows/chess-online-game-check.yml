@@ -12,10 +12,9 @@ on:
     paths:
       - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
-      - '.github/scripts/apply-chess-stabilization-module5.php'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   online-gameplay:
@@ -23,20 +22,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.ref }}
-
-      - name: Apply module 5 presence stabilization
-        if: github.ref_name == 'agent/full-chess-stabilization' || github.event.pull_request.head.ref == 'agent/full-chess-stabilization'
-        run: |
-          php .github/scripts/apply-chess-stabilization-module5.php
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add chess/includes/friend-tables.php chess/api/v1/quick-play.php
-            git commit -m "Reduce chess presence and stale-room write contention"
-            git push origin HEAD:agent/full-chess-stabilization
-          fi
 
       - name: Set up PHP 8.2
         uses: shivammathur/setup-php@v2
@@ -61,6 +46,7 @@ jobs:
           php -l chess/tests/live-game-regression-contract.php
           php -l chess/tests/exact-premium-pieces-contract.php
           php -l chess/tests/quick-play-theme-continuity-contract.php
+          php -l chess/tests/presence-stabilization-contract.php
 
       - name: Check JavaScript syntax
         run: |
@@ -85,6 +71,7 @@ jobs:
           php chess/tests/live-game-regression-contract.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
+          php chess/tests/presence-stabilization-contract.php
           npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
@@ -98,10 +85,11 @@ jobs:
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
           grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
           grep -q "20260804-unified-facade-1" chess/assets/js/piece-theme-bridge.js
-          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 5' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 20' chess/includes/friend-tables.php
-          grep -q 'chessFriendTouchPresence($database, $userId)' chess/api/v1/quick-play.php
-          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS' chess/api/v1/quick-play.php
+          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
+          grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
+          grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
@@ -141,8 +129,9 @@ jobs:
           - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
           - Quick Play theme-observer lifecycle stabilization
           - One canonical piece renderer facade shared by waiting, live and captured pieces
-          - Throttled lobby presence writes and stale-room pruning
+          - Throttled lobby presence writes and serialized stale-room pruning
           - One authoritative waiting-room freshness threshold
+          - Match-specific presence separated from lobby/global presence
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
