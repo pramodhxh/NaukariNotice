@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNQuickPlayTurnRingV2) return;
+    if (window.NNQuickPlayTurnRingV2?.version === '20260805-2') return;
 
     const state = {
         timer:0,
@@ -21,6 +21,12 @@
             return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
         }
         return Number(match[1]) * 60 + Number(match[2]);
+    }
+
+    function playedMoveCount() {
+        const direct = Number.parseInt(String(document.getElementById('moveCount')?.textContent || ''),10);
+        if (Number.isFinite(direct)) return direct;
+        return document.querySelectorAll('#moveHistory [data-ply],#moveHistory li,#moveHistory .move-row').length;
     }
 
     function ensureRing(avatar) {
@@ -72,15 +78,6 @@
         }));
     }
 
-    function waitingPlayers() {
-        return [...document.querySelectorAll('.quick-play-player-card')].map((card,index) => ({
-            key:index === 0 ? 'self' : 'opponent',
-            card,
-            avatar:card.querySelector('.quick-play-avatar'),
-            self:index === 0
-        })).filter(player => player.avatar);
-    }
-
     function activeLivePlayer(players) {
         const status = normalize(document.getElementById('gameStatus')?.textContent);
         if (!status || !status.includes('to move')) return null;
@@ -99,32 +96,43 @@
         return parseSeconds(moveClock.textContent);
     }
 
-    function setProgress(player, percent, active) {
-        ensureRing(player.avatar);
+    function hidePlayerRing(player) {
+        player.card.classList.remove('nn-ring-self','nn-ring-opponent','nn-turn-active');
+        const svg = player.avatar.querySelector(':scope > .nn-turn-ring');
+        if (svg) svg.hidden = true;
+    }
+
+    function showActiveRing(player,percent) {
+        const svg = ensureRing(player.avatar);
+        if (!svg) return;
+        svg.hidden = false;
         player.card.classList.toggle('nn-ring-self',player.self);
         player.card.classList.toggle('nn-ring-opponent',!player.self);
-        player.card.classList.toggle('nn-turn-active',active);
-        const progress = player.avatar.querySelector('.nn-turn-ring-progress');
+        player.card.classList.add('nn-turn-active');
+        const progress = svg.querySelector('.nn-turn-ring-progress');
         if (progress) progress.style.strokeDashoffset = String(Math.max(0,Math.min(100,100 - percent)));
     }
 
-    function updateWaiting() {
-        const players = waitingPlayers();
-        if (!players.length) return false;
-        players.forEach(player => setProgress(player,100,false));
-        return true;
+    function hideAll(players) {
+        state.activeKey = '';
+        state.turnStartSeconds = null;
+        players.forEach(hidePlayerRing);
     }
 
     function updateLive() {
         const players = livePlayers();
         if (players.length !== 2) return false;
+
+        // No circular timer before the first completed move.
+        if (playedMoveCount() < 1) {
+            hideAll(players);
+            return true;
+        }
+
         const active = activeLivePlayer(players);
         const seconds = currentMoveSeconds();
-
         if (!active) {
-            state.activeKey = '';
-            state.turnStartSeconds = null;
-            players.forEach(player => setProgress(player,100,false));
+            hideAll(players);
             return true;
         }
 
@@ -139,12 +147,23 @@
             ? Math.max(0,Math.min(100,(seconds / state.turnStartSeconds) * 100))
             : 100;
 
-        players.forEach(player => setProgress(player,player.key === active.key ? percent : 100,player.key === active.key));
+        players.forEach(player => {
+            if (player.key === active.key) showActiveRing(player,percent);
+            else hidePlayerRing(player);
+        });
         return true;
     }
 
+    function hideWaitingRings() {
+        document.querySelectorAll('.quick-play-player-card').forEach(card => {
+            card.classList.remove('nn-ring-self','nn-ring-opponent','nn-turn-active');
+            const svg = card.querySelector('.quick-play-avatar > .nn-turn-ring');
+            if (svg) svg.hidden = true;
+        });
+    }
+
     function tick() {
-        if (!updateLive()) updateWaiting();
+        if (!updateLive()) hideWaitingRings();
     }
 
     function start() {
@@ -156,5 +175,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',start,{once:true});
     else start();
 
-    window.NNQuickPlayTurnRingV2 = Object.freeze({version:'20260805-1',refresh:tick});
+    window.NNQuickPlayTurnRingV2 = Object.freeze({version:'20260805-2',refresh:tick});
 })();
