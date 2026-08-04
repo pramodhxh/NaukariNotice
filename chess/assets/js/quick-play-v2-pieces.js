@@ -1,11 +1,10 @@
 (() => {
   'use strict';
 
-  if (window.NNQuickPlayPiecesV2) return;
+  if (window.NNQuickPlayPiecesV2?.version === 'quick-play-v2-premium-3d') return;
 
   const NS = 'http://www.w3.org/2000/svg';
-  let id = 0;
-
+  let uid = 0;
   const el = (name, attrs = {}) => {
     const node = document.createElementNS(NS, name);
     Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
@@ -18,85 +17,106 @@
       const type = String(piece.type || '').toLowerCase();
       return /^[prnbqk]$/.test(type) ? color + type : '';
     }
-    const value = String(piece || '');
-    if (!/^[prnbqk]$/i.test(value)) return '';
-    return (value === value.toUpperCase() ? 'w' : 'b') + value.toLowerCase();
+    const token = String(piece || '');
+    if (!/^[prnbqk]$/i.test(token)) return '';
+    return (token === token.toUpperCase() ? 'w' : 'b') + token.toLowerCase();
   }
 
-  function defs(svg, prefix, white) {
-    const d = el('defs');
-    const body = el('linearGradient', {id:`${prefix}-body`,x1:'10%',y1:'0%',x2:'90%',y2:'100%'});
-    const stops = white
-      ? [['0%','#fffdf6'],['24%','#f4dfad'],['56%','#c88a3d'],['82%','#7b3d16'],['100%','#2c1006']]
-      : [['0%','#716155'],['20%','#33241c'],['55%','#120b08'],['82%','#050302'],['100%','#000000']];
-    stops.forEach(([offset,color]) => body.appendChild(el('stop',{offset,'stop-color':color})));
-    d.appendChild(body);
-
-    const gold = el('linearGradient', {id:`${prefix}-gold`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
-    [['0%','#fff0a2'],['22%','#e5b44d'],['58%','#9f5b17'],['100%','#3b1705']]
-      .forEach(([offset,color]) => gold.appendChild(el('stop',{offset,'stop-color':color})));
-    d.appendChild(gold);
-
-    const shine = el('radialGradient',{id:`${prefix}-shine`,cx:'35%',cy:'20%',r:'75%'});
-    shine.appendChild(el('stop',{offset:'0%','stop-color':'#fff','stop-opacity':'.65'}));
-    shine.appendChild(el('stop',{offset:'100%','stop-color':'#fff','stop-opacity':'0'}));
-    d.appendChild(shine);
-
-    const shadow = el('filter',{id:`${prefix}-shadow`,x:'-40%',y:'-35%',width:'180%',height:'200%'});
-    shadow.appendChild(el('feDropShadow',{dx:'0',dy:'6','stdDeviation':'2.4','flood-color':'#000','flood-opacity':'.78'}));
-    d.appendChild(shadow);
-    svg.appendChild(d);
+  function gradient(defs, tag, attrs, stops) {
+    const g = el(tag, attrs);
+    stops.forEach(([offset, color, opacity = 1]) => g.appendChild(el('stop', {
+      offset,
+      'stop-color': color,
+      'stop-opacity': opacity
+    })));
+    defs.appendChild(g);
   }
 
-  const path = (g,d,fill,stroke='#2c1006',width=1.4) => g.appendChild(el('path',{d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round'}));
-  const ellipse = (g,cx,cy,rx,ry,fill,stroke='#2c1006',width=1.2) => g.appendChild(el('ellipse',{cx,cy,rx,ry,fill,stroke,'stroke-width':width}));
+  function addDefs(svg, prefix, white) {
+    const defs = el('defs');
+    const ivory = white
+      ? [['0%','#fffef7'],['18%','#fff1c9'],['43%','#e6bc76'],['68%','#b8742d'],['88%','#713510'],['100%','#2b0e03']]
+      : [['0%','#9b9186'],['16%','#51453b'],['40%','#241711'],['68%','#0d0705'],['88%','#030201'],['100%','#000000']];
+    gradient(defs,'linearGradient',{id:`${prefix}-body`,x1:'8%',y1:'0%',x2:'92%',y2:'100%'},ivory);
+    gradient(defs,'linearGradient',{id:`${prefix}-side`,x1:'0%',y1:'0%',x2:'100%',y2:'0%'},white
+      ? [['0%','#5e270b'],['35%','#b66b22'],['70%','#f2cd86'],['100%','#71320e']]
+      : [['0%','#010101'],['42%','#0b0705'],['72%','#4a3324'],['100%','#090503']]);
+    gradient(defs,'linearGradient',{id:`${prefix}-gold`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},[
+      ['0%','#fff4b4'],['20%','#ffd36e'],['48%','#d58c23'],['75%','#8a430b'],['100%','#351204']
+    ]);
+    gradient(defs,'radialGradient',{id:`${prefix}-shine`,cx:'32%',cy:'18%',r:'76%'},[
+      ['0%','#ffffff',.9],['35%','#ffffff',.22],['100%','#ffffff',0]
+    ]);
+    gradient(defs,'linearGradient',{id:`${prefix}-rim`,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},[
+      ['0%','#fff0a0'],['45%','#d18b25'],['100%','#5a2406']
+    ]);
+    const shadow = el('filter',{id:`${prefix}-shadow`,x:'-45%',y:'-40%',width:'190%',height:'210%'});
+    shadow.appendChild(el('feDropShadow',{dx:'0',dy:'7','stdDeviation':'2.5','flood-color':'#000','flood-opacity':'.82'}));
+    defs.appendChild(shadow);
+    svg.appendChild(defs);
+  }
+
+  const path = (g,d,fill,stroke='#2b0d03',width=1.25,opacity=1) => g.appendChild(el('path',{d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round',opacity}));
+  const ellipse = (g,cx,cy,rx,ry,fill,stroke='#2b0d03',width=1.15,opacity=1) => g.appendChild(el('ellipse',{cx,cy,rx,ry,fill,stroke,'stroke-width':width,opacity}));
+
+  function addBodyHighlight(g,p,d) {
+    path(g,d,`url(#${p}-shine)`,'none',0,.7);
+  }
 
   function base(g,p) {
-    ellipse(g,50,106,34,7,'rgba(0,0,0,.45)','none',0);
-    path(g,'M18 91 Q20 83 31 80 H69 Q80 83 82 91 L78 101 Q74 107 66 109 H34 Q26 107 22 101 Z',`url(#${p}-body)`);
-    ellipse(g,50,83,28,6,`url(#${p}-gold)`);
-    ellipse(g,50,98,31,6,`url(#${p}-body)`);
+    ellipse(g,50,108,35,7,'rgba(0,0,0,.5)','none',0);
+    path(g,'M18 90 Q20 82 31 79 H69 Q80 82 82 90 L79 101 Q75 108 66 110 H34 Q25 108 21 101 Z',`url(#${p}-side)`);
+    ellipse(g,50,82,29,6,`url(#${p}-gold)`);
+    ellipse(g,50,97,32,7,`url(#${p}-body)`);
+    ellipse(g,50,101,29,4,`url(#${p}-rim)`);
+    addBodyHighlight(g,p,'M29 86 Q38 81 50 81 Q62 81 71 86 Q56 84 38 88 Z');
   }
 
   function pawn(g,p) {
-    path(g,'M38 47 C39 58 34 68 30 75 C27 81 31 86 38 88 H62 C69 86 73 81 70 75 C66 68 61 58 62 47 Z',`url(#${p}-body)`);
-    ellipse(g,50,47,15,5,`url(#${p}-gold)`);
-    g.appendChild(el('circle',{cx:50,cy:28,r:13,fill:`url(#${p}-body)`,stroke:'#2c1006','stroke-width':1.5}));
-    g.appendChild(el('ellipse',{cx:45,cy:23,rx:4,ry:2.5,fill:`url(#${p}-shine)`}));
+    path(g,'M38 47 C39 57 34 68 30 75 C27 81 31 87 38 89 H62 C69 87 73 81 70 75 C66 68 61 57 62 47 Z',`url(#${p}-body)`);
+    ellipse(g,50,47,16,5,`url(#${p}-gold)`);
+    g.appendChild(el('circle',{cx:50,cy:28,r:13.5,fill:`url(#${p}-body)`,stroke:'#2b0d03','stroke-width':1.4}));
+    ellipse(g,46,23,4.5,2.8,`url(#${p}-shine)`,'none',0,.9);
   }
 
   function rook(g,p) {
-    path(g,'M31 38 H69 L65 77 Q64 83 71 87 H29 Q36 83 35 77 Z',`url(#${p}-body)`);
-    path(g,'M24 17 H36 V27 H44 V17 H56 V27 H64 V17 H76 L72 40 H28 Z',`url(#${p}-gold)`);
-    ellipse(g,50,42,22,5,`url(#${p}-body)`);
+    path(g,'M30 39 H70 L66 77 Q65 83 72 88 H28 Q35 83 34 77 Z',`url(#${p}-body)`);
+    path(g,'M23 16 H36 V27 H44 V16 H56 V27 H64 V16 H77 L72 40 H28 Z',`url(#${p}-gold)`);
+    path(g,'M29 22 H71 L68 35 H32 Z',`url(#${p}-body)`,'#2b0d03',1.1,.75);
+    ellipse(g,50,42,22,5,`url(#${p}-rim)`);
+    addBodyHighlight(g,p,'M37 44 H45 L41 77 H35 Z');
   }
 
   function knight(g,p) {
-    path(g,'M28 87 C31 73 39 67 40 58 C41 50 34 46 34 38 C34 28 41 19 53 13 V27 C61 23 70 26 74 33 C78 41 74 49 67 53 C63 55 59 56 55 56 L66 68 C70 74 72 81 72 87 Z',`url(#${p}-body)`);
-    path(g,'M44 27 C51 35 49 43 42 50 C50 47 58 42 63 35','none',`url(#${p}-gold)`,3);
-    g.appendChild(el('circle',{cx:64,cy:34,r:2.3,fill:'#f3ce70',stroke:'#1d0a03','stroke-width':1}));
-    ellipse(g,50,87,25,5,`url(#${p}-gold)`);
+    path(g,'M28 88 C31 74 39 67 40 58 C41 50 34 46 34 38 C34 28 41 18 54 12 V26 C62 22 70 25 75 32 C80 40 75 49 67 53 C63 56 59 56 55 56 L66 68 C71 75 72 82 72 88 Z',`url(#${p}-body)`);
+    path(g,'M54 13 C48 25 52 34 44 45 C52 43 60 38 65 31 C61 26 57 24 54 26 Z',`url(#${p}-side)`,'#2b0d03',1.05,.8);
+    path(g,'M44 27 C51 35 49 43 42 50 C50 47 58 42 64 35','none',`url(#${p}-gold)`,3);
+    g.appendChild(el('circle',{cx:65,cy:34,r:2.4,fill:'#ffe08a',stroke:'#1b0802','stroke-width':1}));
+    ellipse(g,50,88,26,5,`url(#${p}-rim)`);
   }
 
   function bishop(g,p) {
-    path(g,'M37 49 C39 58 35 65 31 73 C28 80 32 85 39 88 H61 C68 85 72 80 69 73 C65 65 61 58 63 49 Z',`url(#${p}-body)`);
+    path(g,'M37 49 C39 58 35 66 31 74 C28 80 32 86 39 89 H61 C68 86 72 80 69 74 C65 66 61 58 63 49 Z',`url(#${p}-body)`);
     ellipse(g,50,49,16,5,`url(#${p}-gold)`);
-    path(g,'M50 13 C62 24 66 34 62 42 C59 48 54 51 50 52 C46 51 41 48 38 42 C34 34 38 24 50 13 Z',`url(#${p}-body)`);
-    path(g,'M56 22 L45 43','none',`url(#${p}-gold)`,3);
+    path(g,'M50 12 C62 23 67 34 62 43 C59 48 54 52 50 53 C46 52 41 48 38 43 C33 34 38 23 50 12 Z',`url(#${p}-body)`);
+    path(g,'M57 21 L44 44','none',`url(#${p}-gold)`,3.2);
+    addBodyHighlight(g,p,'M44 19 Q49 16 52 18 Q46 28 43 39 Q40 32 44 19 Z');
   }
 
   function queen(g,p) {
-    path(g,'M33 46 L27 22 L41 35 L50 16 L59 35 L73 22 L67 46 Z',`url(#${p}-gold)`);
-    [27,50,73].forEach((cx,i) => g.appendChild(el('circle',{cx,cy:i===1?16:21,r:5,fill:`url(#${p}-body)`,stroke:'#2c1006','stroke-width':1.2})));
-    ellipse(g,50,48,19,5,`url(#${p}-body)`);
-    path(g,'M37 51 C39 61 34 69 30 76 C27 82 31 86 38 88 H62 C69 86 73 82 70 76 C66 69 61 61 63 51 Z',`url(#${p}-body)`);
+    path(g,'M32 46 L26 21 L41 34 L50 15 L59 34 L74 21 L68 46 Z',`url(#${p}-gold)`);
+    [26,50,74].forEach((cx,i)=>g.appendChild(el('circle',{cx,cy:i===1?15:20,r:5.1,fill:`url(#${p}-body)`,stroke:'#2b0d03','stroke-width':1.15})));
+    ellipse(g,50,48,20,5,`url(#${p}-rim)`);
+    path(g,'M36 51 C39 61 34 70 30 77 C27 83 31 87 38 89 H62 C69 87 73 83 70 77 C66 70 61 61 64 51 Z',`url(#${p}-body)`);
+    addBodyHighlight(g,p,'M40 53 Q44 59 39 76 H34 Q39 63 40 53 Z');
   }
 
   function king(g,p) {
-    path(g,'M47 10 H53 V19 H61 V25 H53 V34 H47 V25 H39 V19 H47 Z',`url(#${p}-gold)`);
-    path(g,'M37 38 Q50 29 63 38 L59 48 H41 Z',`url(#${p}-body)`);
-    ellipse(g,50,49,18,5,`url(#${p}-gold)`);
-    path(g,'M37 52 C39 62 34 70 30 77 C27 83 31 86 38 88 H62 C69 86 73 83 70 77 C66 70 61 62 63 52 Z',`url(#${p}-body)`);
+    path(g,'M47 9 H53 V18 H61 V25 H53 V34 H47 V25 H39 V18 H47 Z',`url(#${p}-gold)`);
+    path(g,'M36 38 Q50 28 64 38 L60 49 H40 Z',`url(#${p}-body)`);
+    ellipse(g,50,49,18,5,`url(#${p}-rim)`);
+    path(g,'M36 52 C39 62 34 71 30 78 C27 84 31 87 38 89 H62 C69 87 73 84 70 78 C66 71 61 62 64 52 Z',`url(#${p}-body)`);
+    addBodyHighlight(g,p,'M41 54 Q45 61 39 78 H34 Q39 64 41 54 Z');
   }
 
   const drawers = {p:pawn,r:rook,n:knight,b:bishop,q:queen,k:king};
@@ -105,11 +125,13 @@
     const key = pieceKey(piece);
     if (!key) return document.createTextNode('');
     const white = key[0] === 'w';
-    const prefix = `nnqp-${++id}`;
+    const prefix = `nnqp3d-${++uid}`;
     const svg = el('svg',{viewBox:'0 0 100 120','aria-hidden':'true',focusable:'false'});
     svg.classList.add('nnqp-piece',white?'white':'black',`piece-${key[1]}`);
     if (options.extraClass) String(options.extraClass).split(/\s+/).filter(Boolean).forEach(c=>svg.classList.add(c));
-    defs(svg,prefix,white);
+    svg.dataset.pieceKey = key;
+    svg.dataset.pieceAsset = 'quick-play-v2-premium-3d';
+    addDefs(svg,prefix,white);
     const g = el('g',{filter:`url(#${prefix}-shadow)`});
     drawers[key[1]](g,prefix);
     base(g,prefix);
@@ -117,7 +139,18 @@
     return svg;
   }
 
-  const renderer = Object.freeze({version:'quick-play-v2',create,pieceKey,currentTheme:()=> 'royal-wooden-3d'});
-  Object.defineProperty(window,'NNChessPieces',{configurable:true,enumerable:true,get:()=>renderer,set:()=>renderer});
+  const renderer = Object.freeze({
+    version:'quick-play-v2-premium-3d',
+    create,
+    pieceKey,
+    currentTheme:()=> 'royal-wooden-3d'
+  });
+
+  Object.defineProperty(window,'NNChessPieces',{
+    configurable:true,
+    enumerable:true,
+    get:()=>renderer,
+    set:()=>renderer
+  });
   window.NNQuickPlayPiecesV2 = renderer;
 })();
