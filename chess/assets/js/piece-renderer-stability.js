@@ -1,7 +1,19 @@
 (() => {
     'use strict';
 
-    if (window.NNPieceRendererStability?.version === '20260804-1') return;
+    if (window.NNPieceRendererStability?.version === '20260804-2') return;
+
+    const style = document.createElement('style');
+    style.dataset.nnPieceRendererStability = '1';
+    style.textContent = `
+        [data-piece-render-mode="css-approved-sprite"]{background-repeat:no-repeat!important;background-color:transparent!important;color:transparent!important;-webkit-text-stroke:0!important;text-shadow:none!important;overflow:visible!important;opacity:1!important;visibility:visible!important}
+        @media (min-width:700px){
+            body.online-game-body .mobile-arena{width:min(100vw,520px)!important;max-width:520px!important}
+            body.online-game-body .online-main-compact .online-board-frame{width:min(92vw,460px)!important;max-width:460px!important;min-width:400px!important;align-self:center!important;flex:none!important}
+            body.online-game-body .online-board-frame .online-chessboard{width:100%!important;height:auto!important;aspect-ratio:1/1!important;max-width:none!important;max-height:none!important}
+        }
+    `;
+    document.head.appendChild(style);
 
     const glyphs = Object.freeze({
         wp:'♙', wn:'♘', wb:'♗', wr:'♖', wq:'♕', wk:'♔',
@@ -72,7 +84,7 @@
     }
 
     const provisional = Object.freeze({
-        version:'20260804-stable-provisional-1',
+        version:'20260804-stable-provisional-2',
         create,
         pieceKey,
         get sprite() { return approvedRenderer?.sprite || ''; },
@@ -132,7 +144,7 @@
     observer.observe(document.documentElement, {childList:true, subtree:true});
 
     window.NNPieceRendererStability = Object.freeze({
-        version:'20260804-1',
+        version:'20260804-2',
         create,
         hydratePending,
         normalizeRenderedPieces,
