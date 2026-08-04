@@ -11,7 +11,31 @@ const dom = new JSDOM('<!doctype html><body data-board-theme="current-default"><
 
 const { window } = dom;
 window.eval(bridgeSource);
+
+const unifiedFacade = window.NNChessPieces;
+if (!unifiedFacade || unifiedFacade.version !== '20260804-unified-facade-1') {
+    throw new Error('Piece bridge did not publish the stable unified renderer facade before assets loaded.');
+}
+const earlyFallback = unifiedFacade.create('P', { extraClass:'early-fallback' });
+if (
+    earlyFallback.dataset.pieceAsset !== 'unified-fallback-glyph' ||
+    !earlyFallback.classList.contains('early-fallback') ||
+    earlyFallback.textContent !== '♙'
+) {
+    throw new Error('Unified facade did not provide the centralized pre-asset fallback.');
+}
+
 window.eval(assetSource);
+
+if (window.NNChessPieces !== unifiedFacade) {
+    throw new Error('Piece asset registration replaced the stable renderer facade identity.');
+}
+if (window.NNChessPieceThemeBridge.getRenderer() !== unifiedFacade) {
+    throw new Error('Waiting and live controllers are not receiving the same canonical renderer facade.');
+}
+if (window.NNChessPieceThemeBridge.getSourceRenderer()?.version !== '20260804-reference-sprite-1') {
+    throw new Error('Approved sprite renderer was not attached behind the unified facade.');
+}
 
 const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
 const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];

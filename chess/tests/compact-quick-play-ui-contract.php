@@ -8,6 +8,8 @@ $files = [
     'onlinePage' => $root . '/chess/play-online.php',
     'compactCss' => $root . '/chess/assets/css/online-compact.css',
     'session' => $root . '/chess/assets/js/player-session.js',
+    'stability' => $root . '/chess/assets/js/quick-play-stability.js',
+    'boardSettings' => $root . '/chess/includes/board-settings.php',
 ];
 
 foreach ($files as $name => $path) {
@@ -36,7 +38,18 @@ $checks = [
     ['compactCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
     ['compactCss', '#gameMessage', 'hidden long game description'],
     ['compactCss', 'Online gameplay theme lock', 'live board theme lock'],
-    ['session', 'quick-play.js?v=20260804-5', 'Quick Play cache bump'],
+    ['session', 'quick-play.js?v=20260804-6', 'Quick Play cache bump'],
+    ['session', 'quickPlayLoadPromise', 'single in-flight Quick Play loader'],
+    ['session', 'findScript(selector, pathname)', 'source-aware duplicate script detection'],
+    ['session', "window.__NNChessSessionBoot = 'loading'", 'session boot race guard'],
+    ['stability', "version:'20260804-2'", 'lifecycle stabilizer version'],
+    ['stability', 'managedAssetPaths', 'managed chess asset registry'],
+    ['stability', 'removedDuplicateAssetCount', 'duplicate asset diagnostics'],
+    ['stability', 'activeThemeObserver', 'single Quick Play theme observer'],
+    ['stability', 'connectLifecycleObservers', 'BFCache lifecycle reconnect'],
+    ['stability', 'event.persisted', 'BFCache restore handling'],
+    ['stability', 'activeThemeObserver?.resume()', 'theme observer resume'],
+    ['boardSettings', 'quick-play-stability.js?v=20260804-2', 'early lifecycle bootstrap'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
@@ -44,6 +57,11 @@ foreach ($checks as [$file, $needle, $label]) {
         fwrite(STDERR, "Contract failed: {$label}\n");
         exit(1);
     }
+}
+
+if (str_contains((string) $files['session'], 'quick-play.js?v=20260804-5')) {
+    fwrite(STDERR, "Contract failed: stale Quick Play loader cache key remains.\n");
+    exit(1);
 }
 
 if (str_contains((string) $files['onlinePage'], 'fighter-capture-row')) {

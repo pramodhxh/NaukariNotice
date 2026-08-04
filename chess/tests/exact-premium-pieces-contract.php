@@ -16,7 +16,10 @@ $checks = [
     [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
     [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite fallback scale'],
     [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
-    [$bridge, "version:'20260804-4'", 'clipped reference sprite bridge version'],
+    [$bridge, "version:'20260804-5'", 'unified reference sprite bridge version'],
+    [$bridge, "version:'20260804-unified-facade-1'", 'stable renderer facade'],
+    [$bridge, 'getSourceRenderer', 'single source renderer registry'],
+    [$bridge, 'fallbackVisual', 'centralized renderer fallback'],
     [$bridge, 'approved-piece-sprite-clip', 'aspect-ratio-preserving sprite clip'],
     [$bridge, 'approved-piece-sprite-source', 'real WebP image source'],
     [$bridge, "pieceRenderMode = 'clipped-reference-sprite'", 'clipped image render marker'],
@@ -27,7 +30,7 @@ $checks = [
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
     [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
     [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-4', 'clipped renderer cache key'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-5', 'unified renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 

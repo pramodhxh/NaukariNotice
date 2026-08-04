@@ -82,18 +82,9 @@ function chessQuickPlayOwnWaitingRoom(mysqli $database, int $userId): ?array
 
 function chessQuickPlayHeartbeat(mysqli $database, int $userId): void
 {
-    $room = $database->prepare(
-        "UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() "
-        . "WHERE created_by = ? AND status = 'waiting'"
-    );
-    $room->bind_param('i', $userId);
-    $room->execute();
-    $room->close();
-
-    $user = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
-    $user->bind_param('i', $userId);
-    $user->execute();
-    $user->close();
+    // Lobby presence has one throttled writer. Quick Play must not duplicate
+    // the same user and waiting-room updates on every sub-second poll.
+    chessFriendTouchPresence($database, $userId);
 }
 
 function chessQuickPlayFallbackStake(int $balance): int
@@ -158,6 +149,7 @@ try {
     require dirname(__DIR__, 2) . '/includes/db.php';
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
     require_once dirname(__DIR__, 2) . '/includes/rooms.php';
+    define('CHESS_FRIEND_AUTO_PRESENCE', false);
     require_once dirname(__DIR__, 2) . '/includes/friend-tables.php';
 
     $method = chessApiRequireMethod('GET', 'POST');
@@ -275,7 +267,7 @@ try {
                 . "WHERE r.status = 'waiting' AND r.visibility = 'public' AND r.created_by <> ? "
                 . 'AND r.entry_coins <= ? AND COALESCE(a.balance, 0) >= r.entry_coins '
                 . "AND u.status = 'active' AND u.account_type <> 'guest' "
-                . 'AND r.updated_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 90 SECOND) '
+                . 'AND ' . chessFriendWaitingRoomFreshCondition('r', 'u') . ' '
                 . "AND NOT EXISTS (SELECT 1 FROM chess_room_join_requests j WHERE j.room_id = r.id AND j.status = 'countdown') "
                 . "AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.status = 'active' "
                 . 'AND (g.white_user_id = r.created_by OR g.black_user_id = r.created_by)) '

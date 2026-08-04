@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - agent/complete-quick-play-gameplay
+      - agent/full-chess-stabilization
     paths:
       - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
@@ -35,18 +36,22 @@ jobs:
           php -l chess/play-online.php
           php -l chess/includes/board-settings.php
           php -l chess/api/v1/game.php
+          php -l chess/api/v1/quick-play.php
           php -l chess/includes/chess-engine.php
           php -l chess/includes/gameplay.php
+          php -l chess/includes/friend-tables.php
           php -l chess/tests/chess-engine-test.php
           php -l chess/tests/online-gameplay-contract.php
           php -l chess/tests/compact-quick-play-ui-contract.php
           php -l chess/tests/live-game-regression-contract.php
           php -l chess/tests/exact-premium-pieces-contract.php
           php -l chess/tests/quick-play-theme-continuity-contract.php
+          php -l chess/tests/presence-stabilization-contract.php
 
       - name: Check JavaScript syntax
         run: |
           node --check chess/assets/js/board-preferences.js
+          node --check chess/assets/js/quick-play-stability.js
           node --check chess/assets/js/piece-theme-bridge.js
           node --check chess/assets/js/piece-assets.js
           node --check chess/assets/js/online-game.js
@@ -56,6 +61,7 @@ jobs:
           node --check chess/tests/live-game-interaction-ui-test.js
           node --check chess/tests/board-theme-handoff-ui-test.js
           node --check chess/tests/premium-piece-theme-bridge-test.js
+          node --check chess/tests/quick-play-stability-ui-test.js
 
       - name: Run online gameplay tests
         run: |
@@ -65,15 +71,25 @@ jobs:
           php chess/tests/live-game-regression-contract.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
+          php chess/tests/presence-stabilization-contract.php
           npm install --prefix /tmp/nn-quick-play-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/compact-quick-play-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/board-theme-handoff-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/premium-piece-theme-bridge-test.js
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/quick-play-stability-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
-          grep -q 'piece-theme-bridge.js?v=20260804-4' chess/includes/board-settings.php
+          grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
+          grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
+          grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
+          grep -q "20260804-unified-facade-1" chess/assets/js/piece-theme-bridge.js
+          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
+          grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
+          grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
@@ -84,10 +100,12 @@ jobs:
           cp chess/index.php package/chess/
           cp chess/play-online.php package/chess/
           cp chess/api/v1/game.php package/chess/api/v1/
+          cp chess/api/v1/quick-play.php package/chess/api/v1/
           cp chess/assets/css/online-game.css package/chess/assets/css/
           cp chess/assets/css/online-compact.css package/chess/assets/css/
           cp chess/assets/css/quick-play.css package/chess/assets/css/
           cp chess/assets/js/board-preferences.js package/chess/assets/js/
+          cp chess/assets/js/quick-play-stability.js package/chess/assets/js/
           cp chess/assets/js/piece-theme-bridge.js package/chess/assets/js/
           cp chess/assets/js/piece-assets.js package/chess/assets/js/
           cp chess/assets/js/online-game.js package/chess/assets/js/
@@ -96,6 +114,7 @@ jobs:
           cp chess/includes/board-settings.php package/chess/includes/
           cp chess/includes/chess-engine.php package/chess/includes/
           cp chess/includes/gameplay.php package/chess/includes/
+          cp chess/includes/friend-tables.php package/chess/includes/
           cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
           cat > package/README.txt <<'EOT'
           NN Chess Arena - Complete Quick Play Gameplay
@@ -106,6 +125,13 @@ jobs:
           4. Close old browser/app tabs and open a fresh Quick Play match with two permanent accounts.
 
           Included:
+          - Quick Play single-flight asset loading and duplicate-script protection
+          - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
+          - Quick Play theme-observer lifecycle stabilization
+          - One canonical piece renderer facade shared by waiting, live and captured pieces
+          - Throttled lobby presence writes and serialized stale-room pruning
+          - One authoritative waiting-room freshness threshold
+          - Match-specific presence separated from lobby/global presence
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
