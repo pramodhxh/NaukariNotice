@@ -93,11 +93,10 @@ jobs:
           grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
           grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
-          grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
+          grep -q "window.NNChessPieces" chess/assets/js/piece-assets.js
           ! grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           ! grep -q "css-background-sprite" chess/assets/js/piece-theme-bridge.js
           ! grep -q "data:image/" chess/assets/js/piece-theme-bridge.js
-          test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
 
       - name: Prepare deployment package
         run: |
@@ -136,6 +135,7 @@ jobs:
           - One canonical piece renderer facade shared by waiting, live and captured pieces
           - Asset-free Unicode chess pieces forced visible with inline dimensions
           - Image, SVG and data-URI renderer registration ignored during stabilization
+          - Legacy artwork bundle allowed to change without replacing the visible renderer
           - Consistent pieces across all board themes and Android WebView
           - Throttled lobby presence writes and serialized stale-room pruning
           - One authoritative waiting-room freshness threshold
