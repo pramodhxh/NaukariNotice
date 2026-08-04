@@ -27,9 +27,11 @@ body[data-board-theme="royal-wooden-3d"] .quick-play-player-card {
     gap:7px !important;
     min-height:72px !important;
     padding:5px !important;
-    border:1px solid rgba(236,176,83,.72) !important;
-    border-radius:10px !important;
-    background:linear-gradient(180deg,rgba(105,44,20,.82),rgba(48,19,11,.92)) !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    outline:0 !important;
 }
 
 body[data-board-theme="royal-wooden-3d"] .quick-play-avatar {
@@ -101,7 +103,6 @@ body[data-board-theme="royal-wooden-3d"] .quick-play-board .square.dark {
         linear-gradient(135deg,#75401f,#4e2614 58%,#2f140a) !important;
 }
 
-/* Stronger material presentation without changing the v3 SVG geometry. */
 body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece {
     width:97% !important;
     height:112% !important;
@@ -152,6 +153,17 @@ body[data-board-theme="royal-wooden-3d"] .quick-play-cancel {
     background:linear-gradient(180deg,#683519,#35170d) !important;
     border-color:#d99b45 !important;
     box-shadow:inset 0 0 0 1px rgba(255,225,169,.18),0 4px 9px rgba(0,0,0,.45) !important;
+}
+
+/* Remove the individual rounded rectangles around both players in live Quick Play. */
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-player-strip .fighter,
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-player-strip .white-fighter,
+body.online-game-body[data-board-theme="royal-wooden-3d"] .online-player-strip .black-fighter {
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    outline:0 !important;
 }
 
 @media (max-width:380px) {
