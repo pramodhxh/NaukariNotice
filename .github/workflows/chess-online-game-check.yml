@@ -77,7 +77,8 @@ jobs:
           grep -q "action:'move'" chess/assets/js/online-game.js
           grep -q 'quick-play-stability.js?v=20260804-1' chess/includes/board-settings.php
           grep -q 'managedAssetPaths' chess/assets/js/quick-play-stability.js
-          grep -q 'piece-theme-bridge.js?v=20260804-4' chess/includes/board-settings.php
+          grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
+          grep -q "20260804-unified-facade-1" chess/assets/js/piece-theme-bridge.js
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
@@ -113,6 +114,7 @@ jobs:
           Included:
           - Quick Play single-flight asset loading and duplicate-script protection
           - Quick Play theme-observer lifecycle stabilization
+          - One canonical piece renderer facade shared by waiting, live and captured pieces
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
