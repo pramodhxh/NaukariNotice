@@ -23,7 +23,7 @@ $checks = [
     [$transitionCss, 'height:auto !important', 'mobile page scrolling instead of board shrinking'],
     [$index, 'board-preferences.js?v=20260804-1', 'lobby preference cache key'],
     [$page, 'board-preferences.js?v=20260804-1', 'live preference cache key'],
-    [$session, 'quick-play.js?v=20260804-5', 'Quick Play cache key'],
+    [$session, 'quick-play.js?v=20260804-6', 'Quick Play cache key'],
 ];
 foreach ($checks as [$source, $needle, $label]) {
     if (!str_contains((string) $source, $needle)) {
