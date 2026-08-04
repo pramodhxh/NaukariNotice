@@ -1,0 +1,188 @@
+/* Final Quick Play visual polish. Loaded last. Gameplay and renderer logic are untouched. */
+body[data-board-theme="royal-wooden-3d"] .quick-play-screen {
+    width:min(100%,520px) !important;
+    background:
+        radial-gradient(circle at 50% 20%,rgba(146,82,31,.18),transparent 35%),
+        repeating-radial-gradient(circle at 12px 12px,transparent 0 9px,rgba(117,68,38,.13) 10px 11px,transparent 12px) 0 0/40px 40px,
+        linear-gradient(180deg,#1d0f0a,#0f0806 72%,#120906) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-main {
+    gap:3px !important;
+    padding:4px 5px 5px !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-strip {
+    flex:0 0 92px !important;
+    grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr) !important;
+    padding:5px !important;
+    border:1px solid #d89a42 !important;
+    border-radius:14px !important;
+    background:linear-gradient(180deg,#682d16,#32160e) !important;
+    box-shadow:inset 0 0 0 2px rgba(255,215,137,.08),0 5px 12px rgba(0,0,0,.5) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-card {
+    grid-template-columns:52px minmax(0,1fr) !important;
+    gap:7px !important;
+    min-height:72px !important;
+    padding:5px !important;
+    border:1px solid rgba(236,176,83,.72) !important;
+    border-radius:10px !important;
+    background:linear-gradient(180deg,rgba(105,44,20,.82),rgba(48,19,11,.92)) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-avatar {
+    width:49px !important;
+    height:49px !important;
+    border-color:#e7ad4c !important;
+    box-shadow:0 4px 8px rgba(0,0,0,.72),inset 0 0 8px rgba(255,220,142,.18) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-copy strong {
+    color:#fff0ca !important;
+    font-size:12px !important;
+    text-shadow:0 2px 3px rgba(0,0,0,.72) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-copy small {
+    color:#e7bd7c !important;
+    font-size:8.5px !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-stake strong { font-size:11px !important; }
+body[data-board-theme="royal-wooden-3d"] .quick-play-stake b {
+    color:#fff0b8 !important;
+    font-size:23px !important;
+    text-shadow:0 3px 5px rgba(0,0,0,.72) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-stake small { font-size:8.5px !important; }
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-captured {
+    flex:0 0 12px !important;
+    min-height:12px !important;
+    padding:0 10px !important;
+    font-size:9px !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame {
+    --quick-board-size:min(calc(100vw - 18px),calc(100dvh - 188px),500px) !important;
+    margin:1px auto 0 !important;
+    padding:10px !important;
+    border:4px solid #2a0e05 !important;
+    border-radius:13px !important;
+    background:
+        linear-gradient(90deg,rgba(255,255,255,.05),transparent 20% 80%,rgba(0,0,0,.18)),
+        repeating-linear-gradient(92deg,#4a210f 0 8px,#6d3217 9px 16px,#3b180b 17px 25px) !important;
+    box-shadow:
+        0 0 0 2px #d89a42,
+        0 0 0 5px #4b1908,
+        0 18px 32px rgba(0,0,0,.72),
+        inset 0 0 0 2px rgba(255,224,157,.16),
+        inset 0 0 20px rgba(255,174,64,.25) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-board {
+    border:2px solid #241007 !important;
+    border-radius:3px !important;
+    overflow:hidden !important;
+    box-shadow:inset 0 0 0 1px rgba(255,230,171,.25),inset 0 0 18px rgba(20,7,2,.42) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .square.light {
+    background:
+        linear-gradient(135deg,rgba(255,255,255,.16),transparent 45%),
+        repeating-linear-gradient(7deg,rgba(117,67,27,.035) 0 1px,transparent 1px 5px),
+        linear-gradient(135deg,#efc884,#d9a35d 58%,#bd7a36) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .square.dark {
+    background:
+        linear-gradient(135deg,rgba(255,255,255,.05),transparent 42%),
+        repeating-linear-gradient(8deg,rgba(0,0,0,.05) 0 1px,transparent 1px 5px),
+        linear-gradient(135deg,#75401f,#4e2614 58%,#2f140a) !important;
+}
+
+/* Stronger material presentation without changing the v3 SVG geometry. */
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece {
+    width:97% !important;
+    height:112% !important;
+    transform:translateY(-5%) scale(1.035) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece.white {
+    filter:drop-shadow(0 6px 3px rgba(47,17,3,.58)) drop-shadow(0 0 2px rgba(255,244,211,.82)) saturate(1.08) contrast(1.05) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece.black {
+    filter:drop-shadow(0 7px 3px rgba(0,0,0,.88)) drop-shadow(0 0 2px rgba(224,157,57,.58)) saturate(1.12) contrast(1.12) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece.piece-p {
+    width:86% !important;
+    height:102% !important;
+    transform:translateY(-1%) scale(1.01) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece.piece-k,
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .royal-3d-piece.piece-q {
+    height:115% !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .coord {
+    color:#4b1e0c !important;
+    font-size:8px !important;
+    font-weight:900 !important;
+    text-shadow:0 1px rgba(255,232,178,.72) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .coord.rank { top:2px !important; left:3px !important; }
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .coord.file { right:3px !important; bottom:2px !important; }
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-center-status {
+    min-width:166px !important;
+    padding:8px 15px !important;
+    color:#4b250f !important;
+    background:linear-gradient(180deg,#f2cf8b,#c8873f) !important;
+    border:2px solid #7a3b16 !important;
+    box-shadow:inset 0 0 0 2px rgba(255,237,190,.65),0 4px 0 #35170a,0 9px 18px rgba(0,0,0,.55) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-center-status strong { font-size:13px !important; }
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-footer {
+    flex:0 0 34px !important;
+    margin-top:1px !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-cancel {
+    min-width:132px !important;
+    color:#ffe6b5 !important;
+    background:linear-gradient(180deg,#683519,#35170d) !important;
+    border-color:#d99b45 !important;
+    box-shadow:inset 0 0 0 1px rgba(255,225,169,.18),0 4px 9px rgba(0,0,0,.45) !important;
+}
+
+@media (max-width:380px) {
+    body[data-board-theme="royal-wooden-3d"] .quick-play-player-strip {
+        flex-basis:86px !important;
+        grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr) !important;
+    }
+    body[data-board-theme="royal-wooden-3d"] .quick-play-player-card {
+        grid-template-columns:43px minmax(0,1fr) !important;
+        min-height:66px !important;
+        gap:4px !important;
+    }
+    body[data-board-theme="royal-wooden-3d"] .quick-play-avatar {
+        width:41px !important;
+        height:41px !important;
+    }
+    body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame {
+        --quick-board-size:min(calc(100vw - 10px),calc(100dvh - 180px),470px) !important;
+        padding:8px !important;
+    }
+}
+
+@media (min-width:700px) {
+    body[data-board-theme="royal-wooden-3d"] .quick-play-screen {
+        width:min(94vw,880px) !important;
+    }
+    body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame {
+        --quick-board-size:min(68vh,620px) !important;
+    }
+    body[data-board-theme="royal-wooden-3d"] .quick-play-player-strip {
+        width:min(100%,820px) !important;
+        margin-inline:auto !important;
+    }
+}
