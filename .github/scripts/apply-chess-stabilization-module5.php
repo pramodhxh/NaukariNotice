@@ -13,9 +13,7 @@ if ($friend === false || $quick === false) {
 }
 
 $replace = static function (string $source, string $from, string $to, string $label): string {
-    if (str_contains($source, $to)) {
-        return $source;
-    }
+    if (str_contains($source, $to)) return $source;
     if (!str_contains($source, $from)) {
         fwrite(STDERR, "Patch marker missing: {$label}\n");
         exit(1);
@@ -29,24 +27,39 @@ $friend = $replace(
     "const CHESS_FRIEND_PRESENCE_GRACE_SECONDS = 12;\nconst CHESS_FRIEND_STALE_WAITING_SECONDS = 20;\nconst CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 5;\nconst CHESS_FRIEND_PRUNE_INTERVAL_SECONDS = 5;",
     'presence constants'
 );
-$friend = $replace(
-    $friend,
-    "$user = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');",
-    "$user = $database->prepare(\n        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() '\n        . 'WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < UTC_TIMESTAMP() - INTERVAL '\n        . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . ' SECOND)'\n    );",
-    'throttled user presence'
-);
-$friend = $replace(
-    $friend,
-    "\"UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting'\"",
-    "\"UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting' \"\n        . \"AND updated_at < UTC_TIMESTAMP() - INTERVAL \" . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . \" SECOND\"",
-    'throttled room presence'
-);
-$friend = $replace(
-    $friend,
-    "    chessFriendPruneOfflineWaitingRooms($chessDb);",
-    "    $lastPrune = (int) ($_SESSION['chess_friend_last_prune_at'] ?? 0);\n    if ($lastPrune < time() - CHESS_FRIEND_PRUNE_INTERVAL_SECONDS) {\n        chessFriendPruneOfflineWaitingRooms($chessDb);\n        $_SESSION['chess_friend_last_prune_at'] = time();\n    }",
-    'prune throttle'
-);
+
+$oldUserTouch = <<<'PHP'
+$user = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
+PHP;
+$newUserTouch = <<<'PHP'
+$user = $database->prepare(
+        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() '
+        . 'WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < UTC_TIMESTAMP() - INTERVAL '
+        . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . ' SECOND)'
+    );
+PHP;
+$friend = $replace($friend, $oldUserTouch, $newUserTouch, 'throttled user presence');
+
+$oldRoomTouch = <<<'PHP'
+"UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting'"
+PHP;
+$newRoomTouch = <<<'PHP'
+"UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting' "
+        . "AND updated_at < UTC_TIMESTAMP() - INTERVAL " . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . " SECOND"
+PHP;
+$friend = $replace($friend, $oldRoomTouch, $newRoomTouch, 'throttled room presence');
+
+$oldPrune = <<<'PHP'
+    chessFriendPruneOfflineWaitingRooms($chessDb);
+PHP;
+$newPrune = <<<'PHP'
+    $lastPrune = (int) ($_SESSION['chess_friend_last_prune_at'] ?? 0);
+    if ($lastPrune < time() - CHESS_FRIEND_PRUNE_INTERVAL_SECONDS) {
+        chessFriendPruneOfflineWaitingRooms($chessDb);
+        $_SESSION['chess_friend_last_prune_at'] = time();
+    }
+PHP;
+$friend = $replace($friend, $oldPrune, $newPrune, 'prune throttle');
 
 $oldHeartbeat = <<<'PHP'
 function chessQuickPlayHeartbeat(mysqli $database, int $userId): void
@@ -83,5 +96,4 @@ $quick = $replace(
 
 file_put_contents($friendPath, $friend);
 file_put_contents($quickPath, $quick);
-
 echo "Chess stabilization module 5 patch applied.\n";
