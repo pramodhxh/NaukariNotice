@@ -1,0 +1,69 @@
+name: Verify Live SVG Chess Pieces
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/verify-svg-pieces-live.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify current SVG renderer on Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate current source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check chess/assets/js/piece-theme-bridge.js
+          grep -Fq 'piece-theme-bridge.js?v=20260804-8' chess/includes/board-settings.php
+          grep -Fq "NNChessPieceThemeBridge?.version === '20260804-2'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "viewBox:'0 0 100 116'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "svg.style.display = 'block'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "svg.style.width = '92%'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "svg.style.height = '92%'" chess/assets/js/piece-theme-bridge.js
+          ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
+
+      - name: Verify live files and API
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            token="${GITHUB_SHA}-${attempt}-$(date +%s)"
+            lobby_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-lobby.html -w '%{http_code}' "https://naukarinotice.in/chess/?svg_verify=${token}" || true)"
+            renderer_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-renderer.js -w '%{http_code}' "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?svg_verify=${token}" || true)"
+
+            lobby_v8="$(grep -Fc 'piece-theme-bridge.js?v=20260804-8' /tmp/live-lobby.html 2>/dev/null || true)"
+            bridge_v2="$(grep -Fc "NNChessPieceThemeBridge?.version === '20260804-2'" /tmp/live-renderer.js 2>/dev/null || true)"
+            svg_piece="$(grep -Fc "pieceAsset = 'approved-3d-svg'" /tmp/live-renderer.js 2>/dev/null || true)"
+            viewport="$(grep -Fc "viewBox:'0 0 100 116'" /tmp/live-renderer.js 2>/dev/null || true)"
+            display="$(grep -Fc "svg.style.display = 'block'" /tmp/live-renderer.js 2>/dev/null || true)"
+            old_clipped="$(grep -Fc 'approved-piece-sprite-source' /tmp/live-renderer.js 2>/dev/null || true)"
+            echo "attempt=${attempt} lobby_http=${lobby_status} renderer_http=${renderer_status} lobby_v8=${lobby_v8} bridge_v2=${bridge_v2} svg=${svg_piece} viewport=${viewport} display=${display} old_clipped=${old_clipped}"
+
+            if [ "$lobby_status" = '200' ] && [ "$renderer_status" = '200' ] \
+              && [ "$lobby_v8" -gt 0 ] && [ "$bridge_v2" -gt 0 ] \
+              && [ "$svg_piece" -gt 0 ] && [ "$viewport" -gt 0 ] \
+              && [ "$display" -gt 0 ] && [ "$old_clipped" -eq 0 ]; then
+              status="$(curl -sS --connect-timeout 10 --max-time 25 -o /tmp/quick-play.json -w '%{http_code}' "https://naukarinotice.in/chess/api/v1/quick-play.php?svg_verify=${token}" || true)"
+              if [ "$status" -lt 500 ] && grep -Eq '"ok"[[:space:]]*:[[:space:]]*(true|false)' /tmp/quick-play.json; then
+                echo "Live SVG renderer and Quick Play API verified (HTTP ${status})."
+                exit 0
+              fi
+            fi
+            sleep 5
+          done
+
+          echo '::error::Current SVG chess piece renderer is not fully available on the live site.'
+          exit 1
