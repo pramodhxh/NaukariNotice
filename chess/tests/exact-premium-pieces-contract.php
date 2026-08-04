@@ -12,63 +12,62 @@ $settings = file_get_contents($root . '/includes/board-settings.php');
 $compact = file_get_contents($root . '/assets/css/online-compact.css');
 
 $checks = [
-    [$assets, "version:'20260804-reference-sprite-1'", 'approved sprite renderer version'],
-    [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
-    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite scale'],
-    [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
-    [$bridge, "version:'20260804-6'", 'mobile-safe sprite bridge version'],
-    [$bridge, "version:'20260804-unified-facade-2'", 'stable renderer facade'],
-    [$bridge, 'getSourceRenderer', 'single source renderer registry'],
-    [$bridge, 'fallbackVisual', 'centralized renderer fallback'],
-    [$bridge, "backgroundSize = '600% 200%'", 'mobile-safe CSS sprite scale'],
-    [$bridge, "pieceRenderMode = 'css-background-sprite'", 'CSS background render marker'],
+    [$bridge, "NNChessPieceThemeBridge?.version === '20260804-2'", 'per-theme bridge boot guard'],
+    [$bridge, "version:'20260804-2'", 'per-theme bridge version'],
+    [$bridge, "const SVG_NS = 'http://www.w3.org/2000/svg'", 'browser-native SVG namespace'],
+    [$bridge, 'function createPremiumPiece', 'premium SVG renderer'],
+    [$bridge, "pieceAsset = 'approved-3d-svg'", 'approved inline SVG marker'],
+    [$bridge, "viewBox:'0 0 100 116'", 'stable SVG viewport'],
+    [$bridge, "svg.style.display = 'block'", 'force-visible SVG display'],
+    [$bridge, "svg.style.width = '92%'", 'visible board width'],
+    [$bridge, "svg.style.height = '92%'", 'visible board height'],
+    [$bridge, "const DRAWERS = Object.freeze({ p:drawPawn, r:drawRook, n:drawKnight, b:drawBishop, q:drawQueen, k:drawKing })", 'all six piece drawers'],
+    [$bridge, "return originalCreate(piece, { ...options, theme:ELEGANT_THEME })", 'Elegant Classic 2D fallback'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
-    [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-6', 'renderer hotfix cache key'],
+    [$page, 'piece-assets.js?v=20260804-3', 'online base renderer loader'],
+    [$session, 'piece-assets.js?v=20260804-3', 'waiting base renderer loader'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-8', 'current renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 
 foreach ($checks as [$content, $needle, $label]) {
     if (!str_contains($content, $needle)) {
-        fwrite(STDERR, "Approved reference piece contract failed: {$label}\n");
+        fwrite(STDERR, "Visible SVG piece contract failed: {$label}\n");
         exit(1);
     }
 }
 
-foreach (['wp','wn','wb','wr','wq','wk','bp','bn','bb','br','bq','bk'] as $key) {
-    if (!str_contains($assets, '"' . $key . '":[')) {
-        fwrite(STDERR, "Missing approved sprite position: {$key}\n");
+foreach (['drawPawn', 'drawKnight', 'drawBishop', 'drawRook', 'drawQueen', 'drawKing'] as $drawer) {
+    if (!str_contains($bridge, 'function ' . $drawer . '(')) {
+        fwrite(STDERR, "Missing inline SVG drawer: {$drawer}\n");
         exit(1);
     }
 }
 
-if (substr_count($assets, 'data:image/webp;base64,') !== 1) {
-    fwrite(STDERR, "Expected exactly one approved transparent WebP sprite.\n");
-    exit(1);
+foreach ([
+    'approved-piece-sprite-clip',
+    'approved-piece-sprite-source',
+    "pieceRenderMode = 'clipped-reference-sprite'",
+] as $forbidden) {
+    if (str_contains($bridge, $forbidden)) {
+        fwrite(STDERR, "Blank-prone clipped renderer remains active: {$forbidden}\n");
+        exit(1);
+    }
 }
 
-if (
-    str_contains($bridge, 'approved-piece-sprite-clip') ||
-    str_contains($bridge, 'approved-piece-sprite-source') ||
-    str_contains($bridge, "pieceRenderMode = 'clipped-reference-sprite'")
-) {
-    fwrite(STDERR, "Blank-prone clipped image renderer is still active.\n");
+// The base asset renderer remains necessary for Elegant Classic 2D. Its exact
+// artwork can evolve, but it must remain valid and publish NNChessPieces.
+if (!str_contains($assets, 'window.NNChessPieces')) {
+    fwrite(STDERR, "Base piece renderer is malformed.\n");
     exit(1);
 }
-
-if (str_contains($bridge, 'approved-3d-svg') || str_contains($assets, 'approved-3d-svg')) {
-    fwrite(STDERR, "Old SVG approximation is still active.\n");
-    exit(1);
-}
-
 if (str_contains($assets, 'PLACEHOLDER')) {
     fwrite(STDERR, "Piece asset bundle contains an invalid placeholder.\n");
     exit(1);
 }
 
-echo "Approved mobile-safe background piece contract: PASS\n";
+echo "Approved per-theme visible SVG piece contract: PASS\n";

@@ -83,17 +83,21 @@ jobs:
           grep -q "action:'move'" chess/assets/js/online-game.js
           grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
-          grep -q 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
-          grep -q "20260804-unified-facade-2" chess/assets/js/piece-theme-bridge.js
-          grep -q "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
+          grep -q 'piece-theme-bridge.js?v=20260804-8' chess/includes/board-settings.php
+          grep -q "NNChessPieceThemeBridge?.version === '20260804-2'" chess/assets/js/piece-theme-bridge.js
+          grep -q "pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
+          grep -q "viewBox:'0 0 100 116'" chess/assets/js/piece-theme-bridge.js
+          grep -q "svg.style.display = 'block'" chess/assets/js/piece-theme-bridge.js
+          grep -q "svg.style.width = '92%'" chess/assets/js/piece-theme-bridge.js
+          grep -q "svg.style.height = '92%'" chess/assets/js/piece-theme-bridge.js
           grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
           grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
-          grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
+          grep -q "window.NNChessPieces" chess/assets/js/piece-assets.js
           ! grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
-          test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
+          ! grep -q "clipped-reference-sprite" chess/assets/js/piece-theme-bridge.js
 
       - name: Prepare deployment package
         run: |
@@ -128,24 +132,14 @@ jobs:
           Included:
           - Quick Play single-flight asset loading and duplicate-script protection
           - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
-          - Quick Play theme-observer lifecycle stabilization
-          - One canonical piece renderer facade shared by waiting, live and captured pieces
-          - Throttled lobby presence writes and serialized stale-room pruning
-          - One authoritative waiting-room freshness threshold
+          - One canonical renderer shared by waiting, live and captured pieces
+          - Browser-native inline SVG premium pieces with explicit board dimensions
+          - Elegant Classic 2D glyph fallback
+          - No blank-prone clipped image renderer
+          - Throttled presence writes and serialized stale-room pruning
           - Match-specific presence separated from lobby/global presence
-          - User-approved ivory-and-gold White chess pieces
-          - User-approved glossy gunmetal Black pieces with cyan trim
-          - One optimized transparent WebP sprite containing all 12 piece variants
-          - Mobile-safe CSS background sprite renderer for waiting, live and captured pieces
-          - Intentional 2D glyph pieces only on Elegant Classic 2D
-          - Waiting-to-live selected board theme continuity
-          - Server-authoritative legal chess moves
-          - Live clocks and per-move timeout
-          - Reconnect and disconnect claim flow
-          - Resign and draw workflow
-          - Checkmate/draw/timeout settlement
-          - Coin escrow payout/refund
-          - Rating, stats, PGN and move history
+          - Server-authoritative legal moves, clocks, reconnect, draw and resign flow
+          - Coin escrow, ratings, stats, PGN and move history
           EOT
 
       - name: Upload deployment package
