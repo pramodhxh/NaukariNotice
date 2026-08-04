@@ -85,10 +85,11 @@ jobs:
           php chess/tests/quick-play-theme-continuity-contract.php
           grep -q 'player-session.js?v=20260804-2' chess/index.php
           grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
-          grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
+          grep -q 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
           grep -q "quick-play.js?v=20260804-6" chess/assets/js/player-session.js
           grep -q "NNQuickPlayStability?.version === '20260804-2'" chess/assets/js/quick-play-stability.js
-          grep -q '20260804-unified-facade-1' chess/assets/js/piece-theme-bridge.js
+          grep -q '20260804-unified-facade-2' chess/assets/js/piece-theme-bridge.js
+          grep -q "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
           grep -q 'approved-reference-sprite' chess/assets/js/piece-assets.js
           grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
@@ -204,9 +205,10 @@ jobs:
           }
 
           verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260804-2'
-          verify_url 'https://naukarinotice.in/chess/' 'quick-play-stability.js?v=20260804-2'
+          verify_url 'https://naukarinotice.in/chess/' 'piece-theme-bridge.js?v=20260804-6'
           verify_url 'https://naukarinotice.in/chess/assets/js/quick-play-stability.js' "NNQuickPlayStability?.version === '20260804-2'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' '20260804-unified-facade-1'
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' '20260804-unified-facade-2'
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceRenderMode = 'css-background-sprite'"
           verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260804-6'
 
           status="$(curl -sS --connect-timeout 15 --max-time 45 -o /tmp/quick-play-live.json -w '%{http_code}' 'https://naukarinotice.in/chess/api/v1/quick-play.php?deploy='"$GITHUB_SHA")"
