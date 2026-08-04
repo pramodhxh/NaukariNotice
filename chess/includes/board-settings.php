@@ -34,5 +34,5 @@
     </section>
 </div>
 <script src="assets/js/quick-play-stability.js?v=20260804-2"></script>
-<script src="assets/js/piece-theme-bridge.js?v=20260804-7"></script>
-<!-- asset-free Quick Play piece stabilization: 2026-08-04 -->
+<script src="assets/js/piece-theme-bridge.js?v=20260804-8"></script>
+<!-- restore approved per-theme pieces: 2026-08-04 -->
