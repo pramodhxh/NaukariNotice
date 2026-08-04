@@ -58,6 +58,7 @@ jobs:
           node --check chess/tests/live-game-interaction-ui-test.js
           node --check chess/tests/board-theme-handoff-ui-test.js
           node --check chess/tests/premium-piece-theme-bridge-test.js
+          node --check chess/tests/quick-play-stability-ui-test.js
 
       - name: Run online gameplay tests
         run: |
@@ -72,11 +73,12 @@ jobs:
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/live-game-interaction-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/board-theme-handoff-ui-test.js
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/premium-piece-theme-bridge-test.js
+          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/quick-play-stability-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
-          grep -q 'quick-play-stability.js?v=20260804-1' chess/includes/board-settings.php
-          grep -q 'managedAssetPaths' chess/assets/js/quick-play-stability.js
+          grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
+          grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
           grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
           grep -q "20260804-unified-facade-1" chess/assets/js/piece-theme-bridge.js
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
@@ -113,6 +115,7 @@ jobs:
 
           Included:
           - Quick Play single-flight asset loading and duplicate-script protection
+          - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
           - Quick Play theme-observer lifecycle stabilization
           - One canonical piece renderer facade shared by waiting, live and captured pieces
           - User-approved ivory-and-gold White chess pieces
