@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   verify:
-    name: Verify mobile piece hotfix on Hostinger
+    name: Verify asset-free pieces on Hostinger
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -26,34 +26,39 @@ jobs:
         run: |
           set -euo pipefail
           node --check chess/assets/js/piece-theme-bridge.js
-          grep -Fq 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
-          grep -Fq '20260804-unified-facade-2' chess/assets/js/piece-theme-bridge.js
-          grep -Fq "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq 'piece-theme-bridge.js?v=20260804-7' chess/includes/board-settings.php
+          grep -Fq '20260804-asset-free-facade-1' chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceAsset = 'asset-free-unicode'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceRenderMode = 'inline-glyph'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "visibility = 'visible'" chess/assets/js/piece-theme-bridge.js
           ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
 
       - name: Verify live lobby and renderer
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4; do
+          for attempt in 1 2 3 4 5 6; do
             token="${GITHUB_SHA}-${attempt}-$(date +%s)"
             lobby_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-lobby.html -w '%{http_code}' "https://naukarinotice.in/chess/?piece_hotfix=${token}" || true)"
             renderer_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-renderer.js -w '%{http_code}' "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?piece_hotfix=${token}" || true)"
 
-            lobby_v6="$(grep -Fc 'piece-theme-bridge.js?v=20260804-6' /tmp/live-lobby.html 2>/dev/null || true)"
-            facade_v2="$(grep -Fc '20260804-unified-facade-2' /tmp/live-renderer.js 2>/dev/null || true)"
-            css_sprite="$(grep -Fc "pieceRenderMode = 'css-background-sprite'" /tmp/live-renderer.js 2>/dev/null || true)"
+            lobby_v7="$(grep -Fc 'piece-theme-bridge.js?v=20260804-7' /tmp/live-lobby.html 2>/dev/null || true)"
+            facade="$(grep -Fc '20260804-asset-free-facade-1' /tmp/live-renderer.js 2>/dev/null || true)"
+            unicode="$(grep -Fc "pieceAsset = 'asset-free-unicode'" /tmp/live-renderer.js 2>/dev/null || true)"
+            inline_mode="$(grep -Fc "pieceRenderMode = 'inline-glyph'" /tmp/live-renderer.js 2>/dev/null || true)"
+            visible="$(grep -Fc "visibility = 'visible'" /tmp/live-renderer.js 2>/dev/null || true)"
             old_clipped="$(grep -Fc 'approved-piece-sprite-source' /tmp/live-renderer.js 2>/dev/null || true)"
-            echo "attempt=${attempt} lobby_http=${lobby_status} renderer_http=${renderer_status} lobby_v6=${lobby_v6} facade_v2=${facade_v2} css_sprite=${css_sprite} old_clipped=${old_clipped}"
+            echo "attempt=${attempt} lobby_http=${lobby_status} renderer_http=${renderer_status} lobby_v7=${lobby_v7} facade=${facade} unicode=${unicode} inline=${inline_mode} visible=${visible} old_clipped=${old_clipped}"
 
             if [ "$lobby_status" = '200' ] && [ "$renderer_status" = '200' ] \
-              && [ "$lobby_v6" -gt 0 ] && [ "$facade_v2" -gt 0 ] \
-              && [ "$css_sprite" -gt 0 ] && [ "$old_clipped" -eq 0 ]; then
-              echo 'Live mobile piece hotfix verified.'
+              && [ "$lobby_v7" -gt 0 ] && [ "$facade" -gt 0 ] \
+              && [ "$unicode" -gt 0 ] && [ "$inline_mode" -gt 0 ] \
+              && [ "$visible" -gt 0 ] && [ "$old_clipped" -eq 0 ]; then
+              echo 'Live asset-free piece renderer verified.'
               exit 0
             fi
             sleep 5
           done
 
-          echo '::error::The live site does not yet contain the mobile piece hotfix.'
+          echo '::error::The live site does not yet contain the asset-free piece renderer.'
           exit 1
