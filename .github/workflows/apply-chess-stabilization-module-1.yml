@@ -1,0 +1,408 @@
+name: Apply Chess Stabilization Module 1
+
+on:
+  push:
+    branches:
+      - agent/full-chess-stabilization
+    paths:
+      - '.github/workflows/apply-chess-stabilization-module-1.yml'
+      - '.github/chess-stabilization-module-1-trigger.txt'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out stabilization branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/full-chess-stabilization
+          fetch-depth: 0
+
+      - name: Apply module 1 loader and renderer stabilization
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          session_path = Path('chess/assets/js/player-session.js')
+          session = session_path.read_text(encoding='utf-8')
+          session = session.replace(
+              "    'use strict';\n\n    const endpoint = 'api/v1/session.php';",
+              "    'use strict';\n\n    const previousBootAt = Number(window.__NNChessSessionBootAt || 0);\n    if (window.NNChessSession) return;\n    if (window.__NNChessSessionBoot === 'loading' && Date.now() - previousBootAt < 15000) return;\n    window.__NNChessSessionBoot = 'loading';\n    window.__NNChessSessionBootAt = Date.now();\n\n    const endpoint = 'api/v1/session.php';",
+              1,
+          )
+          loader_start = session.index('    function loadPullToRefresh()')
+          loader_end = session.index('    function publishState', loader_start)
+          loader_block = r'''    let quickPlayLoadPromise = null;
+
+    function findScript(selector, pathname) {
+        const marked = document.querySelector(selector);
+        if (marked) return marked;
+        return [...document.scripts].find(script => {
+            if (!script.src) return false;
+            try {
+                return new URL(script.src, document.baseURI).pathname.endsWith(pathname);
+            } catch (error) {
+                return false;
+            }
+        }) || null;
+    }
+
+    function ensureScript({ src, selector, datasetKey, pathname, ready, acceptExisting = false }) {
+        if (ready?.()) return Promise.resolve(null);
+        const existing = findScript(selector, pathname);
+        if (existing && (acceptExisting || existing.dataset.nnAssetLoaded === '1')) {
+            return Promise.resolve(existing);
+        }
+
+        return new Promise((resolve, reject) => {
+            const script = existing || document.createElement('script');
+            let timeoutId = 0;
+            const cleanup = () => {
+                script.removeEventListener('load', onLoad);
+                script.removeEventListener('error', onError);
+                window.clearTimeout(timeoutId);
+            };
+            const onLoad = () => {
+                script.dataset.nnAssetLoaded = '1';
+                cleanup();
+                resolve(script);
+            };
+            const onError = () => {
+                cleanup();
+                reject(new Error('asset_load_failed:' + pathname));
+            };
+
+            script.addEventListener('load', onLoad, { once:true });
+            script.addEventListener('error', onError, { once:true });
+            timeoutId = window.setTimeout(() => {
+                if (ready?.()) {
+                    onLoad();
+                    return;
+                }
+                cleanup();
+                reject(new Error('asset_load_timeout:' + pathname));
+            }, 8000);
+
+            if (!existing) {
+                script.src = src;
+                script.async = false;
+                script.dataset[datasetKey] = '1';
+                document.body.appendChild(script);
+            } else {
+                window.setTimeout(() => {
+                    if (ready?.()) onLoad();
+                }, 0);
+            }
+        });
+    }
+
+    function loadPullToRefresh() {
+        if (!('ontouchstart' in window)) return Promise.resolve(null);
+        return ensureScript({
+            src:'assets/js/pull-to-refresh.js?v=20260803-3',
+            selector:'script[data-nn-pull-refresh]',
+            datasetKey:'nnPullRefresh',
+            pathname:'/chess/assets/js/pull-to-refresh.js',
+            ready:() => Boolean(window.NNChessPullToRefresh),
+            acceptExisting:true
+        });
+    }
+
+    function loadQuickPlay() {
+        if (window.NNQuickPlay) return Promise.resolve(window.NNQuickPlay);
+        if (quickPlayLoadPromise) return quickPlayLoadPromise;
+
+        quickPlayLoadPromise = ensureScript({
+            src:'assets/js/piece-assets.js?v=20260804-3',
+            selector:'script[data-nn-piece-assets]',
+            datasetKey:'nnPieceAssets',
+            pathname:'/chess/assets/js/piece-assets.js',
+            ready:() => Boolean(window.NNChessPieces)
+        }).then(() => ensureScript({
+            src:'assets/js/quick-play.js?v=20260804-6',
+            selector:'script[data-nn-quick-play]',
+            datasetKey:'nnQuickPlay',
+            pathname:'/chess/assets/js/quick-play.js',
+            ready:() => Boolean(window.NNQuickPlay)
+        })).catch(error => {
+            quickPlayLoadPromise = null;
+            throw error;
+        });
+        return quickPlayLoadPromise;
+    }
+
+    void loadPullToRefresh();
+
+'''
+          session = session[:loader_start] + loader_block + session[loader_end:]
+          object_block = """    window.NNChessSession = Object.freeze({
+        refresh,
+        logout,
+        getPlayer: () => currentPlayer,
+        getCsrfToken: () => csrfToken
+    });
+
+    loadQuickPlay();"""
+          object_replacement = """    window.NNChessSession = Object.freeze({
+        refresh,
+        logout,
+        getPlayer: () => currentPlayer,
+        getCsrfToken: () => csrfToken
+    });
+    window.__NNChessSessionBoot = 'ready';
+
+    void loadQuickPlay();"""
+          if object_block not in session:
+              raise SystemExit('Player session publish block not found')
+          session = session.replace(object_block, object_replacement, 1)
+          session_path.write_text(session, encoding='utf-8')
+
+          quick_path = Path('chess/assets/js/quick-play.js')
+          quick = quick_path.read_text(encoding='utf-8')
+          quick = quick.replace(
+              "    if (window.NNQuickPlay) return;",
+              "    const previousBootAt = Number(window.__NNQuickPlayBootAt || 0);\n    if (window.NNQuickPlay) return;\n    if (window.__NNQuickPlayBoot === 'loading' && Date.now() - previousBootAt < 15000) return;\n    window.__NNQuickPlayBoot = 'loading';\n    window.__NNQuickPlayBootAt = Date.now();",
+              1,
+          )
+          style_start = quick.index("    const stylesheet = document.createElement('link');")
+          style_end = quick.index("\n\n    const overlay", style_start)
+          style_block = r'''    let stylesheet = document.querySelector('link[data-nn-quick-play-style]');
+    if (!stylesheet) {
+        stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = 'assets/css/quick-play.css?v=20260804-3';
+        stylesheet.dataset.nnQuickPlayStyle = '1';
+        document.head.appendChild(stylesheet);
+    }
+
+    document.getElementById('quickPlayOverlay')?.remove();'''
+          quick = quick[:style_start] + style_block + quick[style_end:]
+          quick = quick.replace(
+              "    const pieceRenderer = window.NNChessPieces || null;",
+              "    function currentPieceRenderer() {\n        return window.NNChessPieceThemeBridge?.getRenderer?.() || window.NNChessPieces || null;\n    }",
+              1,
+          )
+          theme_line = "        const theme = String(document.body.dataset.boardTheme || 'royal-wooden-3d');"
+          if theme_line not in quick:
+              raise SystemExit('Waiting board theme line not found')
+          quick = quick.replace(
+              theme_line,
+              theme_line + "\n        const pieceRenderer = currentPieceRenderer();",
+              1,
+          )
+          open_start = quick.index('    function openOverlay()')
+          clear_start = quick.index('    function clearTimers()', open_start)
+          open_block = r'''    const quickPlayThemeObserver = new MutationObserver(mutations => {
+        if (!mutations.some(mutation => mutation.attributeName === 'data-board-theme')) return;
+        state.renderedBoardTheme = '';
+        renderWaitingBoard(true);
+    });
+    let themeObserverConnected = false;
+
+    function connectThemeObserver() {
+        if (themeObserverConnected) return;
+        quickPlayThemeObserver.observe(document.body, {
+            attributes:true,
+            attributeFilter:['data-board-theme']
+        });
+        themeObserverConnected = true;
+    }
+
+    function disconnectThemeObserver() {
+        if (!themeObserverConnected) return;
+        quickPlayThemeObserver.disconnect();
+        themeObserverConnected = false;
+    }
+
+    document.addEventListener('nn:piece-renderer-ready', () => {
+        state.renderedBoardTheme = '';
+        if (state.active) renderWaitingBoard(true);
+    });
+
+    function openOverlay() {
+        overlay.hidden = false;
+        document.body.classList.add('quick-play-open');
+        window.NNBoardPreference?.apply?.(window.NNBoardPreference?.get?.());
+        connectThemeObserver();
+        renderWaitingBoard();
+        renderMe();
+    }
+
+    function hideOverlay() {
+        overlay.hidden = true;
+        document.body.classList.remove('quick-play-open');
+        disconnectThemeObserver();
+    }
+
+'''
+          quick = quick[:open_start] + open_block + quick[clear_start:]
+          publish = "    window.NNQuickPlay = Object.freeze({ start, stop: () => stop(true) });"
+          if publish not in quick:
+              raise SystemExit('Quick Play publish block not found')
+          quick = quick.replace(
+              publish,
+              publish + "\n    window.__NNQuickPlayBoot = 'ready';",
+              1,
+          )
+          quick_path.write_text(quick, encoding='utf-8')
+
+          test_path = Path('chess/tests/quick-play-loader-stability-test.js')
+          test_path.write_text(r'''const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const root = path.resolve(__dirname, '..');
+const sessionSource = fs.readFileSync(path.join(root, 'assets/js/player-session.js'), 'utf8');
+const quickPlaySource = fs.readFileSync(path.join(root, 'assets/js/quick-play.js'), 'utf8');
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+async function testSessionLoaderSingleton() {
+    const dom = new JSDOM(`<!doctype html><html><head></head><body>
+        <script src="https://example.test/chess/assets/js/pull-to-refresh.js?v=static"></script>
+        <button class="profile-orb"><span>G</span></button>
+    </body></html>`, {
+        url:'https://example.test/chess/',
+        runScripts:'outside-only'
+    });
+    const { window } = dom;
+    window.ontouchstart = null;
+    window.fetch = async () => ({
+        ok:true,
+        json:async () => ({
+            ok:true,
+            data:{
+                authenticated:true,
+                csrfToken:'csrf',
+                loginProviders:{google:true,facebook:true},
+                player:{id:'p1',displayName:'Player One',rating:1200,accountType:'google',coinBalance:1000}
+            }
+        })
+    });
+
+    window.eval(sessionSource);
+    window.eval(sessionSource);
+    await tick();
+
+    assert.equal(window.document.querySelectorAll('script[src*="pull-to-refresh.js"]').length, 1,
+        'static pull-to-refresh script must not be injected again');
+    const pieceScripts = window.document.querySelectorAll('script[data-nn-piece-assets]');
+    assert.equal(pieceScripts.length, 1, 'piece assets must have one in-flight loader');
+
+    window.NNChessPieces = { create() { return window.document.createElement('span'); } };
+    pieceScripts[0].dispatchEvent(new window.Event('load'));
+    await tick();
+    assert.equal(window.document.querySelectorAll('script[data-nn-quick-play]').length, 1,
+        'Quick Play must be appended once after piece assets are ready');
+    assert.equal(window.__NNChessSessionBoot, 'ready');
+    dom.window.close();
+}
+
+async function testQuickPlayBootAndObserverSingleton() {
+    const dom = new JSDOM(`<!doctype html><html><head></head><body data-board-theme="current-default">
+        <button data-table-mode="quick">Quick</button>
+        <button data-board-settings>Board settings</button>
+    </body></html>`, {
+        url:'https://example.test/chess/',
+        runScripts:'outside-only'
+    });
+    const { window } = dom;
+    let observerInstances = 0;
+    let observeCalls = 0;
+    let disconnectCalls = 0;
+    window.MutationObserver = class {
+        constructor(callback) { this.callback = callback; observerInstances += 1; }
+        observe() { observeCalls += 1; }
+        disconnect() { disconnectCalls += 1; }
+    };
+    window.NNChessPieces = {
+        create(piece) {
+            const node = window.document.createElement('span');
+            node.textContent = piece;
+            return node;
+        }
+    };
+    window.NNBoardPreference = { get:() => 'current-default', apply:() => {} };
+    window.NNChessSession = {
+        getPlayer:() => ({id:'p1',displayName:'Player One',rating:1200,accountType:'google'}),
+        getCsrfToken:() => 'csrf',
+        refresh:async () => {}
+    };
+    const roomData = {
+        created:true,
+        room:{id:'room-1',entryCoins:100,baseMinutes:10,incrementSeconds:0,lobby:{name:'Awadh'}}
+    };
+    window.fetch = async () => ({ok:true,json:async () => ({ok:true,data:roomData})});
+
+    window.eval(quickPlaySource);
+    window.eval(quickPlaySource);
+    assert.equal(window.document.querySelectorAll('#quickPlayOverlay').length, 1, 'overlay must be singleton');
+    assert.equal(window.document.querySelectorAll('link[data-nn-quick-play-style]').length, 1,
+        'Quick Play stylesheet must be singleton');
+    assert.equal(observerInstances, 1, 'theme observer must be constructed once');
+
+    await window.NNQuickPlay.start();
+    await tick();
+    await window.NNQuickPlay.stop();
+    await tick();
+    await window.NNQuickPlay.start();
+    await tick();
+    await window.NNQuickPlay.stop();
+    await tick();
+
+    assert.equal(observeCalls, 2, 'one observer should reconnect once per overlay opening');
+    assert.equal(disconnectCalls, 2, 'observer should disconnect whenever overlay closes');
+    assert.equal(window.__NNQuickPlayBoot, 'ready');
+    dom.window.close();
+}
+
+(async () => {
+    await testSessionLoaderSingleton();
+    await testQuickPlayBootAndObserverSingleton();
+    console.log('Quick Play loader stability test passed.');
+})().catch(error => {
+    console.error(error);
+    process.exit(1);
+});
+''', encoding='utf-8')
+
+          workflow_path = Path('.github/workflows/chess-online-game-check.yml')
+          workflow = workflow_path.read_text(encoding='utf-8')
+          if '      - agent/full-chess-stabilization\n' not in workflow:
+              workflow = workflow.replace(
+                  '      - agent/complete-quick-play-gameplay\n',
+                  '      - agent/complete-quick-play-gameplay\n      - agent/full-chess-stabilization\n',
+                  1,
+              )
+          workflow = workflow.replace(
+              '          node --check chess/tests/premium-piece-theme-bridge-test.js\n',
+              '          node --check chess/tests/premium-piece-theme-bridge-test.js\n          node --check chess/tests/quick-play-loader-stability-test.js\n',
+              1,
+          )
+          workflow = workflow.replace(
+              '          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/premium-piece-theme-bridge-test.js\n',
+              '          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/premium-piece-theme-bridge-test.js\n          NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/quick-play-loader-stability-test.js\n',
+              1,
+          )
+          workflow_path.write_text(workflow, encoding='utf-8')
+          PY
+
+          node --check chess/assets/js/player-session.js
+          node --check chess/assets/js/quick-play.js
+          node --check chess/tests/quick-play-loader-stability-test.js
+          npm install --prefix /tmp/nn-stabilization-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-stabilization-test/node_modules node chess/tests/quick-play-loader-stability-test.js
+          php chess/tests/compact-quick-play-ui-contract.php
+          php chess/tests/quick-play-theme-continuity-contract.php
+
+          rm -f .github/workflows/apply-chess-stabilization-module-1.yml .github/chess-stabilization-module-1-trigger.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess/assets/js/player-session.js chess/assets/js/quick-play.js chess/tests/quick-play-loader-stability-test.js .github/workflows/chess-online-game-check.yml .github/workflows/apply-chess-stabilization-module-1.yml .github/chess-stabilization-module-1-trigger.txt
+          git commit -m 'Stabilize Quick Play loading and renderer boot'
+          git push origin HEAD:agent/full-chess-stabilization
