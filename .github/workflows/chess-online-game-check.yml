@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - agent/complete-quick-play-gameplay
+      - agent/full-chess-stabilization
     paths:
       - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
@@ -47,6 +48,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check chess/assets/js/board-preferences.js
+          node --check chess/assets/js/quick-play-stability.js
           node --check chess/assets/js/piece-theme-bridge.js
           node --check chess/assets/js/piece-assets.js
           node --check chess/assets/js/online-game.js
@@ -73,6 +75,8 @@ jobs:
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
+          grep -q 'quick-play-stability.js?v=20260804-1' chess/includes/board-settings.php
+          grep -q 'managedAssetPaths' chess/assets/js/quick-play-stability.js
           grep -q 'piece-theme-bridge.js?v=20260804-4' chess/includes/board-settings.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
@@ -88,6 +92,7 @@ jobs:
           cp chess/assets/css/online-compact.css package/chess/assets/css/
           cp chess/assets/css/quick-play.css package/chess/assets/css/
           cp chess/assets/js/board-preferences.js package/chess/assets/js/
+          cp chess/assets/js/quick-play-stability.js package/chess/assets/js/
           cp chess/assets/js/piece-theme-bridge.js package/chess/assets/js/
           cp chess/assets/js/piece-assets.js package/chess/assets/js/
           cp chess/assets/js/online-game.js package/chess/assets/js/
@@ -106,6 +111,8 @@ jobs:
           4. Close old browser/app tabs and open a fresh Quick Play match with two permanent accounts.
 
           Included:
+          - Quick Play single-flight asset loading and duplicate-script protection
+          - Quick Play theme-observer lifecycle stabilization
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
