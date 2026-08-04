@@ -1,0 +1,62 @@
+/* Sculpted Royal 3D pieces only. Board and game layout stay unchanged. */
+.royal-3d-piece {
+    display:block !important;
+    width:94% !important;
+    height:116% !important;
+    max-width:none !important;
+    max-height:none !important;
+    overflow:visible !important;
+    pointer-events:none !important;
+    user-select:none !important;
+    -webkit-user-drag:none !important;
+    transform:translateY(-7%) scale(1.02) !important;
+    transform-origin:center bottom !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    isolation:isolate !important;
+}
+.royal-3d-piece.white {
+    filter:drop-shadow(0 7px 3px rgba(54,20,4,.55)) drop-shadow(0 0 2px rgba(255,234,182,.5)) !important;
+}
+.royal-3d-piece.black {
+    filter:drop-shadow(0 7px 3px rgba(0,0,0,.82)) drop-shadow(0 0 2px rgba(220,154,55,.42)) !important;
+}
+.royal-3d-piece.piece-p { width:83% !important; height:104% !important; transform:translateY(-1%) scale(.98) !important; }
+.royal-3d-piece.piece-n { width:98% !important; height:117% !important; }
+.royal-3d-piece.piece-b { width:91% !important; height:115% !important; }
+.royal-3d-piece.piece-r { width:93% !important; height:113% !important; }
+.royal-3d-piece.piece-q { width:99% !important; height:119% !important; }
+.royal-3d-piece.piece-k { width:96% !important; height:121% !important; }
+
+.royal-3d-piece-captured {
+    display:block !important;
+    width:20px !important;
+    height:24px !important;
+    overflow:visible !important;
+    pointer-events:none !important;
+}
+
+.chessboard .square:hover .royal-3d-piece,
+.chessboard .square.selected .royal-3d-piece {
+    transform:translateY(-9%) scale(1.055) !important;
+}
+.chessboard .square:hover .royal-3d-piece.piece-p,
+.chessboard .square.selected .royal-3d-piece.piece-p {
+    transform:translateY(-3%) scale(1.02) !important;
+}
+
+/* Keep tall crowns and crosses inside the first/last rank without clipping. */
+.chessboard,
+.chessboard .square {
+    overflow:visible !important;
+}
+.royal-board-frame,
+.quick-play-board-frame,
+.online-board-frame {
+    overflow:visible !important;
+}
+
+@media (max-width:699.98px) {
+    .royal-3d-piece { width:96% !important; height:118% !important; }
+    .royal-3d-piece.piece-p { width:85% !important; height:106% !important; }
+}
