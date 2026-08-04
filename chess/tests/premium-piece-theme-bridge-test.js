@@ -15,48 +15,67 @@ window.eval(assetSource);
 
 const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
 const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];
+const seenTransforms = new Set();
 
 for (const theme of premiumThemes) {
     window.document.body.dataset.boardTheme = theme;
     for (const piece of pieces) {
         const visual = window.NNChessPieces.create(piece, { extraClass:'test-piece' });
-        if (visual.localName !== 'svg' || visual.namespaceURI !== 'http://www.w3.org/2000/svg') {
-            throw new Error(`${theme}/${piece} rendered ${visual.tagName} instead of a real 3D SVG piece.`);
+        if (visual.tagName !== 'SPAN') {
+            throw new Error(`${theme}/${piece} rendered ${visual.tagName} instead of the approved sprite container.`);
         }
-        if (visual.dataset.pieceAsset !== 'approved-3d-svg') {
-            throw new Error(`${theme}/${piece} did not use the approved 3D SVG renderer.`);
+        if (visual.dataset.pieceAsset !== 'approved-reference-sprite') {
+            throw new Error(`${theme}/${piece} did not use the approved reference artwork.`);
+        }
+        if (visual.dataset.pieceRenderMode !== 'clipped-reference-sprite') {
+            throw new Error(`${theme}/${piece} did not use the clipped image renderer.`);
         }
         if (!visual.classList.contains('test-piece')) {
             throw new Error(`${theme}/${piece} lost the caller's renderer class.`);
         }
-        if (!visual.dataset.pieceFinish?.includes('glossy-')) {
-            throw new Error(`${theme}/${piece} is missing the approved glossy finish marker.`);
+
+        const clip = visual.querySelector('.approved-piece-sprite-clip');
+        const source = visual.querySelector('.approved-piece-sprite-source');
+        if (!clip || !source || source.tagName !== 'IMG') {
+            throw new Error(`${theme}/${piece} is missing its clipped sprite image.`);
         }
-        if (visual.querySelectorAll('linearGradient, radialGradient').length < 5) {
-            throw new Error(`${theme}/${piece} is missing dimensional material gradients.`);
+        if (!source.src.startsWith('data:image/webp;base64,')) {
+            throw new Error(`${theme}/${piece} is missing the approved transparent WebP source.`);
         }
-        if (visual.querySelectorAll('path, ellipse, circle, rect').length < 12) {
-            throw new Error(`${theme}/${piece} is not built from a layered 3D silhouette.`);
+        if (source.style.height !== '200%' || source.style.width !== 'auto') {
+            throw new Error(`${theme}/${piece} does not preserve the approved piece aspect ratio.`);
         }
-        if (!visual.querySelector('filter feDropShadow')) {
-            throw new Error(`${theme}/${piece} is missing its grounded shadow.`);
+        if (!source.style.transform.startsWith('translate(')) {
+            throw new Error(`${theme}/${piece} is missing its sprite-cell translation.`);
         }
-        if (visual.querySelector('image')) {
-            throw new Error(`${theme}/${piece} still embeds the old flat WebP artwork.`);
-        }
+        seenTransforms.add(source.style.transform);
     }
+}
+
+if (seenTransforms.size !== 12) {
+    throw new Error(`Expected 12 distinct approved piece cells, found ${seenTransforms.size}.`);
 }
 
 window.document.body.dataset.boardTheme = 'royal-wooden-3d';
 const captured = window.NNChessPieces.create('q', { captured:true, extraClass:'captured-test' });
-if (!captured.classList.contains('captured-piece-image') || captured.dataset.pieceKey !== 'bq') {
-    throw new Error('Captured premium piece did not use the shared 3D renderer.');
+const capturedSource = captured.querySelector('.approved-piece-sprite-source');
+if (
+    !captured.classList.contains('captured-piece-image') ||
+    captured.dataset.pieceKey !== 'bq' ||
+    !capturedSource?.src.startsWith('data:image/webp;base64,')
+) {
+    throw new Error('Captured piece did not use the approved reference image renderer.');
 }
 
 window.document.body.dataset.boardTheme = 'elegant-classic-2d';
 const classic = window.NNChessPieces.create('P');
-if (classic.tagName !== 'SPAN' || classic.dataset.pieceAsset === 'approved-3d-svg') {
+if (
+    classic.tagName !== 'SPAN' ||
+    classic.dataset.pieceAsset !== 'classic-2d-glyph' ||
+    classic.textContent !== '♙' ||
+    classic.querySelector('img')
+) {
     throw new Error('Elegant Classic must remain the intentional 2D piece set.');
 }
 
-console.log('Premium 3D SVG piece renderer test: PASS');
+console.log('Approved clipped reference sprite renderer test: PASS');

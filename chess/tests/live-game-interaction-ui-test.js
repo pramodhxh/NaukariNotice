@@ -5,22 +5,9 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
+const pieceBridgeScript = fs.readFileSync(path.join(root, 'assets/js/piece-theme-bridge.js'), 'utf8');
 const pieceAssetsScript = fs.readFileSync(path.join(root, 'assets/js/piece-assets.js'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'assets/js/online-game.js'), 'utf8');
-
-const ids = [
-  'whiteFighter','blackFighter','whitePresence','blackPresence','whiteAvatar','blackAvatar',
-  'whiteName','blackName','whiteMeta','blackMeta','whiteClock','blackClock','onlineStake',
-  'onlineTimeControl','moveClock','onlineConnectionLabel','onlineTurnBadge','onlineStatusKicker',
-  'gameStatus','gameMessage','onlineSyncBadge','opponentAlert','opponentAlertTitle',
-  'opponentAlertMessage','claimDisconnect','flipBoard','showMoves','offerDraw','resignGame',
-  'historyPanel','moveCount','moveHistory','whiteCaptured','blackCaptured','connectionRecovery',
-  'connectionRecoveryTitle','connectionRecoveryMessage','retryConnection','onlineRefresh',
-  'promotionModal','resignModal','confirmResign','drawResponseModal','drawResponseMessage',
-  'acceptDraw','declineDraw','onlineNoticeModal','onlineNoticeIcon','onlineNoticeTitle',
-  'onlineNoticeMessage','resultModal','resultLabel','resultTitle','resultMessage','resultCoins',
-  'resultIcon'
-];
 
 const html = `<!doctype html><html><body class="online-game-body" data-board-theme="royal-wooden-3d">
 <div class="online-main" style="width:390px;height:720px">
@@ -52,7 +39,6 @@ const html = `<!doctype html><html><body class="online-game-body" data-board-the
 
 const dom = new JSDOM(html, { url: 'https://example.test/chess/play-online.php?game=test', runScripts: 'outside-only', pretendToBeVisual: true });
 const { window } = dom;
-// Reproduce Android/WebView shells that report hidden even while the match is open.
 Object.defineProperty(window.document, 'visibilityState', { value: 'hidden', configurable: true });
 window.HTMLElement.prototype.scrollIntoView = function () {};
 window.NNSound = { play() {} };
@@ -109,14 +95,22 @@ function assert(condition, message) {
 }
 
 (async () => {
+  window.eval(pieceBridgeScript);
   window.eval(pieceAssetsScript);
   window.eval(script);
   await wait(40);
 
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
   const pawn = square('e2').querySelector('.piece-image');
-  assert(pawn && pawn.dataset.pieceAsset === 'approved-webp' && pawn.src.startsWith('data:image/webp;base64,'),
-    'approved premium WebP piece was not rendered');
+  const pawnSource = pawn?.querySelector('.approved-piece-sprite-source');
+  assert(
+    pawn &&
+    pawn.dataset.pieceAsset === 'approved-reference-sprite' &&
+    pawn.dataset.pieceRenderMode === 'clipped-reference-sprite' &&
+    pawn.dataset.pieceKey === 'wp' &&
+    pawnSource?.src.startsWith('data:image/webp;base64,'),
+    'approved reference pawn image was not rendered'
+  );
 
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
@@ -131,9 +125,14 @@ function assert(condition, message) {
   await wait(5);
   const optimisticOrigin = square('e2').querySelector('[data-piece-key="wp"]');
   const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key="wp"]');
+  const optimisticSource = optimisticPawn?.querySelector('.approved-piece-sprite-source');
   assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');
-  assert(optimisticPawn?.dataset.pieceAsset === 'approved-webp',
-    'optimistic move did not place the approved pawn on e4');
+  assert(
+    optimisticPawn?.dataset.pieceAsset === 'approved-reference-sprite' &&
+    optimisticPawn.dataset.pieceRenderMode === 'clipped-reference-sprite' &&
+    optimisticSource?.src.startsWith('data:image/webp;base64,'),
+    'optimistic move did not place the approved reference pawn on e4'
+  );
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
 
   currentState = {

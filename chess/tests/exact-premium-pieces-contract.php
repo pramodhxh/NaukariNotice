@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 $root = dirname(__DIR__);
 $assets = file_get_contents($root . '/assets/js/piece-assets.js');
 $bridge = file_get_contents($root . '/assets/js/piece-theme-bridge.js');
@@ -11,40 +12,52 @@ $settings = file_get_contents($root . '/includes/board-settings.php');
 $compact = file_get_contents($root . '/assets/css/online-compact.css');
 
 $checks = [
-    [$bridge, "version:'20260804-2'", '3D bridge version'],
-    [$bridge, "svg.dataset.pieceAsset = 'approved-3d-svg'", 'real SVG asset marker'],
-    [$bridge, "glossy-ivory-crystal", 'ivory crystal finish'],
-    [$bridge, "glossy-gunmetal-crystal", 'gunmetal crystal finish'],
-    [$bridge, 'drawPawn', 'pawn silhouette'],
-    [$bridge, 'drawKnight', 'knight silhouette'],
-    [$bridge, 'drawBishop', 'bishop silhouette'],
-    [$bridge, 'drawRook', 'rook silhouette'],
-    [$bridge, 'drawQueen', 'queen silhouette'],
-    [$bridge, 'drawKing', 'king silhouette'],
-    [$bridge, "requestedTheme !== ELEGANT_THEME", 'premium SVG routing'],
+    [$assets, "version:'20260804-reference-sprite-1'", 'approved sprite renderer version'],
+    [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
+    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite fallback scale'],
+    [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
+    [$bridge, "version:'20260804-4'", 'clipped reference sprite bridge version'],
+    [$bridge, 'approved-piece-sprite-clip', 'aspect-ratio-preserving sprite clip'],
+    [$bridge, 'approved-piece-sprite-source', 'real WebP image source'],
+    [$bridge, "pieceRenderMode = 'clipped-reference-sprite'", 'clipped image render marker'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-2', 'online fallback loader'],
-    [$session, 'piece-assets.js?v=20260804-2', 'waiting fallback loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-2', '3D bridge cache key'],
+    [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
+    [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-4', 'clipped renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
-foreach ($checks as [$content,$needle,$label]) {
-    if (!str_contains($content,$needle)) {
-        fwrite(STDERR,"Exact piece contract failed: {$label}\n");
+
+foreach ($checks as [$content, $needle, $label]) {
+    if (!str_contains($content, $needle)) {
+        fwrite(STDERR, "Approved reference piece contract failed: {$label}\n");
         exit(1);
     }
 }
 
-if (substr_count($assets, 'data:image/webp;base64,') !== 12) {
-    fwrite(STDERR, "Expected 12 legacy fallback WebP assets.\n");
+foreach (['wp','wn','wb','wr','wq','wk','bp','bn','bb','br','bq','bk'] as $key) {
+    if (!str_contains($assets, '"' . $key . '":[')) {
+        fwrite(STDERR, "Missing approved sprite position: {$key}\n");
+        exit(1);
+    }
+}
+
+if (substr_count($assets, 'data:image/webp;base64,') !== 1) {
+    fwrite(STDERR, "Expected exactly one approved transparent WebP sprite.\n");
     exit(1);
 }
-if (str_contains($bridge, "return originalCreate(piece, { ...options, theme:rendererTheme(requestedTheme) })")) {
-    fwrite(STDERR, "Premium themes still route to the old flat WebP renderer.\n");
+
+if (str_contains($bridge, 'approved-3d-svg') || str_contains($assets, 'approved-3d-svg')) {
+    fwrite(STDERR, "Old SVG approximation is still active.\n");
     exit(1);
 }
-echo "Exact glossy 3D premium piece contract: PASS\n";
+
+if (str_contains($assets, 'PLACEHOLDER')) {
+    fwrite(STDERR, "Piece asset bundle contains an invalid placeholder.\n");
+    exit(1);
+}
+
+echo "Approved clipped reference piece contract: PASS\n";
