@@ -12,63 +12,73 @@ $settings = file_get_contents($root . '/includes/board-settings.php');
 $compact = file_get_contents($root . '/assets/css/online-compact.css');
 
 $checks = [
-    [$assets, "version:'20260804-reference-sprite-1'", 'approved sprite renderer version'],
-    [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
-    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite scale'],
-    [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
-    [$bridge, "version:'20260804-6'", 'mobile-safe sprite bridge version'],
-    [$bridge, "version:'20260804-unified-facade-2'", 'stable renderer facade'],
-    [$bridge, 'getSourceRenderer', 'single source renderer registry'],
-    [$bridge, 'fallbackVisual', 'centralized renderer fallback'],
-    [$bridge, "backgroundSize = '600% 200%'", 'mobile-safe CSS sprite scale'],
-    [$bridge, "pieceRenderMode = 'css-background-sprite'", 'CSS background render marker'],
+    [$bridge, "version:'20260804-7'", 'asset-free bridge version'],
+    [$bridge, "version:'20260804-asset-free-facade-1'", 'asset-free renderer facade'],
+    [$bridge, "pieceAsset = 'asset-free-unicode'", 'asset-free piece marker'],
+    [$bridge, "pieceRenderMode = 'inline-glyph'", 'inline glyph render mode'],
+    [$bridge, "visibility = 'visible'", 'forced piece visibility'],
+    [$bridge, "opacity = '1'", 'forced piece opacity'],
+    [$bridge, "sprite:''", 'empty image sprite source'],
+    [$bridge, "sourceVersion:() => 'asset-free-unicode-1'", 'asset-free renderer source version'],
+    [$bridge, 'Ignore late image renderer registration', 'late asset renderer guard'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
-    [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-6', 'renderer hotfix cache key'],
+    [$page, 'piece-assets.js?v=20260804-3', 'legacy online asset loader compatibility'],
+    [$session, 'piece-assets.js?v=20260804-3', 'legacy waiting asset loader compatibility'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-7', 'asset-free renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 
 foreach ($checks as [$content, $needle, $label]) {
     if (!str_contains($content, $needle)) {
-        fwrite(STDERR, "Approved reference piece contract failed: {$label}\n");
+        fwrite(STDERR, "Asset-free piece contract failed: {$label}\n");
         exit(1);
     }
 }
 
-foreach (['wp','wn','wb','wr','wq','wk','bp','bn','bb','br','bq','bk'] as $key) {
-    if (!str_contains($assets, '"' . $key . '":[')) {
-        fwrite(STDERR, "Missing approved sprite position: {$key}\n");
+foreach ([
+    "wp:'♙'", "wn:'♘'", "wb:'♗'", "wr:'♖'", "wq:'♕'", "wk:'♔'",
+    "bp:'♟'", "bn:'♞'", "bb:'♝'", "br:'♜'", "bq:'♛'", "bk:'♚'",
+] as $glyph) {
+    if (!str_contains($bridge, $glyph)) {
+        fwrite(STDERR, "Missing inline chess glyph: {$glyph}\n");
         exit(1);
     }
 }
 
+foreach ([
+    'approved-piece-sprite-clip',
+    'approved-piece-sprite-source',
+    "pieceRenderMode = 'clipped-reference-sprite'",
+    "pieceRenderMode = 'css-background-sprite'",
+    'backgroundImage',
+    'data:image/',
+    '<img',
+    '<svg',
+] as $forbidden) {
+    if (str_contains($bridge, $forbidden)) {
+        fwrite(STDERR, "Asset-dependent renderer remains active: {$forbidden}\n");
+        exit(1);
+    }
+}
+
+// The old sprite bundle remains a compatibility file, but the bridge must
+// ignore its late registration. Keep its source valid until the loader is
+// removed in a separate backward-compatible cleanup.
+if (!str_contains($assets, "version:'20260804-reference-sprite-1'")) {
+    fwrite(STDERR, "Legacy compatibility sprite bundle is malformed.\n");
+    exit(1);
+}
 if (substr_count($assets, 'data:image/webp;base64,') !== 1) {
-    fwrite(STDERR, "Expected exactly one approved transparent WebP sprite.\n");
+    fwrite(STDERR, "Expected one legacy compatibility WebP sprite.\n");
     exit(1);
 }
-
-if (
-    str_contains($bridge, 'approved-piece-sprite-clip') ||
-    str_contains($bridge, 'approved-piece-sprite-source') ||
-    str_contains($bridge, "pieceRenderMode = 'clipped-reference-sprite'")
-) {
-    fwrite(STDERR, "Blank-prone clipped image renderer is still active.\n");
-    exit(1);
-}
-
-if (str_contains($bridge, 'approved-3d-svg') || str_contains($assets, 'approved-3d-svg')) {
-    fwrite(STDERR, "Old SVG approximation is still active.\n");
-    exit(1);
-}
-
 if (str_contains($assets, 'PLACEHOLDER')) {
     fwrite(STDERR, "Piece asset bundle contains an invalid placeholder.\n");
     exit(1);
 }
 
-echo "Approved mobile-safe background piece contract: PASS\n";
+echo "Asset-free force-visible piece contract: PASS\n";
