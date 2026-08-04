@@ -14,9 +14,12 @@ $compact = file_get_contents($root . '/assets/css/online-compact.css');
 $checks = [
     [$assets, "version:'20260804-reference-sprite-1'", 'approved sprite renderer version'],
     [$assets, "approved-reference-sprite", 'approved reference artwork marker'],
-    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite scale'],
+    [$assets, "backgroundSize = '600% 200%'", 'six-by-two sprite fallback scale'],
     [$assets, "'current-default', 'royal-wooden-3d', 'modern-glass-3d'", 'premium theme map'],
-    [$bridge, "version:'20260804-3'", 'reference sprite bridge version'],
+    [$bridge, "version:'20260804-4'", 'clipped reference sprite bridge version'],
+    [$bridge, 'approved-piece-sprite-clip', 'aspect-ratio-preserving sprite clip'],
+    [$bridge, 'approved-piece-sprite-source', 'real WebP image source'],
+    [$bridge, "pieceRenderMode = 'clipped-reference-sprite'", 'clipped image render marker'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
@@ -24,7 +27,7 @@ $checks = [
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
     [$page, 'piece-assets.js?v=20260804-3', 'online approved sprite loader'],
     [$session, 'piece-assets.js?v=20260804-3', 'waiting approved sprite loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-3', 'approved bridge cache key'],
+    [$settings, 'piece-theme-bridge.js?v=20260804-4', 'clipped renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 
@@ -57,4 +60,4 @@ if (str_contains($assets, 'PLACEHOLDER')) {
     exit(1);
 }
 
-echo "Approved reference premium piece contract: PASS\n";
+echo "Approved clipped reference piece contract: PASS\n";
