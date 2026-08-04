@@ -1,0 +1,113 @@
+name: Deploy NN Chess Live
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'chess/assets/js/piece-assets.js'
+      - 'chess/assets/js/piece-theme-bridge.js'
+      - 'chess/assets/js/player-session.js'
+      - 'chess/includes/board-settings.php'
+      - 'chess/play-online.php'
+      - '.github/workflows/deploy-chess-live.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nn-chess-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy chess to Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER || secrets.FTP_SERVER || secrets.FTP_HOST }}
+      FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME || secrets.FTP_USERNAME || secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD || secrets.FTP_PASSWORD || secrets.FTP_PASS }}
+      REMOTE_CHESS_DIR: ${{ secrets.HOSTINGER_CHESS_REMOTE_DIR || '/public_html/chess' }}
+
+    steps:
+      - name: Check out tested main branch
+        uses: actions/checkout@v4
+
+      - name: Validate deployment credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name is not configured in GitHub Actions secrets."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Configure HOSTINGER_FTP_SERVER, HOSTINGER_FTP_USERNAME and HOSTINGER_FTP_PASSWORD (or the supported FTP_* aliases)."
+            exit 1
+          fi
+
+      - name: Validate approved piece build
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'approved-reference-sprite' chess/assets/js/piece-assets.js
+          grep -q 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
+          grep -q 'piece-assets.js?v=20260804-3' chess/assets/js/player-session.js
+          grep -q 'piece-theme-bridge.js?v=20260804-4' chess/includes/board-settings.php
+
+      - name: Install secure FTP client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload approved chess patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER="$FTP_SERVER"
+          case "$SERVER" in
+            ftp://*|ftps://*) ;;
+            *) SERVER="ftp://$SERVER" ;;
+          esac
+
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 20
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate no
+          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
+          mkdir -p "$REMOTE_CHESS_DIR/assets/js"
+          mkdir -p "$REMOTE_CHESS_DIR/includes"
+          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-assets.js
+          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-theme-bridge.js
+          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/player-session.js
+          put -O "$REMOTE_CHESS_DIR/includes" chess/includes/board-settings.php
+          put -O "$REMOTE_CHESS_DIR" chess/play-online.php
+          bye
+          LFTP
+
+      - name: Verify live deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify_url() {
+            local url="$1"
+            local marker="$2"
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL --connect-timeout 15 --max-time 45 "${url}?deploy=${GITHUB_SHA}-${attempt}" | grep -q "$marker"; then
+                echo "Verified $url"
+                return 0
+              fi
+              sleep 8
+            done
+            echo "::error::Live verification failed for $url"
+            return 1
+          }
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' 'approved-reference-sprite'
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' 'approved-piece-sprite-source'
+          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'piece-assets.js?v=20260804-3'
