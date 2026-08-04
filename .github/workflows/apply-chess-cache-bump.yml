@@ -1,0 +1,47 @@
+name: Apply chess cache bump
+
+on:
+  push:
+    branches:
+      - agent/deploy-stabilized-chess-live
+    paths:
+      - '.github/workflows/apply-chess-cache-bump.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out deployment branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/deploy-stabilized-chess-live
+          fetch-depth: 0
+
+      - name: Bump stabilized player-session cache key
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('chess/index.php')
+          text = path.read_text(encoding='utf-8')
+          old = 'assets/js/player-session.js?v=20260804-1'
+          new = 'assets/js/player-session.js?v=20260804-2'
+          if old not in text:
+              raise SystemExit('Expected player-session cache key was not found.')
+          path.write_text(text.replace(old, new, 1), encoding='utf-8')
+          PY
+          rm .github/workflows/apply-chess-cache-bump.yml
+
+      - name: Commit clean cache bump
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess/index.php .github/workflows/apply-chess-cache-bump.yml
+          git commit -m 'Force stabilized chess loader refresh'
+          git push origin HEAD:agent/deploy-stabilized-chess-live
