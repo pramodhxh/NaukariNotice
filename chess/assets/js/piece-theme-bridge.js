@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNChessPieceThemeBridge?.version === '20260804-5') return;
+    if (window.NNChessPieceThemeBridge?.version === '20260804-6') return;
 
     const DEFAULT_THEME = 'current-default';
     const ELEGANT_THEME = 'elegant-classic-2d';
@@ -49,6 +49,13 @@
         return visual;
     }
 
+    /**
+     * Keep the source renderer's CSS background sprite intact.
+     *
+     * The previous bridge converted the working background into an absolutely
+     * positioned data-URI <img>. Mobile Chrome/WebView could render that clipped
+     * image as blank, leaving both waiting and live boards without pieces.
+     */
     function attachApprovedSpriteImage(visual, renderer) {
         if (
             !visual ||
@@ -61,57 +68,34 @@
         const position = renderer.positions?.[key];
         if (!Array.isArray(position) || position.length !== 2) return visual;
 
-        const captured = visual.classList.contains('captured-piece-image');
-        visual.style.backgroundImage = 'none';
-        visual.style.backgroundPosition = '';
-        visual.style.backgroundSize = '';
-        visual.style.position = 'relative';
-        visual.style.overflow = 'visible';
+        const column = Number(position[0]);
+        const row = Number(position[1]);
+        if (!Number.isFinite(column) || !Number.isFinite(row)) return visual;
 
-        const clip = document.createElement('span');
-        clip.className = 'approved-piece-sprite-clip';
-        clip.setAttribute('aria-hidden', 'true');
-        clip.style.position = 'absolute';
-        clip.style.top = '0';
-        clip.style.bottom = '0';
-        clip.style.left = captured ? '0' : '10%';
-        clip.style.width = captured ? '100%' : '80%';
-        clip.style.overflow = 'hidden';
-        clip.style.pointerEvents = 'none';
-
-        const source = document.createElement('img');
-        source.className = 'approved-piece-sprite-source';
-        source.src = renderer.sprite;
-        source.alt = '';
-        source.draggable = false;
-        source.setAttribute('aria-hidden', 'true');
-        source.style.position = 'absolute';
-        source.style.top = '0';
-        source.style.left = '0';
-        source.style.display = 'block';
-        source.style.width = 'auto';
-        source.style.height = '200%';
-        source.style.maxWidth = 'none';
-        source.style.maxHeight = 'none';
-        source.style.transformOrigin = 'top left';
-        source.style.transform = `translate(${-Number(position[0]) * (100 / 6)}%, ${-Number(position[1]) * 50}%)`;
-        source.style.pointerEvents = 'none';
-
-        clip.appendChild(source);
-        visual.replaceChildren(clip);
-        visual.dataset.pieceRenderMode = 'clipped-reference-sprite';
+        // Remove any stale clipped-image child produced by an older bridge, then
+        // restore the renderer's mobile-safe background sprite dimensions.
+        visual.replaceChildren();
+        visual.style.backgroundImage = `url("${renderer.sprite}")`;
+        visual.style.backgroundRepeat = 'no-repeat';
+        visual.style.backgroundSize = '600% 200%';
+        visual.style.backgroundPosition = `${column * 20}% ${row * 100}%`;
+        visual.style.backgroundOrigin = 'content-box';
+        visual.style.backgroundClip = 'content-box';
+        visual.style.display = 'block';
+        visual.style.pointerEvents = 'none';
+        visual.dataset.pieceRenderMode = 'css-background-sprite';
         return visual;
     }
 
     function wrapRenderer(renderer) {
         if (!renderer || renderer === facade || typeof renderer.create !== 'function') return null;
-        if (renderer.__nnPieceThemeBridgeVersion === '20260804-5') return renderer;
+        if (renderer.__nnPieceThemeBridgeVersion === '20260804-6') return renderer;
 
         const originalCreate = renderer.create.bind(renderer);
         return Object.freeze({
             ...renderer,
             __nnPieceThemeBridge:true,
-            __nnPieceThemeBridgeVersion:'20260804-5',
+            __nnPieceThemeBridgeVersion:'20260804-6',
             create(piece, options = {}) {
                 const visual = originalCreate(piece, {
                     ...options,
@@ -138,7 +122,7 @@
     }
 
     facade = Object.freeze({
-        version:'20260804-unified-facade-1',
+        version:'20260804-unified-facade-2',
         get sprite() {
             return rendererValue?.sprite || '';
         },
@@ -180,7 +164,7 @@
     }
 
     window.NNChessPieceThemeBridge = Object.freeze({
-        version:'20260804-5',
+        version:'20260804-6',
         selectedTheme,
         normalizedPieceKey,
         fallbackVisual,
