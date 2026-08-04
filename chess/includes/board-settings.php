@@ -33,6 +33,6 @@
         </div>
     </section>
 </div>
-<script src="assets/js/quick-play-stability.js?v=20260804-1"></script>
+<script src="assets/js/quick-play-stability.js?v=20260804-2"></script>
 <script src="assets/js/piece-theme-bridge.js?v=20260804-5"></script>
 <!-- deployment trigger: 2026-08-04T07:12:00+05:30 -->
