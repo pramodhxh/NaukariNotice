@@ -12,9 +12,10 @@ on:
     paths:
       - 'chess/**'
       - '.github/workflows/chess-online-game-check.yml'
+      - '.github/scripts/apply-chess-stabilization-module5.php'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   online-gameplay:
@@ -22,6 +23,20 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref_name || github.event.pull_request.head.ref }}
+
+      - name: Apply module 5 presence stabilization
+        if: github.ref_name == 'agent/full-chess-stabilization' || github.event.pull_request.head.ref == 'agent/full-chess-stabilization'
+        run: |
+          php .github/scripts/apply-chess-stabilization-module5.php
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add chess/includes/friend-tables.php chess/api/v1/quick-play.php
+            git commit -m "Reduce chess presence and stale-room write contention"
+            git push origin HEAD:agent/full-chess-stabilization
+          fi
 
       - name: Set up PHP 8.2
         uses: shivammathur/setup-php@v2
@@ -36,8 +51,10 @@ jobs:
           php -l chess/play-online.php
           php -l chess/includes/board-settings.php
           php -l chess/api/v1/game.php
+          php -l chess/api/v1/quick-play.php
           php -l chess/includes/chess-engine.php
           php -l chess/includes/gameplay.php
+          php -l chess/includes/friend-tables.php
           php -l chess/tests/chess-engine-test.php
           php -l chess/tests/online-gameplay-contract.php
           php -l chess/tests/compact-quick-play-ui-contract.php
@@ -81,6 +98,10 @@ jobs:
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
           grep -q 'piece-theme-bridge.js?v=20260804-5' chess/includes/board-settings.php
           grep -q "20260804-unified-facade-1" chess/assets/js/piece-theme-bridge.js
+          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 5' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 20' chess/includes/friend-tables.php
+          grep -q 'chessFriendTouchPresence($database, $userId)' chess/api/v1/quick-play.php
+          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS' chess/api/v1/quick-play.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
@@ -91,6 +112,7 @@ jobs:
           cp chess/index.php package/chess/
           cp chess/play-online.php package/chess/
           cp chess/api/v1/game.php package/chess/api/v1/
+          cp chess/api/v1/quick-play.php package/chess/api/v1/
           cp chess/assets/css/online-game.css package/chess/assets/css/
           cp chess/assets/css/online-compact.css package/chess/assets/css/
           cp chess/assets/css/quick-play.css package/chess/assets/css/
@@ -104,6 +126,7 @@ jobs:
           cp chess/includes/board-settings.php package/chess/includes/
           cp chess/includes/chess-engine.php package/chess/includes/
           cp chess/includes/gameplay.php package/chess/includes/
+          cp chess/includes/friend-tables.php package/chess/includes/
           cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
           cat > package/README.txt <<'EOT'
           NN Chess Arena - Complete Quick Play Gameplay
@@ -118,6 +141,8 @@ jobs:
           - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
           - Quick Play theme-observer lifecycle stabilization
           - One canonical piece renderer facade shared by waiting, live and captured pieces
+          - Throttled lobby presence writes and stale-room pruning
+          - One authoritative waiting-room freshness threshold
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
