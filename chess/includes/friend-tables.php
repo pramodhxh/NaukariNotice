@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 const CHESS_FRIEND_COUNTDOWN_SECONDS = 5;
-const CHESS_FRIEND_PRESENCE_GRACE_SECONDS = 2;
-const CHESS_FRIEND_STALE_WAITING_SECONDS = 8;
+const CHESS_FRIEND_PRESENCE_GRACE_SECONDS = 12;
+const CHESS_FRIEND_STALE_WAITING_SECONDS = 20;
+const CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 5;
+const CHESS_FRIEND_PRUNE_INTERVAL_SECONDS = 5;
 
 function chessFriendTouchPresence(mysqli $database, int $userId): void
 {
@@ -11,13 +13,18 @@ function chessFriendTouchPresence(mysqli $database, int $userId): void
         return;
     }
 
-    $user = $database->prepare('UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() WHERE id = ?');
+    $user = $database->prepare(
+        'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP() '
+        . 'WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < UTC_TIMESTAMP() - INTERVAL '
+        . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . ' SECOND)'
+    );
     $user->bind_param('i', $userId);
     $user->execute();
     $user->close();
 
     $rooms = $database->prepare(
-        "UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting'"
+        "UPDATE chess_rooms SET updated_at = UTC_TIMESTAMP() WHERE created_by = ? AND status = 'waiting' "
+        . "AND updated_at < UTC_TIMESTAMP() - INTERVAL " . CHESS_FRIEND_PRESENCE_WRITE_SECONDS . " SECOND"
     );
     $rooms->bind_param('i', $userId);
     $rooms->execute();
@@ -61,7 +68,11 @@ if (isset($chessDb) && $chessDb instanceof mysqli) {
     if ($chessFriendPresenceUserId > 0) {
         chessFriendTouchPresence($chessDb, $chessFriendPresenceUserId);
     }
-    chessFriendPruneOfflineWaitingRooms($chessDb);
+    $lastPrune = (int) ($_SESSION['chess_friend_last_prune_at'] ?? 0);
+    if ($lastPrune < time() - CHESS_FRIEND_PRUNE_INTERVAL_SECONDS) {
+        chessFriendPruneOfflineWaitingRooms($chessDb);
+        $_SESSION['chess_friend_last_prune_at'] = time();
+    }
 }
 unset($chessFriendPresenceUserId);
 
