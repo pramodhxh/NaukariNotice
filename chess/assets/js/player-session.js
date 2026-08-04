@@ -35,7 +35,7 @@
             return;
         }
         const assets = document.createElement('script');
-        assets.src = 'assets/js/piece-assets.js?v=20260804-2';
+        assets.src = 'assets/js/piece-assets.js?v=20260804-3';
         assets.async = false;
         assets.dataset.nnPieceAssets = '1';
         assets.addEventListener('load', appendQuickPlay, { once:true });
