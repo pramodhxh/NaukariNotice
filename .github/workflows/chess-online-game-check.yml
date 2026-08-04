@@ -83,9 +83,11 @@ jobs:
           grep -q "action:'move'" chess/assets/js/online-game.js
           grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
-          grep -q 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
-          grep -q "20260804-unified-facade-2" chess/assets/js/piece-theme-bridge.js
-          grep -q "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
+          grep -q 'piece-theme-bridge.js?v=20260804-7' chess/includes/board-settings.php
+          grep -q "20260804-asset-free-facade-1" chess/assets/js/piece-theme-bridge.js
+          grep -q "pieceAsset = 'asset-free-unicode'" chess/assets/js/piece-theme-bridge.js
+          grep -q "pieceRenderMode = 'inline-glyph'" chess/assets/js/piece-theme-bridge.js
+          grep -q "visibility = 'visible'" chess/assets/js/piece-theme-bridge.js
           grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
@@ -93,6 +95,8 @@ jobs:
           grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
           ! grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
+          ! grep -q "css-background-sprite" chess/assets/js/piece-theme-bridge.js
+          ! grep -q "data:image/" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
 
       - name: Prepare deployment package
@@ -130,14 +134,12 @@ jobs:
           - Reversible pagehide/pageshow lifecycle for BFCache and Android navigation
           - Quick Play theme-observer lifecycle stabilization
           - One canonical piece renderer facade shared by waiting, live and captured pieces
+          - Asset-free Unicode chess pieces forced visible with inline dimensions
+          - Image, SVG and data-URI renderer registration ignored during stabilization
+          - Consistent pieces across all board themes and Android WebView
           - Throttled lobby presence writes and serialized stale-room pruning
           - One authoritative waiting-room freshness threshold
           - Match-specific presence separated from lobby/global presence
-          - User-approved ivory-and-gold White chess pieces
-          - User-approved glossy gunmetal Black pieces with cyan trim
-          - One optimized transparent WebP sprite containing all 12 piece variants
-          - Mobile-safe CSS background sprite renderer for waiting, live and captured pieces
-          - Intentional 2D glyph pieces only on Elegant Classic 2D
           - Waiting-to-live selected board theme continuity
           - Server-authoritative legal chess moves
           - Live clocks and per-move timeout
