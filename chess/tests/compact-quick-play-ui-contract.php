@@ -42,11 +42,14 @@ $checks = [
     ['session', 'quickPlayLoadPromise', 'single in-flight Quick Play loader'],
     ['session', 'findScript(selector, pathname)', 'source-aware duplicate script detection'],
     ['session', "window.__NNChessSessionBoot = 'loading'", 'session boot race guard'],
+    ['stability', "version:'20260804-2'", 'lifecycle stabilizer version'],
     ['stability', 'managedAssetPaths', 'managed chess asset registry'],
     ['stability', 'removedDuplicateAssetCount', 'duplicate asset diagnostics'],
     ['stability', 'activeThemeObserver', 'single Quick Play theme observer'],
-    ['stability', 'quick-play-open', 'observer cleanup when Quick Play closes'],
-    ['boardSettings', 'quick-play-stability.js?v=20260804-1', 'early stability bootstrap'],
+    ['stability', 'connectLifecycleObservers', 'BFCache lifecycle reconnect'],
+    ['stability', 'event.persisted', 'BFCache restore handling'],
+    ['stability', 'activeThemeObserver?.resume()', 'theme observer resume'],
+    ['boardSettings', 'quick-play-stability.js?v=20260804-2', 'early lifecycle bootstrap'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
