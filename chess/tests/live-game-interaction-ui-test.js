@@ -93,17 +93,21 @@ function square(name) {
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
-function isVisibleApprovedPiece(piece, key) {
+function isVisibleApprovedSvg(piece, key) {
   return Boolean(
     piece &&
-    piece.dataset.pieceAsset === 'approved-reference-sprite' &&
-    piece.dataset.pieceRenderMode === 'css-background-sprite' &&
+    piece.namespaceURI === 'http://www.w3.org/2000/svg' &&
+    piece.tagName.toLowerCase() === 'svg' &&
+    piece.dataset.pieceAsset === 'approved-3d-svg' &&
     piece.dataset.pieceKey === key &&
-    piece.style.backgroundSize === '600% 200%' &&
-    piece.style.backgroundPosition &&
-    piece.style.width &&
-    piece.style.height &&
-    !piece.querySelector('img')
+    piece.getAttribute('viewBox') === '0 0 100 116' &&
+    piece.style.display === 'block' &&
+    piece.style.width === '92%' &&
+    piece.style.height === '92%' &&
+    piece.querySelector('defs') &&
+    piece.querySelector('g') &&
+    piece.querySelector('path, circle, ellipse, rect') &&
+    !piece.querySelector('img, picture, source')
   );
 }
 
@@ -113,10 +117,10 @@ function isVisibleApprovedPiece(piece, key) {
   window.eval(script);
   await wait(40);
 
-  assert(window.NNChessPieces.sprite.startsWith('data:image/webp;base64,'), 'approved sprite source is unavailable');
+  assert(window.NNChessPieceThemeBridge?.version === '20260804-2', 'approved per-theme bridge is missing');
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
-  const pawn = square('e2').querySelector('.piece-image');
-  assert(isVisibleApprovedPiece(pawn, 'wp'), 'approved mobile-safe pawn background was not rendered');
+  const pawn = square('e2').querySelector('[data-piece-key="wp"]');
+  assert(isVisibleApprovedSvg(pawn, 'wp'), 'approved inline SVG pawn was not rendered');
 
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
@@ -130,9 +134,9 @@ function isVisibleApprovedPiece(piece, key) {
   square('e4').click();
   await wait(5);
   const optimisticOrigin = square('e2').querySelector('[data-piece-key="wp"]');
-  const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key="wp"]');
-  assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');
-  assert(isVisibleApprovedPiece(optimisticPawn, 'wp'), 'optimistic move did not place the mobile-safe pawn on e4');
+  const optimisticPawn = square('e4').querySelector('[data-piece-key="wp"]');
+  assert(!optimisticOrigin, 'optimistic move left the pawn on e2');
+  assert(isVisibleApprovedSvg(optimisticPawn, 'wp'), 'optimistic move did not place the inline SVG pawn on e4');
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
 
   currentState = {
