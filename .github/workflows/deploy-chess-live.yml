@@ -14,7 +14,7 @@ jobs:
   verify:
     name: Verify mobile piece hotfix on Hostinger
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - name: Check out current main
         uses: actions/checkout@v4
@@ -35,21 +35,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 18); do
+          for attempt in 1 2 3 4; do
             token="${GITHUB_SHA}-${attempt}-$(date +%s)"
-            lobby="$(curl -fsSL --connect-timeout 15 --max-time 45 "https://naukarinotice.in/chess/?piece_hotfix=${token}" || true)"
-            renderer="$(curl -fsSL --connect-timeout 15 --max-time 45 "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?piece_hotfix=${token}" || true)"
+            lobby_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-lobby.html -w '%{http_code}' "https://naukarinotice.in/chess/?piece_hotfix=${token}" || true)"
+            renderer_status="$(curl -sS -L --connect-timeout 8 --max-time 20 -o /tmp/live-renderer.js -w '%{http_code}' "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?piece_hotfix=${token}" || true)"
 
-            if printf '%s' "$lobby" | grep -Fq 'piece-theme-bridge.js?v=20260804-6' \
-              && printf '%s' "$renderer" | grep -Fq '20260804-unified-facade-2' \
-              && printf '%s' "$renderer" | grep -Fq "pieceRenderMode = 'css-background-sprite'" \
-              && ! printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
+            lobby_v6="$(grep -Fc 'piece-theme-bridge.js?v=20260804-6' /tmp/live-lobby.html 2>/dev/null || true)"
+            facade_v2="$(grep -Fc '20260804-unified-facade-2' /tmp/live-renderer.js 2>/dev/null || true)"
+            css_sprite="$(grep -Fc "pieceRenderMode = 'css-background-sprite'" /tmp/live-renderer.js 2>/dev/null || true)"
+            old_clipped="$(grep -Fc 'approved-piece-sprite-source' /tmp/live-renderer.js 2>/dev/null || true)"
+            echo "attempt=${attempt} lobby_http=${lobby_status} renderer_http=${renderer_status} lobby_v6=${lobby_v6} facade_v2=${facade_v2} css_sprite=${css_sprite} old_clipped=${old_clipped}"
+
+            if [ "$lobby_status" = '200' ] && [ "$renderer_status" = '200' ] \
+              && [ "$lobby_v6" -gt 0 ] && [ "$facade_v2" -gt 0 ] \
+              && [ "$css_sprite" -gt 0 ] && [ "$old_clipped" -eq 0 ]; then
               echo 'Live mobile piece hotfix verified.'
               exit 0
             fi
-
-            echo "Waiting for Hostinger native sync (attempt ${attempt}/18)."
-            sleep 10
+            sleep 5
           done
 
           echo '::error::The live site does not yet contain the mobile piece hotfix.'
