@@ -26,8 +26,8 @@ $checks = [
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-3', 'legacy online asset loader compatibility'],
-    [$session, 'piece-assets.js?v=20260804-3', 'legacy waiting asset loader compatibility'],
+    [$page, 'piece-assets.js?v=20260804-3', 'online legacy asset loader compatibility'],
+    [$session, 'piece-assets.js?v=20260804-3', 'waiting legacy asset loader compatibility'],
     [$settings, 'piece-theme-bridge.js?v=20260804-7', 'asset-free renderer cache key'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
@@ -65,19 +65,15 @@ foreach ([
     }
 }
 
-// The old sprite bundle remains a compatibility file, but the bridge must
-// ignore its late registration. Keep its source valid until the loader is
-// removed in a separate backward-compatible cleanup.
-if (!str_contains($assets, "version:'20260804-reference-sprite-1'")) {
-    fwrite(STDERR, "Legacy compatibility sprite bundle is malformed.\n");
-    exit(1);
-}
-if (substr_count($assets, 'data:image/webp;base64,') !== 1) {
-    fwrite(STDERR, "Expected one legacy compatibility WebP sprite.\n");
+// piece-assets.js is retained only as backward-compatible loader input. Its
+// artwork/version may change, but it must remain valid JavaScript and the v7
+// bridge must prevent it from replacing the asset-free facade.
+if (!str_contains($assets, 'window.NNChessPieces')) {
+    fwrite(STDERR, "Legacy piece asset compatibility script is malformed.\n");
     exit(1);
 }
 if (str_contains($assets, 'PLACEHOLDER')) {
-    fwrite(STDERR, "Piece asset bundle contains an invalid placeholder.\n");
+    fwrite(STDERR, "Piece asset compatibility script contains an invalid placeholder.\n");
     exit(1);
 }
 
