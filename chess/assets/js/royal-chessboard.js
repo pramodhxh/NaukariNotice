@@ -1,16 +1,18 @@
 (() => {
     'use strict';
 
-    if (window.NNRoyalChess?.version === '1.0.0') return;
+    if (window.NNRoyalChess?.version === '2.0.0') return;
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const THEME = 'royal-wooden-3d';
     let sequence = 0;
 
-    function svgNode(name, attrs = {}) {
-        const node = document.createElementNS(SVG_NS, name);
-        Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
-        return node;
+    function node(name, attrs = {}) {
+        const element = document.createElementNS(SVG_NS, name);
+        Object.entries(attrs).forEach(([key, value]) => {
+            if (value !== null && value !== undefined) element.setAttribute(key, String(value));
+        });
+        return element;
     }
 
     function pieceKey(piece) {
@@ -24,127 +26,164 @@
         return (token === token.toUpperCase() ? 'w' : 'b') + token.toLowerCase();
     }
 
-    function addGradients(svg, prefix, isWhite) {
-        const defs = svgNode('defs');
-        const body = svgNode('linearGradient', {id:`${prefix}-body`, x1:'10%', y1:'0%', x2:'90%', y2:'100%'});
-        const bodyStops = isWhite
-            ? [['0%','#fffdf1'],['25%','#f6ddb0'],['58%','#c98b3e'],['82%','#7b3d16'],['100%','#2e1207']]
-            : [['0%','#8f6b48'],['20%','#3d2417'],['56%','#140b07'],['82%','#050302'],['100%','#000000']];
-        bodyStops.forEach(([offset,color]) => body.appendChild(svgNode('stop',{offset,'stop-color':color})));
+    function addStops(gradient, stops) {
+        stops.forEach(([offset, color, opacity = 1]) => {
+            gradient.appendChild(node('stop', {offset,'stop-color':color,'stop-opacity':opacity}));
+        });
+    }
+
+    function addDefinitions(svg, prefix, isWhite) {
+        const defs = node('defs');
+        const palette = isWhite ? {
+            top:'#fffef7', light:'#f8e8bd', mid:'#d9aa62', low:'#9b5a21', deep:'#3b1707',
+            side:'#6e3512', edge:'#f5ce74', rim:'#b66d20', shine:'#ffffff', glow:'#f6d58b'
+        } : {
+            top:'#8f8980', light:'#4a4038', mid:'#201611', low:'#0d0805', deep:'#020101',
+            side:'#090504', edge:'#d39a43', rim:'#704016', shine:'#f6dfad', glow:'#d89a40'
+        };
+
+        const body = node('linearGradient', {id:`${prefix}-body`,x1:'8%',y1:'0%',x2:'92%',y2:'100%'});
+        addStops(body,[['0%',palette.top],['24%',palette.light],['54%',palette.mid],['79%',palette.low],['100%',palette.deep]]);
         defs.appendChild(body);
 
-        const gold = svgNode('linearGradient', {id:`${prefix}-gold`, x1:'0%', y1:'0%', x2:'100%', y2:'100%'});
-        [['0%','#fff1a6'],['25%','#e8b64e'],['60%','#9d5b17'],['100%','#3d1906']]
-            .forEach(([offset,color]) => gold.appendChild(svgNode('stop',{offset,'stop-color':color})));
-        defs.appendChild(gold);
+        const side = node('linearGradient', {id:`${prefix}-side`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+        addStops(side,[['0%',palette.mid],['45%',palette.side],['100%',palette.deep]]);
+        defs.appendChild(side);
 
-        const shadow = svgNode('filter', {id:`${prefix}-shadow`, x:'-35%', y:'-30%', width:'170%', height:'185%'});
-        shadow.appendChild(svgNode('feDropShadow', {dx:'0',dy:'5','stdDeviation':'2.6','flood-color':'#000','flood-opacity':'.78'}));
+        const rim = node('linearGradient', {id:`${prefix}-rim`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+        addStops(rim,[['0%','#fff2a8'],['22%',palette.edge],['58%',palette.rim],['100%',palette.deep]]);
+        defs.appendChild(rim);
+
+        const orb = node('radialGradient', {id:`${prefix}-orb`,cx:'34%',cy:'24%',r:'72%'});
+        addStops(orb,[['0%',palette.shine],['18%',palette.top],['48%',palette.light],['78%',palette.mid],['100%',palette.deep]]);
+        defs.appendChild(orb);
+
+        const gloss = node('linearGradient', {id:`${prefix}-gloss`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'});
+        addStops(gloss,[['0%',palette.shine,.82],['42%',palette.shine,.18],['100%',palette.shine,0]]);
+        defs.appendChild(gloss);
+
+        const shadow = node('filter', {id:`${prefix}-shadow`,x:'-35%',y:'-30%',width:'180%',height:'190%'});
+        shadow.appendChild(node('feDropShadow',{dx:'0',dy:'4.2',stdDeviation:'2.2','flood-color':'#000000','flood-opacity':'.72'}));
+        shadow.appendChild(node('feDropShadow',{dx:'0',dy:'0',stdDeviation:'.7','flood-color':palette.glow,'flood-opacity':'.28'}));
         defs.appendChild(shadow);
         svg.appendChild(defs);
+        return palette;
     }
 
-    function path(group, d, fill, stroke = '#2a1005', width = 1.4) {
-        group.appendChild(svgNode('path', {d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round'}));
+    function layeredPath(group, prefix, palette, d, options = {}) {
+        const depthX = Number(options.depthX ?? 2.6);
+        const depthY = Number(options.depthY ?? 3.2);
+        group.appendChild(node('path',{
+            d,transform:`translate(${depthX} ${depthY})`,fill:options.sideFill||`url(#${prefix}-side)`,
+            stroke:palette.deep,'stroke-width':options.strokeWidth||1.35,'stroke-linejoin':'round',opacity:options.depthOpacity||.92
+        }));
+        group.appendChild(node('path',{
+            d,fill:options.fill||`url(#${prefix}-body)`,stroke:options.stroke||palette.edge,
+            'stroke-width':options.strokeWidth||1.35,'stroke-linejoin':'round'
+        }));
+        if (options.highlight !== false) {
+            group.appendChild(node('path',{
+                d,transform:'translate(-.7 -.8)',fill:'none',stroke:palette.shine,
+                'stroke-width':'.72','stroke-linejoin':'round',opacity:'.38'
+            }));
+        }
     }
 
-    function ellipse(group, cx, cy, rx, ry, fill, stroke = '#2a1005', width = 1.3) {
-        group.appendChild(svgNode('ellipse', {cx,cy,rx,ry,fill,stroke,'stroke-width':width}));
+    function ring(group, prefix, palette, cx, cy, rx, ry, options = {}) {
+        group.appendChild(node('ellipse',{cx:cx+2.2,cy:cy+2.7,rx,ry,fill:`url(#${prefix}-side)`,stroke:palette.deep,'stroke-width':'1.05',opacity:'.94'}));
+        group.appendChild(node('ellipse',{cx,cy,rx,ry,fill:options.fill||`url(#${prefix}-rim)`,stroke:palette.edge,'stroke-width':'1.15'}));
+        group.appendChild(node('ellipse',{cx:cx-rx*.18,cy:cy-ry*.28,rx:rx*.56,ry:Math.max(1,ry*.24),fill:palette.shine,opacity:'.28'}));
     }
 
-    function drawBase(group, prefix) {
-        ellipse(group, 50, 104, 34, 7, 'rgba(0,0,0,.45)', 'none', 0);
-        path(group, 'M18 93 Q18 86 27 83 L73 83 Q82 86 82 93 L78 101 Q74 106 67 107 L33 107 Q26 106 22 101 Z', `url(#${prefix}-body)`);
-        ellipse(group, 50, 87, 29, 6, `url(#${prefix}-gold)`);
-        ellipse(group, 50, 99, 31, 6, `url(#${prefix}-body)`);
+    function orb(group, prefix, palette, cx, cy, radius) {
+        group.appendChild(node('circle',{cx:cx+2.4,cy:cy+2.8,r:radius,fill:`url(#${prefix}-side)`,stroke:palette.deep,'stroke-width':'1.15'}));
+        group.appendChild(node('circle',{cx,cy,r:radius,fill:`url(#${prefix}-orb)`,stroke:palette.edge,'stroke-width':'1.25'}));
+        group.appendChild(node('ellipse',{cx:cx-radius*.34,cy:cy-radius*.38,rx:radius*.31,ry:radius*.2,fill:palette.shine,opacity:'.58'}));
     }
 
-    function drawPawn(group, prefix) {
-        path(group, 'M38 48 C39 57 34 65 30 73 C27 79 30 85 37 88 L63 88 C70 85 73 79 70 73 C66 65 61 57 62 48 Z', `url(#${prefix}-body)`);
-        ellipse(group,50,48,16,5,`url(#${prefix}-gold)`);
-        group.appendChild(svgNode('circle',{cx:50,cy:29,r:13,fill:`url(#${prefix}-body)`,stroke:'#2a1005','stroke-width':1.5}));
-        group.appendChild(svgNode('ellipse',{cx:45,cy:24,rx:4.5,ry:3,fill:'#fff',opacity:.55}));
+    function drawBase(group, prefix, palette) {
+        group.appendChild(node('ellipse',{cx:'52',cy:'112',rx:'34',ry:'6.5',fill:'#000',opacity:'.38'}));
+        layeredPath(group,prefix,palette,'M19 94 Q18 88 25 84 L77 84 Q84 88 83 95 L79 103 Q76 108 69 109 L33 109 Q26 108 22 103 Z',{fill:`url(#${prefix}-body)`,strokeWidth:1.45});
+        ring(group,prefix,palette,51,88,29,5.4);
+        ring(group,prefix,palette,51,101,32,6.1,{fill:`url(#${prefix}-body)`});
     }
 
-    function drawRook(group, prefix) {
-        path(group,'M31 39 L69 39 L65 76 Q64 82 70 87 L30 87 Q36 82 35 76 Z',`url(#${prefix}-body)`);
-        path(group,'M24 18 L36 18 L36 27 L44 27 L44 18 L56 18 L56 27 L64 27 L64 18 L76 18 L72 40 L28 40 Z',`url(#${prefix}-gold)`);
-        ellipse(group,50,42,22,5,`url(#${prefix}-body)`);
+    function drawPawn(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M39 47 C39 56 35 64 31 72 C28 78 29 83 36 88 L66 88 C73 83 74 78 71 72 C67 64 63 56 63 47 Z');
+        ring(group,prefix,palette,51,49,16.5,4.5);
+        orb(group,prefix,palette,51,29,13.2);
     }
 
-    function drawKnight(group, prefix) {
-        path(group,'M28 87 C31 74 38 67 39 59 C40 51 34 47 34 39 C34 29 40 20 51 14 L51 27 C58 23 67 25 72 31 C78 38 76 47 69 52 C65 55 61 56 57 56 L66 67 C70 73 71 80 72 87 Z',`url(#${prefix}-body)`);
-        path(group,'M44 28 C50 35 48 43 41 50 C49 48 56 43 61 36','none','#dca64a',2.8);
-        group.appendChild(svgNode('circle',{cx:62,cy:35,r:2.3,fill:'#f7d47c',stroke:'#1d0b04','stroke-width':1}));
-        ellipse(group,50,87,25,5,`url(#${prefix}-gold)`);
+    function drawRook(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M31 40 L71 40 L66 75 Q65 82 72 88 L30 88 Q37 82 36 75 Z');
+        layeredPath(group,prefix,palette,'M24 18 L36 18 L36 28 L44 28 L44 18 L57 18 L57 28 L65 28 L65 18 L78 18 L74 40 L28 40 Z',{fill:`url(#${prefix}-rim)`,strokeWidth:1.5});
+        ring(group,prefix,palette,51,42,23,5.1,{fill:`url(#${prefix}-body)`});
+        group.appendChild(node('path',{d:'M38 49 L35 70',stroke:palette.shine,'stroke-width':'1.8',opacity:'.28','stroke-linecap':'round'}));
     }
 
-    function drawBishop(group, prefix) {
-        path(group,'M37 49 C39 57 35 64 31 72 C28 79 31 85 38 88 L62 88 C69 85 72 79 69 72 C65 64 61 57 63 49 Z',`url(#${prefix}-body)`);
-        ellipse(group,50,49,16,5,`url(#${prefix}-gold)`);
-        path(group,'M50 14 C61 24 66 33 62 42 C59 48 54 51 50 52 C46 51 41 48 38 42 C34 33 39 24 50 14 Z',`url(#${prefix}-body)`);
-        path(group,'M55 23 L45 42','none','#d9a347',2.6);
+    function drawKnight(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M29 88 C31 75 38 68 40 60 C42 53 36 48 35 41 C33 31 38 21 50 14 L52 28 C59 24 68 25 73 31 C79 38 77 47 70 52 C66 55 62 57 57 57 L67 68 C71 74 72 81 73 88 Z',{strokeWidth:1.5});
+        group.appendChild(node('path',{d:'M44 27 C52 34 50 43 42 51 C50 48 58 43 63 35',fill:'none',stroke:palette.deep,'stroke-width':'4','stroke-linecap':'round',opacity:'.75'}));
+        group.appendChild(node('path',{d:'M46 28 C51 34 50 39 46 44',fill:'none',stroke:palette.shine,'stroke-width':'1.1',opacity:'.48'}));
+        group.appendChild(node('circle',{cx:'63',cy:'35',r:'2.2',fill:palette.shine,stroke:palette.deep,'stroke-width':'1'}));
+        group.appendChild(node('path',{d:'M70 46 Q65 49 59 48',fill:'none',stroke:palette.edge,'stroke-width':'1.1',opacity:'.62'}));
+        ring(group,prefix,palette,51,87,25.5,5.2);
     }
 
-    function drawQueen(group, prefix) {
-        path(group,'M34 46 L28 23 L41 35 L50 18 L59 35 L72 23 L66 46 Z',`url(#${prefix}-gold)`);
-        [28,50,72].forEach((cx,index) => group.appendChild(svgNode('circle',{cx,cy:index===1?17:22,r:5,fill:`url(#${prefix}-body)`,stroke:'#2a1005','stroke-width':1.2})));
-        ellipse(group,50,48,19,5,`url(#${prefix}-body)`);
-        path(group,'M37 51 C39 60 34 68 30 75 C27 81 31 86 38 88 L62 88 C69 86 73 81 70 75 C66 68 61 60 63 51 Z',`url(#${prefix}-body)`);
+    function drawBishop(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M38 49 C40 57 36 65 32 73 C29 80 31 85 38 88 L64 88 C71 85 73 80 70 73 C66 65 62 57 64 49 Z');
+        ring(group,prefix,palette,51,50,16.5,4.7);
+        layeredPath(group,prefix,palette,'M51 14 C62 23 67 33 63 42 C60 48 55 51 51 53 C47 51 42 48 39 42 C35 33 40 23 51 14 Z',{fill:`url(#${prefix}-orb)`,strokeWidth:1.4});
+        group.appendChild(node('path',{d:'M57 22 L46 43',fill:'none',stroke:palette.deep,'stroke-width':'3.1','stroke-linecap':'round'}));
+        group.appendChild(node('path',{d:'M55.5 22.5 L46.8 39.8',fill:'none',stroke:palette.shine,'stroke-width':'.8',opacity:'.5'}));
     }
 
-    function drawKing(group, prefix) {
-        path(group,'M47 12 L53 12 L53 20 L61 20 L61 26 L53 26 L53 35 L47 35 L47 26 L39 26 L39 20 L47 20 Z',`url(#${prefix}-gold)`);
-        path(group,'M37 38 Q50 29 63 38 L59 48 L41 48 Z',`url(#${prefix}-body)`);
-        ellipse(group,50,49,18,5,`url(#${prefix}-gold)`);
-        path(group,'M37 52 C39 61 34 69 30 76 C27 82 31 86 38 88 L62 88 C69 86 73 82 70 76 C66 69 61 61 63 52 Z',`url(#${prefix}-body)`);
+    function drawQueen(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M36 49 C39 58 35 66 31 74 C28 81 31 86 38 89 L64 89 C71 86 74 81 71 74 C67 66 63 58 66 49 Z');
+        ring(group,prefix,palette,51,50,19,5);
+        layeredPath(group,prefix,palette,'M32 46 L27 24 L40 35 L51 17 L62 35 L75 24 L70 46 Z',{fill:`url(#${prefix}-rim)`,strokeWidth:1.45});
+        [[27,23],[40,34],[51,16],[62,34],[75,23]].forEach(([cx,cy],index)=>orb(group,prefix,palette,cx,cy,index===2?4.7:4.1));
     }
 
-    const drawers = {p:drawPawn,r:drawRook,n:drawKnight,b:drawBishop,q:drawQueen,k:drawKing};
+    function drawKing(group, prefix, palette) {
+        layeredPath(group,prefix,palette,'M37 51 C40 60 36 68 32 76 C29 82 31 86 38 89 L64 89 C71 86 73 82 70 76 C66 68 62 60 65 51 Z');
+        ring(group,prefix,palette,51,50,18.5,5);
+        layeredPath(group,prefix,palette,'M38 39 Q51 29 64 39 L60 49 L42 49 Z',{fill:`url(#${prefix}-body)`,strokeWidth:1.35});
+        layeredPath(group,prefix,palette,'M48 11 L54 11 L54 20 L62 20 L62 27 L54 27 L54 36 L48 36 L48 27 L40 27 L40 20 L48 20 Z',{fill:`url(#${prefix}-rim)`,strokeWidth:1.3,depthX:1.8,depthY:2.1});
+    }
+
+    const drawers = Object.freeze({p:drawPawn,r:drawRook,n:drawKnight,b:drawBishop,q:drawQueen,k:drawKing});
 
     function createPiece(piece, options = {}) {
         const key = pieceKey(piece);
         if (!key) return document.createTextNode('');
         const isWhite = key[0] === 'w';
-        const prefix = `nnr-${++sequence}`;
-        const svg = svgNode('svg', {viewBox:'0 0 100 120',focusable:'false','aria-hidden':'true'});
-        svg.classList.add(options.captured ? 'royal-3d-piece-captured' : 'royal-3d-piece', isWhite ? 'white' : 'black', `piece-${key[1]}`);
-        if (options.extraClass) String(options.extraClass).split(/\s+/).filter(Boolean).forEach(name => svg.classList.add(name));
-        svg.dataset.pieceKey = key;
-        svg.dataset.pieceAsset = 'royal-inline-svg-3d';
-        svg.dataset.pieceTheme = THEME;
-        addGradients(svg,prefix,isWhite);
-        const group = svgNode('g',{filter:`url(#${prefix}-shadow)`});
-        drawers[key[1]](group,prefix);
-        drawBase(group,prefix);
+        const prefix = `nnr2-${++sequence}`;
+        const svg = node('svg',{viewBox:'0 0 104 120',preserveAspectRatio:'xMidYMax meet',focusable:'false','aria-hidden':'true'});
+        svg.classList.add(options.captured?'royal-3d-piece-captured':'royal-3d-piece',isWhite?'white':'black',`piece-${key[1]}`);
+        if (options.extraClass) String(options.extraClass).split(/\s+/).filter(Boolean).forEach(name=>svg.classList.add(name));
+        svg.dataset.pieceKey=key;
+        svg.dataset.pieceColor=isWhite?'white':'black';
+        svg.dataset.pieceAsset='royal-sculpted-svg-3d-v2';
+        svg.dataset.pieceTheme=THEME;
+        const palette=addDefinitions(svg,prefix,isWhite);
+        const group=node('g',{filter:`url(#${prefix}-shadow)`});
+        drawers[key[1]](group,prefix,palette);
+        drawBase(group,prefix,palette);
         svg.appendChild(group);
         return svg;
     }
 
     function applyTheme() {
-        if (document.body) document.body.dataset.boardTheme = THEME;
-        try { localStorage.setItem('nn_chess_board_theme', THEME); } catch (error) {}
-        document.querySelectorAll('[data-board-settings],#quickPlayBoardSettings').forEach(button => button.remove());
+        if (document.body) document.body.dataset.boardTheme=THEME;
+        try { localStorage.setItem('nn_chess_board_theme',THEME); } catch (error) {}
+        document.querySelectorAll('[data-board-settings],#quickPlayBoardSettings').forEach(button=>button.remove());
         document.getElementById('boardSettingsModal')?.remove();
     }
 
-    const renderer = Object.freeze({
-        version:'royal-3d-1.0.0',
-        theme:THEME,
-        create:createPiece,
-        pieceKey,
-        currentTheme:() => THEME,
-        isPremiumTheme:() => true
-    });
-
-    Object.defineProperty(window,'NNChessPieces',{
-        configurable:false,
-        enumerable:true,
-        get:() => renderer,
-        set:() => renderer
-    });
-
-    window.NNRoyalChess = Object.freeze({version:'1.0.0',theme:THEME,renderer,createPiece,applyTheme});
+    const renderer=Object.freeze({version:'royal-3d-2.0.0',theme:THEME,create:createPiece,pieceKey,currentTheme:()=>THEME,isPremiumTheme:()=>true});
+    Object.defineProperty(window,'NNChessPieces',{configurable:false,enumerable:true,get:()=>renderer,set:()=>renderer});
+    window.NNRoyalChess=Object.freeze({version:'2.0.0',theme:THEME,renderer,createPiece,applyTheme});
     applyTheme();
     document.addEventListener('DOMContentLoaded',applyTheme,{once:true});
 })();
