@@ -12,96 +12,90 @@ const dom = new JSDOM('<!doctype html><body data-board-theme="current-default"><
 const { window } = dom;
 window.eval(bridgeSource);
 
-const unifiedFacade = window.NNChessPieces;
-if (!unifiedFacade || unifiedFacade.version !== '20260804-unified-facade-2') {
-    throw new Error('Piece bridge did not publish the stable unified renderer facade before assets loaded.');
+if (window.NNChessPieceThemeBridge?.version !== '20260804-2') {
+    throw new Error('Approved per-theme piece bridge did not initialize.');
 }
-const earlyFallback = unifiedFacade.create('P', { extraClass:'early-fallback' });
-if (
-    earlyFallback.dataset.pieceAsset !== 'unified-fallback-glyph' ||
-    !earlyFallback.classList.contains('early-fallback') ||
-    earlyFallback.textContent !== '♙'
-) {
-    throw new Error('Unified facade did not provide the centralized pre-asset fallback.');
+if (window.NNChessPieces !== null) {
+    throw new Error('Bridge should wait for the base renderer when assets have not loaded yet.');
 }
 
 window.eval(assetSource);
-
-if (window.NNChessPieces !== unifiedFacade) {
-    throw new Error('Piece asset registration replaced the stable renderer facade identity.');
+const renderer = window.NNChessPieces;
+if (!renderer || typeof renderer.create !== 'function') {
+    throw new Error('Base renderer did not attach behind the per-theme bridge.');
 }
-if (window.NNChessPieceThemeBridge.getRenderer() !== unifiedFacade) {
-    throw new Error('Waiting and live controllers are not receiving the same canonical renderer facade.');
-}
-if (window.NNChessPieceThemeBridge.getSourceRenderer()?.version !== '20260804-reference-sprite-1') {
-    throw new Error('Approved sprite renderer was not attached behind the unified facade.');
-}
-if (!window.NNChessPieces.sprite.startsWith('data:image/webp;base64,')) {
-    throw new Error('Canonical renderer does not expose the approved transparent WebP sprite.');
+if (window.NNChessPieceThemeBridge.getRenderer() !== renderer) {
+    throw new Error('Waiting and live controllers are not receiving the same wrapped renderer.');
 }
 
 const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
 const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];
-const seenPositions = new Set();
+const expectedKeys = ['wp','wn','wb','wr','wq','wk','bp','bn','bb','br','bq','bk'];
 
-for (const theme of premiumThemes) {
-    window.document.body.dataset.boardTheme = theme;
-    for (const piece of pieces) {
-        const visual = window.NNChessPieces.create(piece, { extraClass:'test-piece' });
-        if (visual.tagName !== 'SPAN') {
-            throw new Error(`${theme}/${piece} rendered ${visual.tagName} instead of the approved sprite container.`);
-        }
-        if (visual.dataset.pieceAsset !== 'approved-reference-sprite') {
-            throw new Error(`${theme}/${piece} did not use the approved reference artwork.`);
-        }
-        if (visual.dataset.pieceRenderMode !== 'css-background-sprite') {
-            throw new Error(`${theme}/${piece} did not use the mobile-safe CSS background renderer.`);
-        }
-        if (!visual.classList.contains('test-piece')) {
-            throw new Error(`${theme}/${piece} lost the caller's renderer class.`);
-        }
-        if (visual.querySelector('img') || visual.querySelector('.approved-piece-sprite-clip')) {
-            throw new Error(`${theme}/${piece} reintroduced the clipped data-URI image renderer.`);
-        }
-        if (visual.style.backgroundSize !== '600% 200%') {
-            throw new Error(`${theme}/${piece} has the wrong sprite grid scale.`);
-        }
-        if (!visual.style.backgroundPosition) {
-            throw new Error(`${theme}/${piece} is missing its sprite-cell position.`);
-        }
-        if (!visual.style.width || !visual.style.height) {
-            throw new Error(`${theme}/${piece} has no visible dimensions.`);
-        }
-        seenPositions.add(visual.style.backgroundPosition);
+function assertVisibleSvg(visual, piece, expectedKey, theme, captured = false) {
+    if (!visual || visual.namespaceURI !== 'http://www.w3.org/2000/svg' || visual.tagName.toLowerCase() !== 'svg') {
+        throw new Error(`${theme}/${piece} did not render as an inline SVG.`);
+    }
+    if (visual.dataset.pieceAsset !== 'approved-3d-svg') {
+        throw new Error(`${theme}/${piece} lost the approved SVG marker.`);
+    }
+    if (visual.dataset.pieceKey !== expectedKey) {
+        throw new Error(`${theme}/${piece} has the wrong piece key.`);
+    }
+    if (visual.getAttribute('viewBox') !== '0 0 100 116') {
+        throw new Error(`${theme}/${piece} has no stable SVG viewport.`);
+    }
+    if (visual.style.display !== 'block' || visual.style.pointerEvents !== 'none') {
+        throw new Error(`${theme}/${piece} is not force-displayed safely.`);
+    }
+    if (!captured && (visual.style.width !== '92%' || visual.style.height !== '92%')) {
+        throw new Error(`${theme}/${piece} has no visible board dimensions.`);
+    }
+    if (!visual.querySelector('defs') || !visual.querySelector('g') || !visual.querySelector('path, circle, ellipse, rect')) {
+        throw new Error(`${theme}/${piece} SVG artwork is empty.`);
+    }
+    if (visual.querySelector('img, picture, source')) {
+        throw new Error(`${theme}/${piece} unexpectedly depends on an external image.`);
+    }
+    if (captured && !visual.classList.contains('captured-piece-image')) {
+        throw new Error(`${theme}/${piece} lost the captured-piece class.`);
+    }
+    if (!captured && !visual.classList.contains('piece-image')) {
+        throw new Error(`${theme}/${piece} lost the board-piece class.`);
     }
 }
 
-if (seenPositions.size !== 12) {
-    throw new Error(`Expected 12 distinct approved piece cells, found ${seenPositions.size}.`);
+for (const theme of premiumThemes) {
+    window.document.body.dataset.boardTheme = theme;
+    pieces.forEach((piece, index) => {
+        const visual = renderer.create(piece, { extraClass:'test-piece' });
+        assertVisibleSvg(visual, piece, expectedKeys[index], theme);
+        if (!visual.classList.contains('test-piece')) {
+            throw new Error(`${theme}/${piece} lost the caller class.`);
+        }
+        if (visual.dataset.pieceTheme !== theme) {
+            throw new Error(`${theme}/${piece} lost the selected board theme.`);
+        }
+    });
 }
 
 window.document.body.dataset.boardTheme = 'royal-wooden-3d';
-const captured = window.NNChessPieces.create('q', { captured:true, extraClass:'captured-test' });
-if (
-    !captured.classList.contains('captured-piece-image') ||
-    captured.dataset.pieceKey !== 'bq' ||
-    captured.dataset.pieceRenderMode !== 'css-background-sprite' ||
-    captured.style.backgroundSize !== '600% 200%' ||
-    !captured.style.backgroundPosition ||
-    captured.querySelector('img')
-) {
-    throw new Error('Captured piece did not use the mobile-safe approved background renderer.');
+const captured = renderer.create('q', { captured:true, extraClass:'captured-test' });
+assertVisibleSvg(captured, 'q', 'bq', 'royal-wooden-3d', true);
+if (!captured.classList.contains('captured-test')) {
+    throw new Error('Captured SVG lost the caller class.');
 }
 
 window.document.body.dataset.boardTheme = 'elegant-classic-2d';
-const classic = window.NNChessPieces.create('P');
+const classic = renderer.create('P', { extraClass:'classic-test' });
 if (
     classic.tagName !== 'SPAN' ||
     classic.dataset.pieceAsset !== 'classic-2d-glyph' ||
     classic.textContent !== '♙' ||
-    classic.querySelector('img')
+    !classic.classList.contains('classic-test') ||
+    classic.querySelector('img, svg, picture, source')
 ) {
-    throw new Error('Elegant Classic must remain the intentional 2D piece set.');
+    throw new Error('Elegant Classic did not use its visible asset-free 2D glyph.');
 }
 
-console.log('Approved mobile-safe background sprite renderer test: PASS');
+console.log('Approved per-theme inline SVG renderer test: PASS');
