@@ -1,0 +1,45 @@
+/* Royal Wooden 3D pieces v2 — piece-only overrides. Board/layout rules stay untouched. */
+.royal-3d-piece {
+    display:block !important;
+    align-self:end !important;
+    justify-self:center !important;
+    width:96% !important;
+    height:100% !important;
+    max-width:none !important;
+    max-height:100% !important;
+    overflow:visible !important;
+    transform:none !important;
+    transform-origin:center bottom !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    pointer-events:none !important;
+    user-select:none !important;
+}
+
+.royal-3d-piece.piece-p { width:84% !important; height:91% !important; }
+.royal-3d-piece.piece-r { width:94% !important; height:98% !important; }
+.royal-3d-piece.piece-n { width:96% !important; height:100% !important; }
+.royal-3d-piece.piece-b { width:91% !important; height:99% !important; }
+.royal-3d-piece.piece-q { width:99% !important; height:100% !important; }
+.royal-3d-piece.piece-k { width:96% !important; height:100% !important; }
+
+.royal-3d-piece.white {
+    filter:drop-shadow(0 4px 2px rgba(49,17,3,.55)) drop-shadow(0 0 1px rgba(255,239,194,.8)) !important;
+}
+.royal-3d-piece.black {
+    filter:drop-shadow(0 4px 2px rgba(0,0,0,.82)) drop-shadow(0 0 1px rgba(226,165,71,.58)) !important;
+}
+
+.chessboard .square:hover .royal-3d-piece,
+.chessboard .square.selected .royal-3d-piece {
+    transform:translateY(-2%) scale(1.025) !important;
+}
+
+.royal-3d-piece-captured {
+    display:block !important;
+    width:18px !important;
+    height:20px !important;
+    max-height:20px !important;
+    overflow:visible !important;
+    pointer-events:none !important;
+}
