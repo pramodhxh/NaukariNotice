@@ -17,6 +17,11 @@ on:
       - 'chess/includes/friend-tables.php'
       - 'chess/includes/gameplay.php'
       - '.github/workflows/deploy-chess-live.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/deploy-chess-live.yml'
 
 permissions:
   contents: read
@@ -28,6 +33,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy stabilized chess to Hostinger
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
