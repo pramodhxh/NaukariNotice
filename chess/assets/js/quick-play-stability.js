@@ -1,18 +1,23 @@
 (() => {
     'use strict';
 
-    if (window.NNQuickPlayStability?.version === '20260804-1') return;
+    if (window.NNQuickPlayStability?.version === '20260804-2') return;
 
     const NativeMutationObserver = window.MutationObserver;
     const managedAssetPaths = new Set([
         '/chess/assets/js/pull-to-refresh.js',
         '/chess/assets/js/quick-play-stability.js',
+        '/chess/assets/js/board-preferences.js',
+        '/chess/assets/js/piece-theme-bridge.js',
         '/chess/assets/js/piece-assets.js',
-        '/chess/assets/js/quick-play.js'
+        '/chess/assets/js/player-session.js',
+        '/chess/assets/js/quick-play.js',
+        '/chess/assets/js/online-game.js'
     ]);
     const registeredAssets = new Map();
     let removedDuplicateAssets = 0;
     let activeThemeObserver = null;
+    let lifecycleConnected = false;
 
     function scriptPath(script) {
         if (!(script instanceof HTMLScriptElement) || !script.src) return '';
@@ -46,17 +51,21 @@
         node.querySelectorAll?.('script[src]').forEach(registerAsset);
     }
 
-    document.querySelectorAll('script[src]').forEach(registerAsset);
+    function scanManagedAssets() {
+        document.querySelectorAll('script[src]').forEach(registerAsset);
+    }
 
     const assetObserver = new NativeMutationObserver(records => {
         records.forEach(record => record.addedNodes.forEach(inspectNode));
     });
-    assetObserver.observe(document.documentElement, { childList:true, subtree:true });
 
     class StabilizedMutationObserver {
         constructor(callback) {
             this.observer = new NativeMutationObserver(callback);
             this.quickPlayThemeObserver = false;
+            this.target = null;
+            this.options = null;
+            this.paused = false;
         }
 
         observe(target, options = {}) {
@@ -65,6 +74,9 @@
                 && Array.isArray(options.attributeFilter)
                 && options.attributeFilter.includes('data-board-theme');
 
+            this.target = target;
+            this.options = options;
+            this.paused = false;
             if (isQuickPlayThemeObserver) {
                 if (activeThemeObserver && activeThemeObserver !== this) {
                     activeThemeObserver.disconnect();
@@ -75,10 +87,24 @@
             return this.observer.observe(target, options);
         }
 
+        pause() {
+            this.observer.disconnect();
+            this.paused = true;
+        }
+
+        resume() {
+            if (!this.paused || !this.target || !this.options) return;
+            this.paused = false;
+            this.observer.observe(this.target, this.options);
+        }
+
         disconnect() {
             this.observer.disconnect();
             if (activeThemeObserver === this) activeThemeObserver = null;
             this.quickPlayThemeObserver = false;
+            this.target = null;
+            this.options = null;
+            this.paused = false;
         }
 
         takeRecords() {
@@ -99,21 +125,47 @@
     }
 
     const lifecycleObserver = new NativeMutationObserver(releaseHiddenQuickPlayObserver);
-    if (document.body) {
-        lifecycleObserver.observe(document.body, { attributes:true, attributeFilter:['class'] });
+
+    function connectLifecycleObservers() {
+        if (lifecycleConnected || !document.documentElement) return;
+        scanManagedAssets();
+        assetObserver.observe(document.documentElement, { childList:true, subtree:true });
+        if (document.body) {
+            lifecycleObserver.observe(document.body, { attributes:true, attributeFilter:['class'] });
+        }
+        lifecycleConnected = true;
     }
 
-    window.addEventListener('pagehide', () => {
-        activeThemeObserver?.disconnect();
+    function disconnectLifecycleObservers() {
         assetObserver.disconnect();
         lifecycleObserver.disconnect();
-    }, { once:true });
+        lifecycleConnected = false;
+    }
+
+    connectLifecycleObservers();
+
+    window.addEventListener('pagehide', () => {
+        activeThemeObserver?.pause();
+        disconnectLifecycleObservers();
+    });
+
+    window.addEventListener('pageshow', event => {
+        connectLifecycleObservers();
+        if (event.persisted && document.body?.classList.contains('quick-play-open')) {
+            activeThemeObserver?.resume();
+        } else {
+            releaseHiddenQuickPlayObserver();
+        }
+    });
 
     window.NNQuickPlayStability = Object.freeze({
-        version:'20260804-1',
+        version:'20260804-2',
         managedAssetPaths:Object.freeze([...managedAssetPaths]),
         registeredAssetCount:() => registeredAssets.size,
         removedDuplicateAssetCount:() => removedDuplicateAssets,
-        releaseHiddenQuickPlayObserver
+        lifecycleConnected:() => lifecycleConnected,
+        releaseHiddenQuickPlayObserver,
+        connectLifecycleObservers,
+        disconnectLifecycleObservers
     });
 })();
