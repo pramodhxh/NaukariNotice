@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNChessPieceThemeBridge?.version === '20260804-6') return;
+    if (window.NNChessPieceThemeBridge?.version === '20260804-7') return;
 
     const DEFAULT_THEME = 'current-default';
     const ELEGANT_THEME = 'elegant-classic-2d';
@@ -12,9 +12,6 @@
     const PIECE_NAMES = {
         p:'pawn', n:'knight', b:'bishop', r:'rook', q:'queen', k:'king'
     };
-
-    let rendererValue = null;
-    let facade = null;
 
     function selectedTheme(value = '') {
         return String(value || document.body?.dataset.boardTheme || DEFAULT_THEME).trim() || DEFAULT_THEME;
@@ -35,6 +32,7 @@
         const captured = Boolean(options.captured);
         const extraClass = String(options.extraClass || '').trim();
         const visual = document.createElement('span');
+
         visual.textContent = GLYPHS[key];
         visual.className = [
             captured ? 'captured-piece-glyph' : 'piece-glyph',
@@ -42,135 +40,75 @@
             `piece-${type}`,
             extraClass
         ].filter(Boolean).join(' ');
+
         visual.dataset.pieceKey = key;
-        visual.dataset.pieceAsset = 'unified-fallback-glyph';
+        visual.dataset.pieceAsset = 'asset-free-unicode';
+        visual.dataset.pieceRenderMode = 'inline-glyph';
         visual.dataset.pieceTheme = selectedTheme(options.theme);
         visual.setAttribute('aria-label', `${color === 'white' ? 'White' : 'Black'} ${PIECE_NAMES[type]}`);
-        return visual;
-    }
 
-    /**
-     * Keep the source renderer's CSS background sprite intact.
-     *
-     * The previous bridge converted the working background into an absolutely
-     * positioned data-URI <img>. Mobile Chrome/WebView could render that clipped
-     * image as blank, leaving both waiting and live boards without pieces.
-     */
-    function attachApprovedSpriteImage(visual, renderer) {
-        if (
-            !visual ||
-            visual.nodeType !== 1 ||
-            visual.dataset.pieceAsset !== 'approved-reference-sprite' ||
-            !renderer?.sprite
-        ) return visual;
-
-        const key = String(visual.dataset.pieceKey || '');
-        const position = renderer.positions?.[key];
-        if (!Array.isArray(position) || position.length !== 2) return visual;
-
-        const column = Number(position[0]);
-        const row = Number(position[1]);
-        if (!Number.isFinite(column) || !Number.isFinite(row)) return visual;
-
-        // Remove any stale clipped-image child produced by an older bridge, then
-        // restore the renderer's mobile-safe background sprite dimensions.
-        visual.replaceChildren();
-        visual.style.backgroundImage = `url("${renderer.sprite}")`;
-        visual.style.backgroundRepeat = 'no-repeat';
-        visual.style.backgroundSize = '600% 200%';
-        visual.style.backgroundPosition = `${column * 20}% ${row * 100}%`;
-        visual.style.backgroundOrigin = 'content-box';
-        visual.style.backgroundClip = 'content-box';
-        visual.style.display = 'block';
+        // Inline sizing prevents theme CSS, image failures, Android WebView and
+        // browser cache from hiding pieces during waiting or live Quick Play.
+        visual.style.display = 'flex';
+        visual.style.alignItems = 'center';
+        visual.style.justifyContent = 'center';
+        visual.style.width = captured ? '1.15em' : '100%';
+        visual.style.height = captured ? '1.15em' : '100%';
+        visual.style.fontFamily = '"DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif';
+        visual.style.fontSize = captured ? '1.35rem' : 'clamp(2rem, 8vw, 4.5rem)';
+        visual.style.fontWeight = '700';
+        visual.style.lineHeight = '1';
+        visual.style.color = color === 'white' ? '#fff4cf' : '#111827';
+        visual.style.textShadow = color === 'white'
+            ? '0 1px 1px #4b2e16, 0 2px 3px rgba(0,0,0,.65)'
+            : '0 1px 1px #dbeafe, 0 2px 3px rgba(0,0,0,.45)';
         visual.style.pointerEvents = 'none';
-        visual.dataset.pieceRenderMode = 'css-background-sprite';
+        visual.style.userSelect = 'none';
+        visual.style.webkitUserSelect = 'none';
+        visual.style.background = 'none';
+        visual.style.opacity = '1';
+        visual.style.visibility = 'visible';
+
         return visual;
     }
 
-    function wrapRenderer(renderer) {
-        if (!renderer || renderer === facade || typeof renderer.create !== 'function') return null;
-        if (renderer.__nnPieceThemeBridgeVersion === '20260804-6') return renderer;
-
-        const originalCreate = renderer.create.bind(renderer);
-        return Object.freeze({
-            ...renderer,
-            __nnPieceThemeBridge:true,
-            __nnPieceThemeBridgeVersion:'20260804-6',
-            create(piece, options = {}) {
-                const visual = originalCreate(piece, {
-                    ...options,
-                    theme:selectedTheme(options.theme)
-                });
-                return attachApprovedSpriteImage(visual, renderer);
-            },
-            currentTheme() {
-                return selectedTheme();
-            },
-            isPremiumTheme(theme = '') {
-                return selectedTheme(theme) !== ELEGANT_THEME;
-            }
-        });
-    }
-
-    function publishRenderer(renderer) {
-        const wrapped = wrapRenderer(renderer);
-        if (!wrapped) return;
-        rendererValue = wrapped;
-        document.dispatchEvent(new CustomEvent('nn:piece-renderer-ready', {
-            detail:{renderer:facade, sourceRenderer:rendererValue}
-        }));
-    }
-
-    facade = Object.freeze({
-        version:'20260804-unified-facade-2',
-        get sprite() {
-            return rendererValue?.sprite || '';
-        },
-        get positions() {
-            return rendererValue?.positions || Object.freeze({});
-        },
-        pieceKey(piece) {
-            return rendererValue?.pieceKey?.(piece) || normalizedPieceKey(piece);
-        },
-        currentTheme() {
-            return selectedTheme();
-        },
-        isPremiumTheme(theme = '') {
-            return rendererValue?.isPremiumTheme?.(theme) ?? selectedTheme(theme) !== ELEGANT_THEME;
-        },
-        create(piece, options = {}) {
-            return rendererValue?.create?.(piece, options) || fallbackVisual(piece, options);
-        },
-        sourceVersion() {
-            return String(rendererValue?.version || 'fallback');
-        }
+    // Stabilization mode deliberately avoids every PNG/WebP/SVG/data-URI path.
+    // Both waiting and live boards already call NNChessPieces.create(), so this
+    // single renderer guarantees visible pieces in browsers and Android WebView.
+    const facade = Object.freeze({
+        version:'20260804-asset-free-facade-1',
+        sprite:'',
+        positions:Object.freeze({}),
+        pieceKey:normalizedPieceKey,
+        currentTheme:() => selectedTheme(),
+        isPremiumTheme:(theme = '') => selectedTheme(theme) !== ELEGANT_THEME,
+        create:(piece, options = {}) => fallbackVisual(piece, options),
+        sourceVersion:() => 'asset-free-unicode-1'
     });
 
-    const initialRenderer = window.NNChessPieces || null;
-    publishRenderer(initialRenderer);
-
     try {
-        const descriptor = Object.getOwnPropertyDescriptor(window, 'NNChessPieces');
-        if (!descriptor || descriptor.configurable) {
-            Object.defineProperty(window, 'NNChessPieces', {
-                configurable:true,
-                enumerable:true,
-                get() { return facade; },
-                set(value) { publishRenderer(value); }
-            });
-        }
+        Object.defineProperty(window, 'NNChessPieces', {
+            configurable:true,
+            enumerable:true,
+            get() { return facade; },
+            set() { /* Ignore late image renderer registration during stabilization. */ }
+        });
     } catch (error) {
-        rendererValue = wrapRenderer(initialRenderer) || rendererValue;
+        window.NNChessPieces = facade;
     }
 
+    document.dispatchEvent(new CustomEvent('nn:piece-renderer-ready', {
+        detail:{renderer:facade, sourceRenderer:facade}
+    }));
+
     window.NNChessPieceThemeBridge = Object.freeze({
-        version:'20260804-6',
+        version:'20260804-7',
         selectedTheme,
         normalizedPieceKey,
         fallbackVisual,
-        attachApprovedSpriteImage,
-        wrapRenderer,
+        attachApprovedSpriteImage:(visual) => visual,
+        wrapRenderer:() => facade,
         getRenderer:() => facade,
-        getSourceRenderer:() => rendererValue
+        getSourceRenderer:() => facade
     });
 })();
