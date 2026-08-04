@@ -99,8 +99,8 @@ function isVisibleApprovedPiece(piece, key) {
     piece.dataset.pieceAsset === 'approved-reference-sprite' &&
     piece.dataset.pieceRenderMode === 'css-background-sprite' &&
     piece.dataset.pieceKey === key &&
-    piece.style.backgroundImage.includes('data:image/webp;base64,') &&
     piece.style.backgroundSize === '600% 200%' &&
+    piece.style.backgroundPosition &&
     piece.style.width &&
     piece.style.height &&
     !piece.querySelector('img')
@@ -113,6 +113,7 @@ function isVisibleApprovedPiece(piece, key) {
   window.eval(script);
   await wait(40);
 
+  assert(window.NNChessPieces.sprite.startsWith('data:image/webp;base64,'), 'approved sprite source is unavailable');
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
   const pawn = square('e2').querySelector('.piece-image');
   assert(isVisibleApprovedPiece(pawn, 'wp'), 'approved mobile-safe pawn background was not rendered');
