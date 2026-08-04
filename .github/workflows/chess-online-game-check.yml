@@ -73,8 +73,9 @@ jobs:
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
-          grep -q 'piece-theme-bridge.js?v=20260804-3' chess/includes/board-settings.php
+          grep -q 'piece-theme-bridge.js?v=20260804-4' chess/includes/board-settings.php
           grep -q "approved-reference-sprite" chess/assets/js/piece-assets.js
+          grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
           test "$(grep -o 'data:image/webp;base64,' chess/assets/js/piece-assets.js | wc -l)" -eq 1
 
       - name: Prepare deployment package
@@ -108,9 +109,9 @@ jobs:
           - User-approved ivory-and-gold White chess pieces
           - User-approved glossy gunmetal Black pieces with cyan trim
           - One optimized transparent WebP sprite containing all 12 piece variants
+          - Aspect-ratio-preserving clipped image renderer for waiting, live and captured pieces
           - Intentional 2D glyph pieces only on Elegant Classic 2D
           - Waiting-to-live selected board theme continuity
-          - Shared waiting, live-board and captured-piece renderer
           - Server-authoritative legal chess moves
           - Live clocks and per-move timeout
           - Reconnect and disconnect claim flow
