@@ -1,0 +1,96 @@
+/* Quick Play: remove VS label and show active-turn circular progress around avatar. */
+.quick-play-stake b,
+.online-stake-panel > strong {
+    display:none !important;
+}
+
+.quick-play-stake,
+.online-stake-panel {
+    gap:2px !important;
+}
+
+.quick-play-stake::after,
+.online-stake-panel::after {
+    content:'♟  ♟';
+    display:block;
+    margin:1px 0;
+    color:#f3c66e;
+    font-size:12px;
+    line-height:1;
+    letter-spacing:2px;
+    text-shadow:0 2px 4px rgba(0,0,0,.75);
+}
+
+/* The ring is drawn on the existing avatar; no player-card or game markup changes. */
+.quick-play-avatar,
+.fighter-avatar {
+    --turn-progress:0deg;
+    --turn-ring-color:#f0bd36;
+    position:relative !important;
+    isolation:isolate;
+    overflow:visible !important;
+}
+
+.quick-play-avatar::before,
+.fighter-avatar::before {
+    content:'';
+    position:absolute;
+    z-index:-1;
+    inset:-7px;
+    border-radius:50%;
+    background:conic-gradient(
+        var(--turn-ring-color) 0deg var(--turn-progress),
+        rgba(255,255,255,.15) var(--turn-progress) 360deg
+    );
+    opacity:0;
+    transform:rotate(-90deg);
+    transition:opacity .18s ease,background .2s linear;
+    box-shadow:0 0 9px color-mix(in srgb,var(--turn-ring-color) 55%,transparent);
+}
+
+.quick-play-avatar::after,
+.fighter-avatar::after {
+    content:'';
+    position:absolute;
+    z-index:-1;
+    inset:-3px;
+    border-radius:50%;
+    background:#211008;
+    opacity:0;
+}
+
+.quick-play-player-card.turn-active .quick-play-avatar::before,
+.quick-play-player-card.turn-active .quick-play-avatar::after,
+.fighter.turn-active .fighter-avatar::before,
+.fighter.turn-active .fighter-avatar::after {
+    opacity:1;
+}
+
+.quick-play-player-card.turn-active.turn-self .quick-play-avatar,
+.fighter.turn-active.turn-self .fighter-avatar {
+    --turn-ring-color:#49cf63;
+}
+
+.quick-play-player-card.turn-active.turn-opponent .quick-play-avatar,
+.fighter.turn-active.turn-opponent .fighter-avatar {
+    --turn-ring-color:#f2bd2f;
+}
+
+.quick-play-player-card.turn-active .quick-play-avatar,
+.fighter.turn-active .fighter-avatar {
+    filter:drop-shadow(0 0 5px color-mix(in srgb,var(--turn-ring-color) 70%,transparent));
+}
+
+@supports not (background:color-mix(in srgb,red 50%,blue)) {
+    .quick-play-avatar::before,
+    .fighter-avatar::before { box-shadow:0 0 9px rgba(242,189,47,.7); }
+    .quick-play-player-card.turn-active .quick-play-avatar,
+    .fighter.turn-active .fighter-avatar { filter:drop-shadow(0 0 5px rgba(242,189,47,.72)); }
+}
+
+@media (max-width:380px) {
+    .quick-play-avatar::before,
+    .fighter-avatar::before { inset:-5px; }
+    .quick-play-avatar::after,
+    .fighter-avatar::after { inset:-2px; }
+}
