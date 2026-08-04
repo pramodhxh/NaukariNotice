@@ -1,48 +1,117 @@
 (() => {
     'use strict';
 
+    const previousBootAt = Number(window.__NNChessSessionBootAt || 0);
+    if (window.NNChessSession) return;
+    if (window.__NNChessSessionBoot === 'loading' && Date.now() - previousBootAt < 15000) return;
+    window.__NNChessSessionBoot = 'loading';
+    window.__NNChessSessionBootAt = Date.now();
+
     const endpoint = 'api/v1/session.php';
     let csrfToken = '';
     let currentPlayer = null;
     let loginProviders = { google: false, facebook: false };
 
+    let quickPlayLoadPromise = null;
+
+    function findScript(selector, pathname) {
+        const marked = document.querySelector(selector);
+        if (marked) return marked;
+        return [...document.scripts].find(script => {
+            if (!script.src) return false;
+            try {
+                return new URL(script.src, document.baseURI).pathname.endsWith(pathname);
+            } catch (error) {
+                return false;
+            }
+        }) || null;
+    }
+
+    function ensureScript({ src, selector, datasetKey, pathname, ready, acceptExisting = false }) {
+        if (ready?.()) return Promise.resolve(null);
+        const existing = findScript(selector, pathname);
+        if (existing && (acceptExisting || existing.dataset.nnAssetLoaded === '1')) {
+            return Promise.resolve(existing);
+        }
+
+        return new Promise((resolve, reject) => {
+            const script = existing || document.createElement('script');
+            let timeoutId = 0;
+            const cleanup = () => {
+                script.removeEventListener('load', onLoad);
+                script.removeEventListener('error', onError);
+                window.clearTimeout(timeoutId);
+            };
+            const onLoad = () => {
+                script.dataset.nnAssetLoaded = '1';
+                cleanup();
+                resolve(script);
+            };
+            const onError = () => {
+                cleanup();
+                reject(new Error('asset_load_failed:' + pathname));
+            };
+
+            script.addEventListener('load', onLoad, { once:true });
+            script.addEventListener('error', onError, { once:true });
+            timeoutId = window.setTimeout(() => {
+                if (ready?.()) {
+                    onLoad();
+                    return;
+                }
+                cleanup();
+                reject(new Error('asset_load_timeout:' + pathname));
+            }, 8000);
+
+            if (!existing) {
+                script.src = src;
+                script.async = false;
+                script.dataset[datasetKey] = '1';
+                document.body.appendChild(script);
+            } else {
+                window.setTimeout(() => {
+                    if (ready?.()) onLoad();
+                }, 0);
+            }
+        });
+    }
+
     function loadPullToRefresh() {
-        if (!('ontouchstart' in window) || document.querySelector('script[data-nn-pull-refresh]')) return;
-        const script = document.createElement('script');
-        script.src = 'assets/js/pull-to-refresh.js?v=20260803-1';
-        script.async = true;
-        script.dataset.nnPullRefresh = '1';
-        document.head.appendChild(script);
+        if (!('ontouchstart' in window)) return Promise.resolve(null);
+        return ensureScript({
+            src:'assets/js/pull-to-refresh.js?v=20260803-3',
+            selector:'script[data-nn-pull-refresh]',
+            datasetKey:'nnPullRefresh',
+            pathname:'/chess/assets/js/pull-to-refresh.js',
+            ready:() => Boolean(window.NNChessPullToRefresh),
+            acceptExisting:true
+        });
     }
 
     function loadQuickPlay() {
-        if (document.querySelector('script[data-nn-quick-play]')) return;
-        const appendQuickPlay = () => {
-            if (document.querySelector('script[data-nn-quick-play]')) return;
-            const script = document.createElement('script');
-            script.src = 'assets/js/quick-play.js?v=20260804-5';
-            script.async = false;
-            script.dataset.nnQuickPlay = '1';
-            document.body.appendChild(script);
-        };
-        if (window.NNChessPieces) {
-            appendQuickPlay();
-            return;
-        }
-        const existing = document.querySelector('script[data-nn-piece-assets]');
-        if (existing) {
-            existing.addEventListener('load', appendQuickPlay, { once:true });
-            return;
-        }
-        const assets = document.createElement('script');
-        assets.src = 'assets/js/piece-assets.js?v=20260804-3';
-        assets.async = false;
-        assets.dataset.nnPieceAssets = '1';
-        assets.addEventListener('load', appendQuickPlay, { once:true });
-        document.body.appendChild(assets);
+        if (window.NNQuickPlay) return Promise.resolve(window.NNQuickPlay);
+        if (quickPlayLoadPromise) return quickPlayLoadPromise;
+
+        quickPlayLoadPromise = ensureScript({
+            src:'assets/js/piece-assets.js?v=20260804-3',
+            selector:'script[data-nn-piece-assets]',
+            datasetKey:'nnPieceAssets',
+            pathname:'/chess/assets/js/piece-assets.js',
+            ready:() => Boolean(window.NNChessPieces)
+        }).then(() => ensureScript({
+            src:'assets/js/quick-play.js?v=20260804-6',
+            selector:'script[data-nn-quick-play]',
+            datasetKey:'nnQuickPlay',
+            pathname:'/chess/assets/js/quick-play.js',
+            ready:() => Boolean(window.NNQuickPlay)
+        })).catch(error => {
+            quickPlayLoadPromise = null;
+            throw error;
+        });
+        return quickPlayLoadPromise;
     }
 
-    loadPullToRefresh();
+    void loadPullToRefresh();
 
     function publishState(state, player = null) {
         document.documentElement.dataset.playerSession = state;
@@ -220,8 +289,9 @@
         getPlayer: () => currentPlayer,
         getCsrfToken: () => csrfToken
     });
+    window.__NNChessSessionBoot = 'ready';
 
-    loadQuickPlay();
+    void loadQuickPlay();
 
     // Public lobby/chat can be viewed as a guest, but starting a match or
     // sending a message requires a permanent social account.
