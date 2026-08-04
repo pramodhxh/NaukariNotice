@@ -1,12 +1,95 @@
-/* Single Quick Play board: Royal Wooden 3D only. */
+/* Quick Play visual layer: single approved Royal Wooden 3D design. */
+:root {
+    --royal-gold:#e5b866;
+    --royal-gold-bright:#ffd98a;
+    --royal-gold-dark:#8a4a18;
+    --royal-ink:#120906;
+    --royal-panel:#24120c;
+    --royal-panel-2:#3c1b10;
+    --royal-walnut:#4d2414;
+    --royal-light:#d6a05a;
+    --royal-dark:#56301d;
+}
+
+body[data-board-theme="royal-wooden-3d"] {
+    background:
+        radial-gradient(circle at 50% -12%,rgba(126,72,26,.24),transparent 38%),
+        repeating-radial-gradient(circle at 22px 22px,rgba(113,64,34,.12) 0 9px,transparent 10px 22px),
+        linear-gradient(180deg,#160b07,#0e0705 68%,#120906) !important;
+}
+
+/* Match shell and top areas mirror the approved premium concept. */
+body[data-board-theme="royal-wooden-3d"] .quick-play-screen,
+body[data-board-theme="royal-wooden-3d"] .online-arena {
+    background:linear-gradient(180deg,rgba(29,15,10,.98),rgba(14,8,6,.99)) !important;
+    box-shadow:0 0 0 1px rgba(225,170,91,.45),0 18px 50px rgba(0,0,0,.72) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-topbar,
+body[data-board-theme="royal-wooden-3d"] .online-topbar {
+    background:linear-gradient(180deg,#26150e,#140b08) !important;
+    border-bottom:1px solid rgba(232,175,92,.58) !important;
+    box-shadow:0 4px 12px rgba(0,0,0,.38) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-heading strong,
+body[data-board-theme="royal-wooden-3d"] .online-match-identity strong {
+    color:#ffe0a0 !important;
+    letter-spacing:.08em !important;
+    text-shadow:0 2px 8px rgba(0,0,0,.65) !important;
+}
+
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-strip,
+body[data-board-theme="royal-wooden-3d"] .online-player-strip {
+    background:linear-gradient(180deg,rgba(75,34,18,.96),rgba(35,17,11,.98)) !important;
+    border:1px solid rgba(224,160,72,.76) !important;
+    border-radius:16px !important;
+    box-shadow:inset 0 0 0 2px rgba(255,211,126,.08),0 8px 18px rgba(0,0,0,.34) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-player-card,
+body[data-board-theme="royal-wooden-3d"] .online-player-strip .fighter {
+    border:1px solid rgba(231,171,84,.64) !important;
+    border-radius:12px !important;
+    background:linear-gradient(180deg,rgba(99,43,20,.82),rgba(47,20,12,.88)) !important;
+    box-shadow:inset 0 0 14px rgba(255,182,75,.06) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-stake,
+body[data-board-theme="royal-wooden-3d"] .online-stake-panel {
+    color:#ffe098 !important;
+    text-shadow:0 2px 5px rgba(0,0,0,.7) !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-center-status,
+body[data-board-theme="royal-wooden-3d"] .online-status {
+    background:linear-gradient(180deg,rgba(28,16,11,.96),rgba(17,10,7,.98)) !important;
+    border:1px solid rgba(203,142,63,.42) !important;
+    border-radius:14px !important;
+    color:#f4d497 !important;
+    box-shadow:inset 0 0 15px rgba(255,181,75,.04) !important;
+}
+
 body[data-board-theme="royal-wooden-3d"] .royal-board-frame,
 body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame,
 body[data-board-theme="royal-wooden-3d"] .online-board-frame {
-    background:linear-gradient(145deg,#1b0903 0%,#6e3213 28%,#b66a2a 50%,#5b240d 72%,#170703 100%) !important;
+    position:relative !important;
+    background:
+        linear-gradient(145deg,#180a04 0%,#6f3416 22%,#a85d24 48%,#54220d 72%,#160703 100%) !important;
     border:4px solid #2a0d04 !important;
-    border-radius:8px !important;
-    box-shadow:0 0 0 2px #d39442,0 0 0 5px #4f1d0b,0 18px 30px rgba(0,0,0,.62),inset 0 0 14px rgba(255,194,101,.48) !important;
-    padding:9px !important;
+    border-radius:14px !important;
+    box-shadow:
+        0 0 0 2px #d79a45,
+        0 0 0 5px #4d1b09,
+        0 22px 38px rgba(0,0,0,.68),
+        inset 0 0 0 2px rgba(255,216,143,.18),
+        inset 0 0 18px rgba(255,184,75,.32) !important;
+    padding:11px !important;
+}
+body[data-board-theme="royal-wooden-3d"] .royal-board-frame::before,
+body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame::before,
+body[data-board-theme="royal-wooden-3d"] .online-board-frame::before {
+    content:'';
+    position:absolute;
+    inset:5px;
+    border:1px solid rgba(255,224,159,.28);
+    border-radius:9px;
+    pointer-events:none;
 }
 body[data-board-theme="royal-wooden-3d"] .chessboard {
     display:grid !important;
@@ -14,8 +97,9 @@ body[data-board-theme="royal-wooden-3d"] .chessboard {
     grid-template-rows:repeat(8,minmax(0,1fr)) !important;
     aspect-ratio:1/1 !important;
     overflow:hidden !important;
-    border:2px solid #2d0d03 !important;
-    box-shadow:inset 0 0 0 2px rgba(255,221,154,.4),inset 0 0 18px rgba(20,5,1,.65) !important;
+    border:2px solid #2c1008 !important;
+    border-radius:4px !important;
+    box-shadow:inset 0 0 0 2px rgba(255,226,163,.26),inset 0 0 22px rgba(21,7,2,.62) !important;
 }
 body[data-board-theme="royal-wooden-3d"] .chessboard .square {
     position:relative !important;
@@ -28,25 +112,39 @@ body[data-board-theme="royal-wooden-3d"] .chessboard .square {
     border:0 !important;
 }
 body[data-board-theme="royal-wooden-3d"] .chessboard .square.light {
-    background:linear-gradient(135deg,#f2cf8e 0%,#d59a54 55%,#b56f31 100%) !important;
+    background:
+        linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%),
+        linear-gradient(135deg,#ebc27f 0%,#d7a35d 54%,#b67a3b 100%) !important;
 }
 body[data-board-theme="royal-wooden-3d"] .chessboard .square.dark {
-    background:linear-gradient(135deg,#8a421d 0%,#5a220d 58%,#351006 100%) !important;
+    background:
+        linear-gradient(135deg,rgba(255,255,255,.045),transparent 40%),
+        linear-gradient(135deg,#6d351b 0%,#4e2717 56%,#32160d 100%) !important;
 }
+
+/* Approved 3D silhouette: tall, glossy ivory/gold and ebony/gold. */
 .royal-3d-piece {
     display:block !important;
-    width:96% !important;
+    width:92% !important;
     height:112% !important;
     max-width:none !important;
     max-height:none !important;
     overflow:visible !important;
     pointer-events:none !important;
     user-select:none !important;
-    transform:translateY(-5%) !important;
+    transform:translateY(-6%) scale(.98) !important;
     transform-origin:center bottom !important;
-    filter:none !important;
+    filter:drop-shadow(0 7px 4px rgba(18,5,1,.62)) !important;
     opacity:1 !important;
     visibility:visible !important;
+}
+.royal-3d-piece.white,
+.royal-3d-piece[data-piece-color="white"] {
+    filter:drop-shadow(0 7px 4px rgba(55,21,4,.48)) drop-shadow(0 0 2px rgba(255,232,176,.52)) !important;
+}
+.royal-3d-piece.black,
+.royal-3d-piece[data-piece-color="black"] {
+    filter:drop-shadow(0 7px 4px rgba(0,0,0,.74)) drop-shadow(0 0 2px rgba(212,149,58,.34)) !important;
 }
 .royal-3d-piece-captured {
     display:block !important;
@@ -54,25 +152,46 @@ body[data-board-theme="royal-wooden-3d"] .chessboard .square.dark {
     height:22px !important;
     pointer-events:none !important;
 }
-.chessboard .square.selected .royal-3d-piece { transform:translateY(-8%) scale(1.04) !important; }
-.chessboard .square.last-move { box-shadow:inset 0 0 0 999px rgba(236,193,76,.23) !important; }
+.chessboard .square:hover .royal-3d-piece,
+.chessboard .square.selected .royal-3d-piece {
+    transform:translateY(-9%) scale(1.035) !important;
+}
+.chessboard .square.last-move { box-shadow:inset 0 0 0 999px rgba(242,196,76,.24) !important; }
 .chessboard .square.legal::after {
     content:'';
     position:absolute;
     width:22%;
     aspect-ratio:1;
     border-radius:50%;
-    background:rgba(52,184,91,.65);
-    box-shadow:0 0 0 3px rgba(255,255,255,.18);
+    background:rgba(61,189,94,.72);
+    box-shadow:0 0 0 3px rgba(255,255,255,.2),0 0 8px rgba(49,202,89,.42);
     z-index:5;
 }
-.chessboard .coord { z-index:8 !important; color:rgba(43,15,5,.78) !important; font-weight:800 !important; text-shadow:0 1px rgba(255,231,177,.45) !important; }
+.chessboard .coord {
+    z-index:8 !important;
+    color:rgba(47,18,7,.82) !important;
+    font-weight:900 !important;
+    text-shadow:0 1px rgba(255,230,174,.48) !important;
+}
 
-/* Desktop: prevent the old height calculator from shrinking the board. */
+body[data-board-theme="royal-wooden-3d"] .quick-play-footer,
+body[data-board-theme="royal-wooden-3d"] .online-tools {
+    background:transparent !important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-footer button,
+body[data-board-theme="royal-wooden-3d"] .online-tools .round-wood {
+    background:radial-gradient(circle at 35% 25%,#8c4d26,#4d2112 58%,#1e0c07) !important;
+    border:2px solid #d89b4d !important;
+    color:#ffe0a0 !important;
+    box-shadow:inset 0 0 0 2px rgba(255,225,167,.12),0 5px 10px rgba(0,0,0,.42) !important;
+}
+
+/* Desktop keeps a premium centered board without artificial zoom-out. */
 @media (min-width:700px) {
-    body.online-game-body .online-arena { width:min(100%,760px) !important; max-width:760px !important; }
+    body.online-game-body .online-arena { width:min(100%,820px) !important; max-width:820px !important; }
+    body.online-game-body .online-main { padding-inline:18px !important; }
     body.online-game-body .online-board-frame {
-        --online-board-size:min(62vh,560px) !important;
+        --online-board-size:min(64vh,580px) !important;
         width:var(--online-board-size) !important;
         height:var(--online-board-size) !important;
         flex:0 0 var(--online-board-size) !important;
@@ -82,8 +201,12 @@ body[data-board-theme="royal-wooden-3d"] .chessboard .square.dark {
 }
 @media (max-width:699.98px) {
     .quick-play-board-frame,
-    .online-board-frame { width:calc(100vw - 30px) !important; max-width:440px !important; margin-inline:auto !important; }
+    .online-board-frame {
+        width:calc(100vw - 24px) !important;
+        max-width:448px !important;
+        margin-inline:auto !important;
+    }
     .quick-play-board,
     .online-chessboard { width:100% !important; height:auto !important; }
-    .royal-3d-piece { width:98% !important; height:114% !important; }
+    .royal-3d-piece { width:94% !important; height:114% !important; }
 }
