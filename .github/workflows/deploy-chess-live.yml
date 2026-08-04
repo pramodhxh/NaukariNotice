@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy stabilized chess to Hostinger
+    name: Deploy or verify stabilized chess
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -49,23 +49,7 @@ jobs:
           extensions: mysqli
           coverage: none
 
-      - name: Validate deployment credentials
-        shell: bash
-        run: |
-          set -euo pipefail
-          missing=0
-          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::$name is not configured in GitHub Actions secrets."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Configure HOSTINGER_FTP_SERVER, HOSTINGER_FTP_USERNAME and HOSTINGER_FTP_PASSWORD (or the supported FTP_* aliases)."
-            exit 1
-          fi
-
-      - name: Validate stabilized runtime
+      - name: Validate asset-free runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -83,24 +67,41 @@ jobs:
           php chess/tests/live-game-regression-contract.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
-          grep -q 'player-session.js?v=20260804-2' chess/index.php
-          grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
-          grep -q 'piece-theme-bridge.js?v=20260804-6' chess/includes/board-settings.php
-          grep -q "quick-play.js?v=20260804-6" chess/assets/js/player-session.js
-          grep -q "NNQuickPlayStability?.version === '20260804-2'" chess/assets/js/quick-play-stability.js
-          grep -q '20260804-unified-facade-2' chess/assets/js/piece-theme-bridge.js
-          grep -q "pieceRenderMode = 'css-background-sprite'" chess/assets/js/piece-theme-bridge.js
-          grep -q 'approved-reference-sprite' chess/assets/js/piece-assets.js
-          grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
-          grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
-          grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
+          grep -Fq 'player-session.js?v=20260804-2' chess/index.php
+          grep -Fq 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
+          grep -Fq 'piece-theme-bridge.js?v=20260804-7' chess/includes/board-settings.php
+          grep -Fq "quick-play.js?v=20260804-6" chess/assets/js/player-session.js
+          grep -Fq "NNQuickPlayStability?.version === '20260804-2'" chess/assets/js/quick-play-stability.js
+          grep -Fq '20260804-asset-free-facade-1' chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceAsset = 'asset-free-unicode'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "pieceRenderMode = 'inline-glyph'" chess/assets/js/piece-theme-bridge.js
+          grep -Fq "visibility = 'visible'" chess/assets/js/piece-theme-bridge.js
+          ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
+          ! grep -Fq 'data:image/' chess/assets/js/piece-theme-bridge.js
+          grep -Fq 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
+          grep -Fq 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
+          grep -Fq 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
+          grep -Fq "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
+          grep -Fq 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
+
+      - name: Detect optional FTP credentials
+        id: ftp
+        shell: bash
+        run: |
+          if [ -n "${FTP_SERVER:-}" ] && [ -n "${FTP_USERNAME:-}" ] && [ -n "${FTP_PASSWORD:-}" ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+            echo 'FTP credentials detected; uploading and comparing remote files.'
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::FTP credentials are not configured. Skipping FTP upload and verifying Hostinger native Git deployment instead.'
+          fi
 
       - name: Install secure FTP client
+        if: steps.ftp.outputs.ready == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
       - name: Upload stabilized chess runtime
+        if: steps.ftp.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -135,6 +136,7 @@ jobs:
           LFTP
 
       - name: Verify remote files byte for byte
+        if: steps.ftp.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -193,23 +195,32 @@ jobs:
           verify_url() {
             local url="$1"
             local marker="$2"
-            for attempt in 1 2 3 4 5; do
-              if curl -fsSL --connect-timeout 15 --max-time 45 "${url}?deploy=${GITHUB_SHA}-${attempt}" | grep -Fq "$marker"; then
+            for attempt in $(seq 1 12); do
+              if curl -fsSL --connect-timeout 12 --max-time 35 "${url}?deploy=${GITHUB_SHA}-${attempt}" | grep -Fq "$marker"; then
                 echo "Verified live marker: $url"
                 return 0
               fi
-              sleep 8
+              echo "Waiting for Hostinger native sync: $marker (attempt $attempt/12)"
+              sleep 10
             done
             echo "::error::Live verification failed for $url ($marker)"
             return 1
           }
 
           verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260804-2'
-          verify_url 'https://naukarinotice.in/chess/' 'piece-theme-bridge.js?v=20260804-6'
+          verify_url 'https://naukarinotice.in/chess/' 'piece-theme-bridge.js?v=20260804-7'
           verify_url 'https://naukarinotice.in/chess/assets/js/quick-play-stability.js' "NNQuickPlayStability?.version === '20260804-2'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' '20260804-unified-facade-2'
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceRenderMode = 'css-background-sprite'"
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' '20260804-asset-free-facade-1'
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceAsset = 'asset-free-unicode'"
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceRenderMode = 'inline-glyph'"
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "visibility = 'visible'"
           verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260804-6'
+
+          renderer="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?deploy=${GITHUB_SHA}-final")"
+          if printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
+            echo '::error::Live renderer still contains the blank-prone clipped image path.'
+            exit 1
+          fi
 
           status="$(curl -sS --connect-timeout 15 --max-time 45 -o /tmp/quick-play-live.json -w '%{http_code}' 'https://naukarinotice.in/chess/api/v1/quick-play.php?deploy='"$GITHUB_SHA")"
           if [ "$status" -ge 500 ] || [ "$status" = '000' ]; then
