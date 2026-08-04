@@ -52,7 +52,6 @@ const html = `<!doctype html><html><body class="online-game-body" data-board-the
 
 const dom = new JSDOM(html, { url: 'https://example.test/chess/play-online.php?game=test', runScripts: 'outside-only', pretendToBeVisual: true });
 const { window } = dom;
-// Reproduce Android/WebView shells that report hidden even while the match is open.
 Object.defineProperty(window.document, 'visibilityState', { value: 'hidden', configurable: true });
 window.HTMLElement.prototype.scrollIntoView = function () {};
 window.NNSound = { play() {} };
@@ -115,8 +114,14 @@ function assert(condition, message) {
 
   assert(window.document.querySelectorAll('#chessboard .square').length === 64, 'board did not render 64 squares');
   const pawn = square('e2').querySelector('.piece-image');
-  assert(pawn && pawn.dataset.pieceAsset === 'approved-webp' && pawn.src.startsWith('data:image/webp;base64,'),
-    'approved premium WebP piece was not rendered');
+  assert(
+    pawn &&
+    pawn.dataset.pieceAsset === 'approved-reference-sprite' &&
+    pawn.dataset.pieceKey === 'wp' &&
+    pawn.style.backgroundImage.includes('data:image/webp;base64,') &&
+    pawn.style.backgroundSize === '600% 200%',
+    'approved reference pawn sprite was not rendered'
+  );
 
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
@@ -132,8 +137,11 @@ function assert(condition, message) {
   const optimisticOrigin = square('e2').querySelector('[data-piece-key="wp"]');
   const optimisticPawn = square('e4').querySelector('.piece-image[data-piece-key="wp"]');
   assert(!optimisticOrigin, 'optimistic move left the approved pawn on e2');
-  assert(optimisticPawn?.dataset.pieceAsset === 'approved-webp',
-    'optimistic move did not place the approved pawn on e4');
+  assert(
+    optimisticPawn?.dataset.pieceAsset === 'approved-reference-sprite' &&
+    optimisticPawn.style.backgroundImage.includes('data:image/webp;base64,'),
+    'optimistic move did not place the approved reference pawn on e4'
+  );
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
 
   currentState = {
