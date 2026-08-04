@@ -12,96 +12,82 @@ const dom = new JSDOM('<!doctype html><body data-board-theme="current-default"><
 const { window } = dom;
 window.eval(bridgeSource);
 
-const unifiedFacade = window.NNChessPieces;
-if (!unifiedFacade || unifiedFacade.version !== '20260804-unified-facade-2') {
-    throw new Error('Piece bridge did not publish the stable unified renderer facade before assets loaded.');
+const facade = window.NNChessPieces;
+if (!facade || facade.version !== '20260804-asset-free-facade-1') {
+    throw new Error('Asset-free renderer facade was not published.');
 }
-const earlyFallback = unifiedFacade.create('P', { extraClass:'early-fallback' });
-if (
-    earlyFallback.dataset.pieceAsset !== 'unified-fallback-glyph' ||
-    !earlyFallback.classList.contains('early-fallback') ||
-    earlyFallback.textContent !== '♙'
-) {
-    throw new Error('Unified facade did not provide the centralized pre-asset fallback.');
+if (window.NNChessPieceThemeBridge?.version !== '20260804-7') {
+    throw new Error('Asset-free piece bridge version is incorrect.');
+}
+if (facade.sprite !== '' || Object.keys(facade.positions).length !== 0) {
+    throw new Error('Asset-free renderer unexpectedly exposes image assets.');
 }
 
-window.eval(assetSource);
+const glyphs = {
+    P:'♙', N:'♘', B:'♗', R:'♖', Q:'♕', K:'♔',
+    p:'♟', n:'♞', b:'♝', r:'♜', q:'♛', k:'♚'
+};
 
-if (window.NNChessPieces !== unifiedFacade) {
-    throw new Error('Piece asset registration replaced the stable renderer facade identity.');
-}
-if (window.NNChessPieceThemeBridge.getRenderer() !== unifiedFacade) {
-    throw new Error('Waiting and live controllers are not receiving the same canonical renderer facade.');
-}
-if (window.NNChessPieceThemeBridge.getSourceRenderer()?.version !== '20260804-reference-sprite-1') {
-    throw new Error('Approved sprite renderer was not attached behind the unified facade.');
-}
-if (!window.NNChessPieces.sprite.startsWith('data:image/webp;base64,')) {
-    throw new Error('Canonical renderer does not expose the approved transparent WebP sprite.');
-}
-
-const premiumThemes = ['current-default', 'royal-wooden-3d', 'modern-glass-3d'];
-const pieces = ['P','N','B','R','Q','K','p','n','b','r','q','k'];
-const seenPositions = new Set();
-
-for (const theme of premiumThemes) {
-    window.document.body.dataset.boardTheme = theme;
-    for (const piece of pieces) {
-        const visual = window.NNChessPieces.create(piece, { extraClass:'test-piece' });
-        if (visual.tagName !== 'SPAN') {
-            throw new Error(`${theme}/${piece} rendered ${visual.tagName} instead of the approved sprite container.`);
-        }
-        if (visual.dataset.pieceAsset !== 'approved-reference-sprite') {
-            throw new Error(`${theme}/${piece} did not use the approved reference artwork.`);
-        }
-        if (visual.dataset.pieceRenderMode !== 'css-background-sprite') {
-            throw new Error(`${theme}/${piece} did not use the mobile-safe CSS background renderer.`);
-        }
-        if (!visual.classList.contains('test-piece')) {
-            throw new Error(`${theme}/${piece} lost the caller's renderer class.`);
-        }
-        if (visual.querySelector('img') || visual.querySelector('.approved-piece-sprite-clip')) {
-            throw new Error(`${theme}/${piece} reintroduced the clipped data-URI image renderer.`);
-        }
-        if (visual.style.backgroundSize !== '600% 200%') {
-            throw new Error(`${theme}/${piece} has the wrong sprite grid scale.`);
-        }
-        if (!visual.style.backgroundPosition) {
-            throw new Error(`${theme}/${piece} is missing its sprite-cell position.`);
-        }
-        if (!visual.style.width || !visual.style.height) {
-            throw new Error(`${theme}/${piece} has no visible dimensions.`);
-        }
-        seenPositions.add(visual.style.backgroundPosition);
+function assertVisibleGlyph(visual, piece, captured = false) {
+    const key = (piece === piece.toUpperCase() ? 'w' : 'b') + piece.toLowerCase();
+    if (visual.tagName !== 'SPAN') throw new Error(`${piece} did not render as a span.`);
+    if (visual.dataset.pieceKey !== key) throw new Error(`${piece} has the wrong piece key.`);
+    if (visual.dataset.pieceAsset !== 'asset-free-unicode') throw new Error(`${piece} used an image asset.`);
+    if (visual.dataset.pieceRenderMode !== 'inline-glyph') throw new Error(`${piece} did not use inline glyph mode.`);
+    if (visual.textContent !== glyphs[piece]) throw new Error(`${piece} has the wrong Unicode glyph.`);
+    if (visual.querySelector('img, svg, picture, source')) throw new Error(`${piece} contains a hidden asset element.`);
+    if (visual.style.display !== 'flex') throw new Error(`${piece} is not force-displayed.`);
+    if (visual.style.visibility !== 'visible' || visual.style.opacity !== '1') {
+        throw new Error(`${piece} is not forced visible.`);
+    }
+    if (!visual.style.width || !visual.style.height || !visual.style.fontSize) {
+        throw new Error(`${piece} is missing inline dimensions.`);
+    }
+    if (captured && !visual.classList.contains('captured-piece-glyph')) {
+        throw new Error(`${piece} lost its captured-piece class.`);
+    }
+    if (!captured && !visual.classList.contains('piece-glyph')) {
+        throw new Error(`${piece} lost its board-piece class.`);
     }
 }
 
-if (seenPositions.size !== 12) {
-    throw new Error(`Expected 12 distinct approved piece cells, found ${seenPositions.size}.`);
+const initial = facade.create('P', { extraClass:'initial-test' });
+assertVisibleGlyph(initial, 'P');
+if (!initial.classList.contains('initial-test')) {
+    throw new Error('Asset-free renderer lost the caller class.');
 }
 
-window.document.body.dataset.boardTheme = 'royal-wooden-3d';
-const captured = window.NNChessPieces.create('q', { captured:true, extraClass:'captured-test' });
-if (
-    !captured.classList.contains('captured-piece-image') ||
-    captured.dataset.pieceKey !== 'bq' ||
-    captured.dataset.pieceRenderMode !== 'css-background-sprite' ||
-    captured.style.backgroundSize !== '600% 200%' ||
-    !captured.style.backgroundPosition ||
-    captured.querySelector('img')
-) {
-    throw new Error('Captured piece did not use the mobile-safe approved background renderer.');
+// The legacy asset bundle may still load for compatibility, but its late
+// registration must never replace the force-visible asset-free facade.
+window.eval(assetSource);
+if (window.NNChessPieces !== facade) {
+    throw new Error('Late image asset registration replaced the asset-free facade.');
+}
+if (window.NNChessPieceThemeBridge.getRenderer() !== facade) {
+    throw new Error('Waiting and live controllers do not share the asset-free facade.');
+}
+if (window.NNChessPieceThemeBridge.getSourceRenderer() !== facade) {
+    throw new Error('A hidden source image renderer remains active.');
 }
 
-window.document.body.dataset.boardTheme = 'elegant-classic-2d';
-const classic = window.NNChessPieces.create('P');
-if (
-    classic.tagName !== 'SPAN' ||
-    classic.dataset.pieceAsset !== 'classic-2d-glyph' ||
-    classic.textContent !== '♙' ||
-    classic.querySelector('img')
-) {
-    throw new Error('Elegant Classic must remain the intentional 2D piece set.');
+for (const theme of ['current-default', 'elegant-classic-2d', 'royal-wooden-3d', 'modern-glass-3d']) {
+    window.document.body.dataset.boardTheme = theme;
+    for (const piece of Object.keys(glyphs)) {
+        const visual = facade.create(piece, { extraClass:'theme-test' });
+        assertVisibleGlyph(visual, piece);
+        if (visual.dataset.pieceTheme !== theme) {
+            throw new Error(`${theme}/${piece} did not preserve the selected board theme.`);
+        }
+        if (!visual.classList.contains('theme-test')) {
+            throw new Error(`${theme}/${piece} lost the caller class.`);
+        }
+    }
 }
 
-console.log('Approved mobile-safe background sprite renderer test: PASS');
+const captured = facade.create('q', { captured:true, extraClass:'captured-test' });
+assertVisibleGlyph(captured, 'q', true);
+if (!captured.classList.contains('captured-test') || captured.style.width !== '1.15em') {
+    throw new Error('Captured asset-free piece sizing is incorrect.');
+}
+
+console.log('Asset-free force-visible piece renderer test: PASS');
