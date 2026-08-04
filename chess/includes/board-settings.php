@@ -1,6 +1,5 @@
 <?php
-// Quick Play is intentionally locked to the approved Royal Wooden 3D board.
+// Quick Play uses one board and one renderer: Royal Wooden 3D.
 ?>
-<script src="assets/js/royal-board-lock.js?v=20260804-1"></script>
-<script src="assets/js/piece-theme-bridge.js?v=20260804-4"></script>
-<script src="assets/js/piece-renderer-stability.js?v=20260804-2"></script>
+<link rel="stylesheet" href="assets/css/royal-chessboard.css?v=20260804-1">
+<script src="assets/js/royal-chessboard.js?v=20260804-1"></script>
