@@ -14,6 +14,7 @@ try {
     require dirname(__DIR__, 2) . '/includes/db.php';
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
     require_once dirname(__DIR__, 2) . '/includes/gameplay.php';
+    require_once dirname(__DIR__, 2) . '/includes/game-terminal-guard.php';
 
     $method = chessApiRequireMethod('GET', 'POST');
     $player = chessResolvePlayer($chessDb, $config);
@@ -24,6 +25,7 @@ try {
 
     if ($method === 'GET') {
         $gameId = chessGameplayValidatePublicId($_GET['game'] ?? '');
+        chessGameplayRepairTerminalState($chessDb, $gameId, $userId);
         chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
     }
 
@@ -35,6 +37,7 @@ try {
     $version = $version === false || $version === null ? 0 : max(0, (int) $version);
 
     if ($action === 'sync') {
+        chessGameplayRepairTerminalState($chessDb, $gameId, $userId);
         chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
     }
 
@@ -49,7 +52,9 @@ try {
         if ($promotion !== null && !in_array($promotion, ['q','r','b','n'], true)) {
             chessApiError('invalid_promotion', 'Choose queen, rook, bishop or knight for promotion.', 422);
         }
-        chessApiSuccess(chessGameplaySubmitMove(
+
+        chessGameplayRejectKingCapture($chessDb, $gameId, $userId, $to);
+        chessGameplaySubmitMove(
             $chessDb,
             $gameId,
             $userId,
@@ -57,7 +62,9 @@ try {
             $to,
             $promotion,
             $version
-        ));
+        );
+        chessGameplayRepairTerminalState($chessDb, $gameId, $userId);
+        chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
     }
 
     if (in_array($action, [
