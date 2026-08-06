@@ -6,12 +6,9 @@ require_once dirname(__DIR__, 2) . '/includes/api.php';
 function chessWalletEnsureAccount(mysqli $database, array $config, int $userId): int
 {
     $openingBonus = max(0, (int) ($config['opening_bonus_coins'] ?? 1000));
-
     $database->begin_transaction();
     try {
-        $statement = $database->prepare(
-            'SELECT balance FROM chess_coin_accounts WHERE user_id = ? LIMIT 1 FOR UPDATE'
-        );
+        $statement = $database->prepare('SELECT balance FROM chess_coin_accounts WHERE user_id = ? LIMIT 1 FOR UPDATE');
         $statement->bind_param('i', $userId);
         $statement->execute();
         $row = $statement->get_result()->fetch_assoc();
@@ -22,31 +19,20 @@ function chessWalletEnsureAccount(mysqli $database, array $config, int $userId):
             return max(0, (int) $row['balance']);
         }
 
-        $statement = $database->prepare(
-            'INSERT INTO chess_coin_accounts (user_id, balance, lifetime_earned) VALUES (?, ?, ?)'
-        );
+        $statement = $database->prepare('INSERT INTO chess_coin_accounts (user_id, balance, lifetime_earned) VALUES (?, ?, ?)');
         $statement->bind_param('iii', $userId, $openingBonus, $openingBonus);
         $statement->execute();
         $statement->close();
 
         if ($openingBonus > 0) {
-            $transactionType = 'opening_bonus';
-            $referenceKey = 'opening_bonus:user:' . $userId;
+            $type = 'opening_bonus';
+            $reference = 'opening_bonus:user:' . $userId;
             $notes = 'Opening bonus issued while initializing the permanent wallet';
             $statement = $database->prepare(
                 'INSERT INTO chess_coin_transactions '
-                . '(user_id, transaction_type, amount, balance_after, reference_key, notes) '
-                . 'VALUES (?, ?, ?, ?, ?, ?)'
+                . '(user_id, transaction_type, amount, balance_after, reference_key, notes) VALUES (?, ?, ?, ?, ?, ?)'
             );
-            $statement->bind_param(
-                'isiiss',
-                $userId,
-                $transactionType,
-                $openingBonus,
-                $openingBonus,
-                $referenceKey,
-                $notes
-            );
+            $statement->bind_param('isiiss', $userId, $type, $openingBonus, $openingBonus, $reference, $notes);
             $statement->execute();
             $statement->close();
         }
@@ -54,23 +40,20 @@ function chessWalletEnsureAccount(mysqli $database, array $config, int $userId):
         $database->commit();
         return $openingBonus;
     } catch (Throwable $error) {
-        try {
-            $database->rollback();
-        } catch (Throwable) {
-        }
+        try { $database->rollback(); } catch (Throwable) {}
         throw $error;
     }
 }
 
 function chessWalletSpinCountToday(mysqli $database, int $userId): int
 {
-    $transactionType = 'lucky_wheel';
+    $type = 'lucky_wheel';
     $statement = $database->prepare(
         'SELECT COUNT(*) AS total FROM chess_coin_transactions '
         . 'WHERE user_id = ? AND transaction_type = ? AND created_at >= UTC_DATE() '
         . 'AND created_at < DATE_ADD(UTC_DATE(), INTERVAL 1 DAY)'
     );
-    $statement->bind_param('is', $userId, $transactionType);
+    $statement->bind_param('is', $userId, $type);
     $statement->execute();
     $count = (int) ($statement->get_result()->fetch_assoc()['total'] ?? 0);
     $statement->close();
@@ -82,6 +65,7 @@ try {
     chessApiStartSession($config);
     require dirname(__DIR__, 2) . '/includes/db.php';
     require_once dirname(__DIR__, 2) . '/includes/auth.php';
+    require_once dirname(__DIR__, 2) . '/includes/rooms.php';
 
     $method = chessApiRequireMethod('GET', 'POST');
     $player = chessResolvePlayer($chessDb, $config);
@@ -105,13 +89,11 @@ try {
     chessApiRequireCsrf();
     chessRoomRateLimit('wallet_reward', 1);
     $payload = chessApiJsonBody();
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if ($action !== 'spin') {
+    if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'spin') {
         chessApiError('invalid_wallet_action', 'Unsupported wallet action.', 422);
     }
 
     $rewards = [50, 100, 200, 500, 1000, 2500, 500, 100];
-
     $chessDb->begin_transaction();
     try {
         $used = chessWalletSpinCountToday($chessDb, $userId);
@@ -122,9 +104,7 @@ try {
             ]);
         }
 
-        $wallet = $chessDb->prepare(
-            'SELECT balance FROM chess_coin_accounts WHERE user_id = ? LIMIT 1 FOR UPDATE'
-        );
+        $wallet = $chessDb->prepare('SELECT balance FROM chess_coin_accounts WHERE user_id = ? LIMIT 1 FOR UPDATE');
         $wallet->bind_param('i', $userId);
         $wallet->execute();
         $currentBalance = (int) ($wallet->get_result()->fetch_assoc()['balance'] ?? 0);
@@ -135,39 +115,26 @@ try {
         $newBalance = $currentBalance + $reward;
 
         $update = $chessDb->prepare(
-            'UPDATE chess_coin_accounts SET balance = ?, lifetime_earned = lifetime_earned + ?, updated_at = UTC_TIMESTAMP() '
-            . 'WHERE user_id = ?'
+            'UPDATE chess_coin_accounts SET balance = ?, lifetime_earned = lifetime_earned + ?, updated_at = UTC_TIMESTAMP() WHERE user_id = ?'
         );
         $update->bind_param('iii', $newBalance, $reward, $userId);
         $update->execute();
         $update->close();
 
-        $transactionType = 'lucky_wheel';
-        $referenceKey = 'lucky_wheel:' . $userId . ':' . gmdate('Ymd') . ':' . ($used + 1);
+        $type = 'lucky_wheel';
+        $reference = 'lucky_wheel:' . $userId . ':' . gmdate('Ymd') . ':' . ($used + 1);
         $notes = 'Lucky Wheel reward';
         $transaction = $chessDb->prepare(
             'INSERT INTO chess_coin_transactions '
-            . '(user_id, transaction_type, amount, balance_after, reference_key, notes) '
-            . 'VALUES (?, ?, ?, ?, ?, ?)'
+            . '(user_id, transaction_type, amount, balance_after, reference_key, notes) VALUES (?, ?, ?, ?, ?, ?)'
         );
-        $transaction->bind_param(
-            'isiiss',
-            $userId,
-            $transactionType,
-            $reward,
-            $newBalance,
-            $referenceKey,
-            $notes
-        );
+        $transaction->bind_param('isiiss', $userId, $type, $reward, $newBalance, $reference, $notes);
         $transaction->execute();
         $transaction->close();
 
         $chessDb->commit();
     } catch (Throwable $error) {
-        try {
-            $chessDb->rollback();
-        } catch (Throwable) {
-        }
+        try { $chessDb->rollback(); } catch (Throwable) {}
         throw $error;
     }
 
