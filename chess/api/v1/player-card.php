@@ -3,12 +3,6 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/api.php';
 
-function nnPlayerCardEnsureSocialSchema(mysqli $db): void
-{
-    $db->query("CREATE TABLE IF NOT EXISTS chess_friend_requests (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,sender_id BIGINT UNSIGNED NOT NULL,recipient_id BIGINT UNSIGNED NOT NULL,status ENUM('pending','accepted','declined','cancelled') NOT NULL DEFAULT 'pending',created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),responded_at DATETIME(3) NULL,PRIMARY KEY(id),UNIQUE KEY uq_chess_friend_request_pair(sender_id,recipient_id),KEY idx_chess_friend_recipient_status(recipient_id,status,created_at),CONSTRAINT fk_chess_friend_sender FOREIGN KEY(sender_id) REFERENCES chess_users(id) ON DELETE CASCADE,CONSTRAINT fk_chess_friend_recipient FOREIGN KEY(recipient_id) REFERENCES chess_users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $db->query("CREATE TABLE IF NOT EXISTS chess_private_messages (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,sender_id BIGINT UNSIGNED NOT NULL,recipient_id BIGINT UNSIGNED NOT NULL,message VARCHAR(500) NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),read_at DATETIME(3) NULL,deleted_by_sender_at DATETIME(3) NULL,deleted_by_recipient_at DATETIME(3) NULL,PRIMARY KEY(id),KEY idx_chess_pm_recipient_created(recipient_id,created_at,id),KEY idx_chess_pm_conversation_a(sender_id,recipient_id,created_at,id),KEY idx_chess_pm_conversation_b(recipient_id,sender_id,created_at,id),CONSTRAINT fk_chess_pm_sender FOREIGN KEY(sender_id) REFERENCES chess_users(id) ON DELETE CASCADE,CONSTRAINT fk_chess_pm_recipient FOREIGN KEY(recipient_id) REFERENCES chess_users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-}
-
 function nnPlayerCardTier(int $rating): string
 {
     return match (true) {
@@ -22,11 +16,39 @@ function nnPlayerCardTier(int $rating): string
 
 function nnPlayerCardPublicId(mixed $value): string
 {
-    $id = strtolower(trim((string)$value));
+    $id = strtolower(trim((string) $value));
     if (!preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/', $id)) {
         chessApiError('invalid_player_id', 'The player identifier is invalid.', 422);
     }
     return $id;
+}
+
+function nnFriendRelationship(mysqli $db, int $viewerId, int $targetId): string
+{
+    if ($viewerId === $targetId) return 'self';
+    $stmt = $db->prepare("SELECT requester_id,addressee_id,status FROM chess_friendships WHERE (requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?) ORDER BY id DESC LIMIT 1");
+    $stmt->bind_param('iiii', $viewerId, $targetId, $targetId, $viewerId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$row) return 'none';
+    if ((string)$row['status'] === 'accepted') return 'friends';
+    if ((string)$row['status'] === 'pending') {
+        return (int)$row['requester_id'] === $viewerId ? 'request_sent' : 'request_received';
+    }
+    return 'none';
+}
+
+function nnFindFriendship(mysqli $db, int $a, int $b, bool $forUpdate = false): ?array
+{
+    $sql = "SELECT * FROM chess_friendships WHERE (requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?) ORDER BY id DESC LIMIT 1";
+    if ($forUpdate) $sql .= ' FOR UPDATE';
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('iiii', $a, $b, $b, $a);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc() ?: null;
+    $stmt->close();
+    return $row;
 }
 
 try {
@@ -39,16 +61,14 @@ try {
     $viewer = chessResolvePlayer($chessDb, $config);
     $viewerId = (int)($_SESSION['chess_user_id'] ?? 0);
     if ($viewer === null || $viewerId < 1) {
-        chessApiError('authentication_required', 'Please sign in to view player profiles.', 401);
+        chessApiError('authentication_required', 'Please open NN Chess to view player profiles.', 401);
     }
-
-    nnPlayerCardEnsureSocialSchema($chessDb);
 
     if ($method === 'GET') {
         $publicId = nnPlayerCardPublicId($_GET['player'] ?? '');
         $stmt = $chessDb->prepare(
-            'SELECT u.id,u.public_id,u.display_name,u.avatar_url,u.player_title,u.profile_status,u.country_code,u.birth_date,u.rating,u.games_played,u.games_won,u.games_drawn,u.games_lost,u.account_type,u.status,COALESCE(a.balance,0) AS coin_balance '
-            . 'FROM chess_users u LEFT JOIN chess_coin_accounts a ON a.user_id=u.id WHERE u.public_id=? AND u.status=\'active\' LIMIT 1'
+            "SELECT u.id,u.public_id,u.display_name,u.avatar_url,u.player_title,u.profile_status,u.country_code,u.birth_date,u.rating,u.games_played,u.games_won,u.games_drawn,u.games_lost,u.account_type,u.status,u.last_seen_at,COALESCE(a.balance,0) AS coin_balance "
+            . "FROM chess_users u LEFT JOIN chess_coin_accounts a ON a.user_id=u.id WHERE u.public_id=? AND u.status='active' LIMIT 1"
         );
         $stmt->bind_param('s', $publicId);
         $stmt->execute();
@@ -56,22 +76,7 @@ try {
         $stmt->close();
         if (!$row) chessApiError('player_not_found', 'This player profile is unavailable.', 404);
         $targetId = (int)$row['id'];
-
-        $relationship = 'none';
-        if ($targetId === $viewerId) {
-            $relationship = 'self';
-        } else {
-            $rel = $chessDb->prepare('SELECT sender_id,recipient_id,status FROM chess_friend_requests WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) ORDER BY id DESC LIMIT 1');
-            $rel->bind_param('iiii', $viewerId,$targetId,$targetId,$viewerId);
-            $rel->execute();
-            $rr = $rel->get_result()->fetch_assoc();
-            $rel->close();
-            if ($rr) {
-                if ($rr['status'] === 'accepted') $relationship = 'friends';
-                elseif ($rr['status'] === 'pending' && (int)$rr['sender_id'] === $viewerId) $relationship = 'request_sent';
-                elseif ($rr['status'] === 'pending') $relationship = 'request_received';
-            }
-        }
+        $relationship = nnFriendRelationship($chessDb, $viewerId, $targetId);
 
         $history = [];
         if (($_GET['history'] ?? '') === '1') {
@@ -104,7 +109,8 @@ try {
                 'title'=>(string)($row['player_title'] ?? 'Rookie'), 'status'=>(string)($row['profile_status'] ?? ''),
                 'countryCode'=>(string)($row['country_code'] ?? ''), 'birthDate'=>(string)($row['birth_date'] ?? ''),
                 'rating'=>(int)$row['rating'], 'tier'=>nnPlayerCardTier((int)$row['rating']), 'coinBalance'=>(int)$row['coin_balance'],
-                'gamesPlayed'=>(int)$row['games_played'], 'wins'=>(int)$row['games_won'], 'draws'=>(int)$row['games_drawn'], 'losses'=>(int)$row['games_lost']
+                'gamesPlayed'=>(int)$row['games_played'], 'wins'=>(int)$row['games_won'], 'draws'=>(int)$row['games_drawn'], 'losses'=>(int)$row['games_lost'],
+                'isOnline'=>!empty($row['last_seen_at']) && strtotime((string)$row['last_seen_at'] . ' UTC') >= time() - 120,
             ],
             'relationship'=>$relationship,
             'history'=>$history,
@@ -112,29 +118,78 @@ try {
         ]);
     }
 
-    if (($viewer['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Google or Facebook to use social actions.', 403);
-    }
     chessApiRequireCsrf();
     $body = chessApiJsonBody();
     $publicId = nnPlayerCardPublicId($body['playerId'] ?? '');
-    $stmt = $chessDb->prepare('SELECT id FROM chess_users WHERE public_id=? AND status=\'active\' LIMIT 1');
+    $stmt = $chessDb->prepare("SELECT id FROM chess_users WHERE public_id=? AND status='active' LIMIT 1");
     $stmt->bind_param('s', $publicId); $stmt->execute(); $target = $stmt->get_result()->fetch_assoc(); $stmt->close();
     if (!$target) chessApiError('player_not_found', 'This player profile is unavailable.', 404);
     $targetId = (int)$target['id'];
     if ($targetId === $viewerId) chessApiError('invalid_target', 'This action is not available on your own profile.', 422);
 
     $action = strtolower(trim((string)($body['action'] ?? '')));
-    if ($action === 'add_friend') {
-        $reverse = $chessDb->prepare("SELECT id,status FROM chess_friend_requests WHERE sender_id=? AND recipient_id=? LIMIT 1");
-        $reverse->bind_param('ii', $targetId,$viewerId); $reverse->execute(); $rev=$reverse->get_result()->fetch_assoc(); $reverse->close();
-        if ($rev && $rev['status']==='pending') {
-            $id=(int)$rev['id']; $u=$chessDb->prepare("UPDATE chess_friend_requests SET status='accepted',responded_at=UTC_TIMESTAMP(3) WHERE id=?"); $u->bind_param('i',$id); $u->execute(); $u->close();
-            chessApiSuccess(['relationship'=>'friends','message'=>'Friend request accepted.']);
+    if (in_array($action, ['add_friend','accept_friend','reject_friend','remove_friend'], true)) {
+        $chessDb->begin_transaction();
+        try {
+            $row = nnFindFriendship($chessDb, $viewerId, $targetId, true);
+            if ($action === 'add_friend') {
+                if ($row && (string)$row['status'] === 'accepted') {
+                    $chessDb->commit();
+                    chessApiSuccess(['relationship'=>'friends','message'=>'You are already friends.']);
+                }
+                if ($row && (string)$row['status'] === 'pending' && (int)$row['requester_id'] === $targetId) {
+                    $id = (int)$row['id'];
+                    $u = $chessDb->prepare("UPDATE chess_friendships SET status='accepted',responded_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP() WHERE id=?");
+                    $u->bind_param('i',$id); $u->execute(); $u->close();
+                    $chessDb->commit();
+                    chessApiSuccess(['relationship'=>'friends','message'=>'Friend request accepted.']);
+                }
+                if ($row) {
+                    $id = (int)$row['id'];
+                    $u = $chessDb->prepare("UPDATE chess_friendships SET requester_id=?,addressee_id=?,status='pending',responded_at=NULL,updated_at=UTC_TIMESTAMP() WHERE id=?");
+                    $u->bind_param('iii',$viewerId,$targetId,$id); $u->execute(); $u->close();
+                } else {
+                    $ins = $chessDb->prepare("INSERT INTO chess_friendships(requester_id,addressee_id,status,created_at,updated_at) VALUES(?,?,'pending',UTC_TIMESTAMP(),UTC_TIMESTAMP())");
+                    $ins->bind_param('ii',$viewerId,$targetId); $ins->execute(); $ins->close();
+                }
+                $chessDb->commit();
+                chessApiSuccess(['relationship'=>'request_sent','message'=>'Friend request sent.']);
+            }
+
+            if ($action === 'accept_friend') {
+                if (!$row || (string)$row['status'] !== 'pending' || (int)$row['addressee_id'] !== $viewerId) {
+                    chessApiError('friend_request_not_found','No incoming friend request is waiting.',404);
+                }
+                $id=(int)$row['id'];
+                $u=$chessDb->prepare("UPDATE chess_friendships SET status='accepted',responded_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP() WHERE id=?");
+                $u->bind_param('i',$id); $u->execute(); $u->close();
+                $chessDb->commit();
+                chessApiSuccess(['relationship'=>'friends','message'=>'Friend request accepted.']);
+            }
+
+            if ($action === 'reject_friend') {
+                if ($row) {
+                    $id=(int)$row['id'];
+                    $d=$chessDb->prepare('DELETE FROM chess_friendships WHERE id=?');
+                    $d->bind_param('i',$id); $d->execute(); $d->close();
+                }
+                $chessDb->commit();
+                chessApiSuccess(['relationship'=>'none','message'=>'Friend request rejected.']);
+            }
+
+            if ($action === 'remove_friend') {
+                if ($row) {
+                    $id=(int)$row['id'];
+                    $d=$chessDb->prepare('DELETE FROM chess_friendships WHERE id=?');
+                    $d->bind_param('i',$id); $d->execute(); $d->close();
+                }
+                $chessDb->commit();
+                chessApiSuccess(['relationship'=>'none','message'=>'Friend removed.']);
+            }
+        } catch (Throwable $error) {
+            try { $chessDb->rollback(); } catch (Throwable) {}
+            throw $error;
         }
-        $ins=$chessDb->prepare("INSERT INTO chess_friend_requests(sender_id,recipient_id,status,created_at) VALUES(?,?,'pending',UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE status=IF(status='accepted','accepted','pending'),created_at=UTC_TIMESTAMP(3),responded_at=NULL");
-        $ins->bind_param('ii',$viewerId,$targetId); $ins->execute(); $ins->close();
-        chessApiSuccess(['relationship'=>'request_sent','message'=>'Friend request sent.']);
     }
 
     if ($action === 'send_pm') {
