@@ -16,7 +16,7 @@ try {
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
 
     if ($userId < 1 || $player === null) {
-        chessApiError('authentication_required', 'Please sign in to use friend tables.', 401);
+        chessApiError('authentication_required', 'Please open NN Chess to use friend tables.', 401);
     }
 
     if ($method === 'GET') {
@@ -65,7 +65,6 @@ try {
     }
 
     chessApiRequireCsrf();
-    chessRoomRequirePermanentAccount($player);
     chessRoomRateLimit('friend_table_action', 1);
     $payload = chessApiJsonBody();
     $action = strtolower(trim((string) ($payload['action'] ?? 'join')));
@@ -97,7 +96,7 @@ try {
             if ((string) $room['status'] !== 'waiting') {
                 chessApiError('table_unavailable', 'This table is no longer waiting for an opponent.', 409);
             }
-            if ((string) $room['owner_status'] !== 'active' || (string) $room['owner_account_type'] === 'guest') {
+            if ((string) $room['owner_status'] !== 'active') {
                 chessApiError('owner_unavailable', 'The table owner is no longer available.', 409);
             }
 
