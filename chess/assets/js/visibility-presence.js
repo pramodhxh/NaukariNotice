@@ -5,11 +5,12 @@
 
     const onFriendPage = /\/chess\/play-friend\.php$/i.test(window.location.pathname);
     if (document.readyState === 'loading') {
+        const writeScript = src => document.write('<script src="' + src + '"></' + 'script>');
         if (onFriendPage) {
-            document.write('<script src="assets/js/guest-capabilities.js?v=20260808-2"><\\/script>');
-            document.write('<script src="assets/js/direct-friend-invite.js?v=20260808-2"><\\/script>');
+            writeScript('assets/js/guest-capabilities.js?v=20260808-2');
+            writeScript('assets/js/direct-friend-invite.js?v=20260808-3');
         } else {
-            document.write('<script src="assets/js/friend-invite-notifier.js?v=20260808-1"><\\/script>');
+            writeScript('assets/js/friend-invite-notifier.js?v=20260808-1');
         }
     }
 
