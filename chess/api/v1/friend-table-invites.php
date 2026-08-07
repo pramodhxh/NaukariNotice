@@ -14,8 +14,8 @@ try {
     $method = chessApiRequireMethod('GET', 'POST');
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    if ($userId < 1 || $player === null || ($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Google or Facebook to use friend invitations.', 403);
+    if ($userId < 1 || $player === null) {
+        chessApiError('authentication_required', 'Please open NN Chess to use friend invitations.', 401);
     }
 
     if ($method === 'GET') {
@@ -108,7 +108,7 @@ try {
         $recipientStatement->execute();
         $recipient = $recipientStatement->get_result()->fetch_assoc();
         $recipientStatement->close();
-        if (!$recipient || (string) $recipient['status'] !== 'active' || (string) $recipient['account_type'] === 'guest') {
+        if (!$recipient || (string) $recipient['status'] !== 'active') {
             chessApiError('friend_unavailable', 'This friend is not available for an invitation.', 409);
         }
         $recipientId = (int) $recipient['id'];
