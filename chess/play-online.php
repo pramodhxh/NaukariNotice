@@ -28,9 +28,9 @@ try {
 
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    if ($player === null || $userId < 1 || ($player['accountType'] ?? 'guest') === 'guest') {
+    if ($player === null || $userId < 1) {
         http_response_code(401);
-        throw new RuntimeException('Connect Google or Facebook to open an online match.');
+        throw new RuntimeException('Open a chess player session to continue this online match.');
     }
     $gamePublicId = chessGameplayValidatePublicId($_GET['game'] ?? '');
     $game = chessGameplayLoadGame($chessDb, $gamePublicId, $userId, false);
