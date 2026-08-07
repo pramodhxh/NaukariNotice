@@ -156,7 +156,7 @@ try {
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
     if ($userId < 1 || $player === null) {
-        chessApiError('authentication_required', 'Please sign in before using Quick Play.', 401);
+        chessApiError('authentication_required', 'Open a chess player session before using Quick Play.', 401);
     }
     chessRoomRequirePermanentAccount($player);
 
@@ -266,7 +266,7 @@ try {
                 . 'LEFT JOIN chess_coin_accounts a ON a.user_id = r.created_by '
                 . "WHERE r.status = 'waiting' AND r.visibility = 'public' AND r.created_by <> ? "
                 . 'AND r.entry_coins <= ? AND COALESCE(a.balance, 0) >= r.entry_coins '
-                . "AND u.status = 'active' AND u.account_type <> 'guest' "
+                . "AND u.status = 'active' "
                 . 'AND ' . chessFriendWaitingRoomFreshCondition('r', 'u') . ' '
                 . "AND NOT EXISTS (SELECT 1 FROM chess_room_join_requests j WHERE j.room_id = r.id AND j.status = 'countdown') "
                 . "AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.status = 'active' "
