@@ -123,6 +123,15 @@
         if (overlay) overlay.hidden = true;
     }
 
+    function loadUnreadBadge() {
+        if (window.NNPrivateMessageGearBadge || document.querySelector('script[data-nn-pm-gear-badge]')) return;
+        const script = document.createElement('script');
+        script.src = 'assets/js/private-message-gear-badge.js?v=20260807-1';
+        script.async = true;
+        script.dataset.nnPmGearBadge = '1';
+        document.head.appendChild(script);
+    }
+
     document.addEventListener('click', event => {
         const gear = event.target.closest('[data-board-settings]');
         if (!gear) return;
@@ -134,4 +143,5 @@
 
     build();
     window.NNSettingsMenu = Object.freeze({ open, close });
+    loadUnreadBadge();
 })();
