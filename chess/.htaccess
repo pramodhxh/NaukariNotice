@@ -6,12 +6,6 @@ Options -Indexes
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
-
-    <FilesMatch "^(player-session|quick-play|public-chat)\.js$">
-        Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-        Header always set Pragma "no-cache"
-        Header always set Expires "0"
-    </FilesMatch>
 </IfModule>
 
 <FilesMatch "(^config\.local\.php$|.*\.(sql|log|bak|md)$)">
