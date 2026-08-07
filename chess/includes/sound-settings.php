@@ -37,7 +37,8 @@
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
 <script src="assets/js/public-chat.js?v=20260807-7" data-nn-public-chat></script>
 <script src="assets/js/self-profile-card.js?v=20260807-1" data-nn-self-profile-card></script>
-<script src="assets/js/other-profile-card.js?v=20260807-1" data-nn-other-profile-card></script>
+<script src="assets/js/other-profile-card.js?v=20260808-1" data-nn-other-profile-card></script>
+<script src="assets/js/friend-system.js?v=20260808-1" data-nn-friend-system></script>
 <script src="assets/js/private-messages.js?v=20260807-5" data-nn-private-messages></script>
 <script src="assets/js/private-message-receive-watch.js?v=20260807-1" data-nn-private-message-receive-watch></script>
 <script src="assets/js/private-messages-theme.js?v=20260807-3" data-nn-private-messages-theme></script>
@@ -108,8 +109,6 @@ if ($nnQuickPlayScript):
 
     if (isAndroidShell || !isTouchDevice || !isLandingPage) return;
 
-    // Disable the older custom gesture scripts before their external files load.
-    // Chrome will own the downward overscroll gesture and show its native spinner.
     window.__NN_CHROME_LANDING_REFRESH__ = true;
     window.__NN_CHESS_PULL_REFRESH__ = true;
 
