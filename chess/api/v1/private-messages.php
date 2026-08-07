@@ -37,8 +37,8 @@ try {
     $method = chessApiRequireMethod('GET', 'POST');
     $viewer = chessResolvePlayer($chessDb, $config);
     $viewerId = (int)($_SESSION['chess_user_id'] ?? 0);
-    if ($viewer === null || $viewerId < 1 || ($viewer['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Google or Facebook to use private messages.', 403);
+    if ($viewer === null || $viewerId < 1) {
+        chessApiError('authentication_required', 'Open a chess player session to use private messages.', 401);
     }
 
     nnPrivateMessagesEnsureSchema($chessDb);
@@ -91,9 +91,6 @@ try {
             ]);
         }
 
-        // Inbox mode: one row per player/conversation, using the latest visible
-        // message as the preview. Older messages from that same player are shown
-        // only after the conversation is opened.
         $before = max(0, (int)($_GET['before'] ?? 0));
         $limit = 12;
         $sql = "SELECT c.latest_id AS id,c.unread_count,pm.sender_id,pm.recipient_id,pm.message,pm.created_at,pm.read_at,"
