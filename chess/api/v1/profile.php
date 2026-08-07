@@ -13,7 +13,7 @@ try {
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
     if ($player === null || $userId < 1) {
-        chessApiError('authentication_required', 'Please sign in to view your chess profile.', 401);
+        chessApiError('authentication_required', 'Open a chess player session to view your profile.', 401);
     }
 
     if ($method === 'GET') {
@@ -21,9 +21,6 @@ try {
     }
 
     chessApiRequireCsrf();
-    if (($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Facebook or Google before editing your profile.', 403);
-    }
 
     $payload = chessApiJsonBody();
     $displayName = trim(preg_replace('/\s+/u', ' ', (string) ($payload['displayName'] ?? '')) ?? '');
