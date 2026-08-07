@@ -34,7 +34,6 @@
     </section>
 </div>
 
-<script src="assets/js/player-session.js?v=20260808-10" data-nn-player-session-bootstrap></script>
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
 <script src="assets/js/public-chat.js?v=20260807-7" data-nn-public-chat></script>
 <script src="assets/js/self-profile-card.js?v=20260807-1" data-nn-self-profile-card></script>
