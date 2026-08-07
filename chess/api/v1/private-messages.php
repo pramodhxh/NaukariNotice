@@ -91,20 +91,32 @@ try {
             ]);
         }
 
+        // Inbox mode: one row per player/conversation, using the latest visible
+        // message as the preview. Older messages from that same player are shown
+        // only after the conversation is opened.
         $before = max(0, (int)($_GET['before'] ?? 0));
         $limit = 12;
-        $sql = "SELECT pm.id,pm.sender_id,pm.recipient_id,pm.message,pm.created_at,pm.read_at,"
+        $sql = "SELECT c.latest_id AS id,c.unread_count,pm.sender_id,pm.recipient_id,pm.message,pm.created_at,pm.read_at,"
             . "u.public_id AS other_public_id,u.display_name AS other_name,u.avatar_url AS other_avatar "
-            . "FROM chess_private_messages pm "
-            . "INNER JOIN chess_users u ON u.id=IF(pm.sender_id=?,pm.recipient_id,pm.sender_id) "
-            . "WHERE (pm.sender_id=? OR pm.recipient_id=?) "
-            . "AND ((pm.sender_id=? AND pm.deleted_by_sender_at IS NULL) OR (pm.recipient_id=? AND pm.deleted_by_recipient_at IS NULL)) ";
-        if ($before > 0) $sql .= "AND pm.id<? ";
-        $sql .= "ORDER BY pm.id DESC LIMIT " . ($limit + 1);
+            . "FROM ("
+            . "SELECT IF(sender_id=?,recipient_id,sender_id) AS other_id,MAX(id) AS latest_id,"
+            . "SUM(CASE WHEN recipient_id=? AND read_at IS NULL THEN 1 ELSE 0 END) AS unread_count "
+            . "FROM chess_private_messages "
+            . "WHERE (sender_id=? OR recipient_id=?) "
+            . "AND ((sender_id=? AND deleted_by_sender_at IS NULL) OR (recipient_id=? AND deleted_by_recipient_at IS NULL)) "
+            . "GROUP BY other_id"
+            . ") c "
+            . "INNER JOIN chess_private_messages pm ON pm.id=c.latest_id "
+            . "INNER JOIN chess_users u ON u.id=c.other_id AND u.status='active' ";
+        if ($before > 0) $sql .= "WHERE c.latest_id<? ";
+        $sql .= "ORDER BY c.latest_id DESC LIMIT " . ($limit + 1);
 
         $stmt = $chessDb->prepare($sql);
-        if ($before > 0) $stmt->bind_param('iiiiii', $viewerId,$viewerId,$viewerId,$viewerId,$viewerId,$before);
-        else $stmt->bind_param('iiiii', $viewerId,$viewerId,$viewerId,$viewerId,$viewerId);
+        if ($before > 0) {
+            $stmt->bind_param('iiiiiii', $viewerId,$viewerId,$viewerId,$viewerId,$viewerId,$viewerId,$before);
+        } else {
+            $stmt->bind_param('iiiiii', $viewerId,$viewerId,$viewerId,$viewerId,$viewerId,$viewerId);
+        }
         $stmt->execute();
         $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
@@ -114,12 +126,14 @@ try {
         $messages = [];
         foreach ($rows as $row) {
             $incoming = (int)$row['recipient_id'] === $viewerId;
+            $unreadCount = max(0, (int)($row['unread_count'] ?? 0));
             $messages[] = [
                 'id'=>(int)$row['id'],
                 'direction'=>$incoming ? 'incoming' : 'outgoing',
                 'message'=>(string)$row['message'],
                 'createdAt'=>(string)$row['created_at'],
-                'read'=>$incoming ? !empty($row['read_at']) : true,
+                'read'=>$unreadCount === 0,
+                'unreadCount'=>$unreadCount,
                 'player'=>[
                     'id'=>(string)$row['other_public_id'],
                     'displayName'=>(string)$row['other_name'],
