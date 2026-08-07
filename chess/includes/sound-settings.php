@@ -35,7 +35,7 @@
 </div>
 
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
-<script src="assets/js/public-chat.js?v=20260807-6" data-nn-public-chat></script>
+<script src="assets/js/public-chat.js?v=20260807-7" data-nn-public-chat></script>
 <script src="assets/js/self-profile-card.js?v=20260807-1" data-nn-self-profile-card></script>
 <script src="assets/js/other-profile-card.js?v=20260807-1" data-nn-other-profile-card></script>
 <script src="assets/js/private-messages.js?v=20260807-5" data-nn-private-messages></script>
@@ -44,6 +44,7 @@
 <script src="assets/js/private-message-mobile-compact.js?v=20260807-2" data-nn-private-message-mobile-compact></script>
 <script src="assets/js/private-message-mobile-keyboard.js?v=20260807-2" data-nn-private-message-mobile-keyboard></script>
 <script src="assets/js/settings-menu.js?v=20260807-4" data-nn-settings-menu></script>
+<script src="assets/js/guest-capabilities.js?v=20260807-1" data-nn-guest-capabilities></script>
 
 <?php
 $nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
