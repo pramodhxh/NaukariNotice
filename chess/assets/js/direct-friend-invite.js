@@ -3,17 +3,25 @@
     if (window.NNDirectFriendInvite) return;
 
     const tablesEndpoint = 'api/v1/friend-tables.php';
+    const tableEndpoint = 'api/v1/friend-table.php';
     const invitesEndpoint = 'api/v1/friend-table-invites.php';
     const params = new URLSearchParams(window.location.search);
     let targetId = String(params.get('friend') || '').trim();
+    const joinRoomId = String(params.get('joinRoom') || '').trim();
+    const joinCode = String(params.get('code') || '').replace(/\D/g,'').slice(0,6);
     try { targetId = targetId || String(sessionStorage.getItem('nn_friend_invite_target') || '').trim(); } catch (e) {}
     let busy = false;
     let sent = false;
+    let joined = false;
     let timer = 0;
 
     function csrf() { return String(window.NNChessSession?.getCsrfToken?.() || ''); }
+    async function ensureSession() {
+        if (csrf() && window.NNChessSession?.getPlayer?.()) return;
+        await window.NNChessSession?.refresh?.().catch(() => {});
+    }
     async function api(url, method = 'GET', body = null) {
-        if (body !== null && !csrf()) await window.NNChessSession?.refresh?.().catch(() => {});
+        if (body !== null) await ensureSession();
         const headers = { Accept:'application/json' };
         if (body !== null) {
             headers['Content-Type'] = 'application/json';
@@ -87,17 +95,44 @@
         }
     }
 
+    async function tryJoin() {
+        if (!joinRoomId || joined || busy || document.visibilityState === 'hidden') return;
+        busy = true;
+        try {
+            const data = await api(tableEndpoint, 'POST', { action:'join', roomId:joinRoomId, tableCode:joinCode });
+            joined = true;
+            params.delete('joinRoom'); params.delete('code');
+            const clean = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+            window.history.replaceState({}, '', clean);
+            const request = data.joinRequest || {};
+            if (request.id) {
+                toast('Invite accepted. Starting match countdown…');
+                window.setTimeout(() => {
+                    const modal = document.getElementById('countdownModal');
+                    if (!modal || modal.hidden) window.location.reload();
+                }, 700);
+            }
+        } catch (error) {
+            if (!['rate_limited'].includes(error.code)) toast(error.message);
+        } finally {
+            busy = false;
+        }
+    }
+
     function start() {
-        if (!targetId) return;
-        addTargetNotice();
+        if (targetId) addTargetNotice();
         window.clearInterval(timer);
-        timer = window.setInterval(trySend, 1200);
-        void trySend();
+        timer = window.setInterval(() => {
+            if (joinRoomId && !joined) void tryJoin();
+            else if (targetId && !sent) void trySend();
+        }, 1200);
+        if (joinRoomId) void tryJoin();
+        else if (targetId) void trySend();
     }
 
     window.addEventListener('nn:player-session', event => { if (event.detail?.player) start(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void trySend(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') start(); });
     start();
 
-    window.NNDirectFriendInvite = Object.freeze({ trySend, getTarget:() => targetId });
+    window.NNDirectFriendInvite = Object.freeze({ trySend, tryJoin, getTarget:() => targetId });
 })();
