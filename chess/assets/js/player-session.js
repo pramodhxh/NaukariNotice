@@ -11,11 +11,8 @@
     let csrfToken = '';
     let currentPlayer = null;
     let loginProviders = { google: false, facebook: false };
-    let refreshPromise = null;
-    let retryTimer = 0;
 
     let quickPlayLoadPromise = null;
-    let publicChatLoadPromise = null;
 
     function findScript(selector, pathname) {
         const marked = document.querySelector(selector);
@@ -102,7 +99,7 @@
             pathname:'/chess/assets/js/piece-assets.js',
             ready:() => Boolean(window.NNChessPieces)
         }).then(() => ensureScript({
-            src:'assets/js/quick-play.js?v=20260808-4',
+            src:'assets/js/quick-play.js?v=20260804-6',
             selector:'script[data-nn-quick-play]',
             datasetKey:'nnQuickPlay',
             pathname:'/chess/assets/js/quick-play.js',
@@ -114,24 +111,7 @@
         return quickPlayLoadPromise;
     }
 
-    function loadPublicChat() {
-        if (window.NNPublicChat) return Promise.resolve(window.NNPublicChat);
-        if (publicChatLoadPromise) return publicChatLoadPromise;
-        publicChatLoadPromise = ensureScript({
-            src:'assets/js/public-chat.js?v=20260808-8',
-            selector:'script[data-nn-public-chat]',
-            datasetKey:'nnPublicChat',
-            pathname:'/chess/assets/js/public-chat.js',
-            ready:() => Boolean(window.NNPublicChat)
-        }).catch(error => {
-            publicChatLoadPromise = null;
-            throw error;
-        });
-        return publicChatLoadPromise;
-    }
-
     void loadPullToRefresh();
-    void loadPublicChat();
 
     function publishState(state, player = null) {
         document.documentElement.dataset.playerSession = state;
@@ -175,18 +155,12 @@
     }
 
     function renderPlayer(player) {
-        const rawAccountType = String(player?.accountType || 'guest');
-        const isGuest = rawAccountType === 'guest';
-        if (isGuest && player && typeof player === 'object') {
-            player.accountType = 'persistent_guest';
-            player.isPersistentGuest = true;
-        }
         currentPlayer = player;
         const profile = document.querySelector('.profile-orb');
         const displayName = String(player?.displayName || 'Guest Player');
         const rating = Number(player?.rating) || 1200;
         const title = String(player?.title || 'Rookie');
-        const accountType = rawAccountType;
+        const accountType = String(player?.accountType || 'guest');
 
         if (profile) {
             profile.setAttribute('aria-label', 'Open account for ' + displayName + ', rating ' + rating);
@@ -207,6 +181,7 @@
         const accountTitle = document.getElementById('accountTitle');
         const socialLoginActions = document.querySelector('#accountModal .social-login-actions');
         const accountSecurityNote = document.querySelector('#accountModal .account-security-note');
+        const isGuest = accountType === 'guest';
         if (accountName) accountName.textContent = displayName;
         if (accountMeta) accountMeta.textContent = title + ' · Rating ' + rating + ' · ' + Number(player?.coinBalance || 0).toLocaleString('en-IN') + ' coins';
         if (accountAvatar) renderAvatar(accountAvatar, player);
@@ -215,7 +190,7 @@
         if (accountSecurityNote) accountSecurityNote.hidden = !isGuest;
         if (accountCopy) {
             accountCopy.textContent = isGuest
-                ? 'Secure this persistent guest profile for cross-device recovery. Your coins, rating, settings and match history already stay with this guest on this browser.'
+                ? 'Secure this temporary player permanently. Your coins, rating, settings and future match history will stay with the same account.'
                 : 'Your progress is permanently connected with ' + accountType.charAt(0).toUpperCase() + accountType.slice(1) + '.';
         }
 
@@ -276,7 +251,7 @@
         return payload.data || {};
     }
 
-    async function runRefresh() {
+    async function refresh() {
         publishState('loading');
         const session = await request('GET');
         csrfToken = String(session.csrfToken || '');
@@ -299,14 +274,6 @@
         return created.player;
     }
 
-    function refresh() {
-        if (refreshPromise) return refreshPromise;
-        refreshPromise = runRefresh().finally(() => {
-            refreshPromise = null;
-        });
-        return refreshPromise;
-    }
-
     async function logout() {
         if (!csrfToken) await refresh();
         const session = await request('DELETE', {});
@@ -326,8 +293,8 @@
 
     void loadQuickPlay();
 
-    // Legacy social-account gates are intentionally bypassed for remembered
-    // persistent guest profiles. Gmail/Facebook remain optional recovery links.
+    // Public lobby/chat can be viewed as a guest, but starting a match or
+    // sending a message requires a permanent social account.
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-account-required]');
         const socialLoginReady = loginProviders.google === true || loginProviders.facebook === true;
@@ -337,54 +304,20 @@
         document.querySelector('[data-modal="accountModal"]')?.click();
     }, true);
 
-    // Recover a missing player session before Quick Play or Public Chat decide
-    // that the visitor is anonymous. This also covers restored mobile tabs.
-    document.addEventListener('click', event => {
-        if (currentPlayer) return;
-        const quick = event.target.closest('[data-table-mode="quick"]');
-        const messages = event.target.closest('[data-feature-label="Messages"], [aria-label="Messages"]');
-        if (!quick && !messages) return;
-
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        refresh().then(() => {
-            if (!currentPlayer) return;
-            if (quick) {
-                loadQuickPlay().then(() => window.NNQuickPlay?.start?.()).catch(() => {});
-            } else {
-                loadPublicChat().then(() => window.NNPublicChat?.open?.()).catch(() => {});
-            }
-        }).catch(() => {
-            publishState('offline');
-        });
-    }, true);
-
+    // The approved Play With Friend workflow lives on its own responsive screen.
+    // Guest clicks are handled by the account-required listener above.
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-table-mode="friend"]');
-        if (!action || !currentPlayer) return;
+        if (!action || String(currentPlayer?.accountType || 'guest') === 'guest') return;
         event.preventDefault();
         event.stopImmediatePropagation();
         window.location.href = 'play-friend.php';
     }, true);
-
-    function scheduleBootstrapRetry(attempt) {
-        window.clearTimeout(retryTimer);
-        if (currentPlayer || attempt > 4) return;
-        retryTimer = window.setTimeout(() => {
-            refresh().then(() => {
-                if (!currentPlayer) scheduleBootstrapRetry(attempt + 1);
-            }).catch(() => {
-                publishState('offline');
-                scheduleBootstrapRetry(attempt + 1);
-            });
-        }, Math.min(5000, 700 * attempt));
-    }
 
     refresh().catch(() => {
         const profile = document.querySelector('.profile-orb');
         if (profile) profile.title = 'Player service temporarily unavailable';
         publishState('offline');
         showLoginResult();
-        scheduleBootstrapRetry(1);
     });
 })();
