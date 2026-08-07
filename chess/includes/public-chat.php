@@ -99,13 +99,12 @@ function chessPublicChatSend(mysqli $database, int $userId, string $message): ar
 {
     chessEnsurePublicChatSchema($database);
 
+    $cutoff = gmdate('Y-m-d H:i:s', time() - CHESS_PUBLIC_CHAT_RATE_WINDOW_SECONDS);
     $rate = $database->prepare(
         'SELECT COUNT(*) AS recent_count FROM chess_public_chat_messages '
-        . 'WHERE user_id = ? AND deleted_at IS NULL '
-        . 'AND created_at >= DATE_SUB(UTC_TIMESTAMP(3), INTERVAL ? SECOND)'
+        . 'WHERE user_id = ? AND deleted_at IS NULL AND created_at >= ?'
     );
-    $window = CHESS_PUBLIC_CHAT_RATE_WINDOW_SECONDS;
-    $rate->bind_param('ii', $userId, $window);
+    $rate->bind_param('is', $userId, $cutoff);
     $rate->execute();
     $recent = (int) ($rate->get_result()->fetch_assoc()['recent_count'] ?? 0);
     $rate->close();
