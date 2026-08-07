@@ -3,6 +3,16 @@
 
     if (window.NNChessVisibilityGuard) return;
 
+    const onFriendPage = /\/chess\/play-friend\.php$/i.test(window.location.pathname);
+    if (document.readyState === 'loading') {
+        if (onFriendPage) {
+            document.write('<script src="assets/js/guest-capabilities.js?v=20260808-2"><\\/script>');
+            document.write('<script src="assets/js/direct-friend-invite.js?v=20260808-2"><\\/script>');
+        } else {
+            document.write('<script src="assets/js/friend-invite-notifier.js?v=20260808-1"><\\/script>');
+        }
+    }
+
     const originalFetch = window.fetch.bind(window);
     const guardedApiPattern = /\/api\/v1\/(?:quick-play|friend-table|friend-tables|friend-table-invites)\.php(?:[?#]|$)/i;
     let awaySentForCurrentHiddenState = false;
@@ -31,8 +41,6 @@
             return originalFetch(input, init);
         }
 
-        // Hidden mobile tabs can keep JavaScript timers alive for a few seconds.
-        // Never let those background polls refresh a waiting player's heartbeat.
         if (!pageIsVisible()) {
             return Promise.reject(new DOMException('Matchmaking paused while the page is hidden.', 'AbortError'));
         }
@@ -70,10 +78,7 @@
                 'X-CSRF-Token': token
             },
             body: JSON.stringify({ action: 'away' })
-        }).catch(() => {
-            // If the final request is interrupted, blocked background polling and
-            // the server countdown heartbeat guard still prevent game creation.
-        });
+        }).catch(() => {});
     }
 
     function markVisible() {
