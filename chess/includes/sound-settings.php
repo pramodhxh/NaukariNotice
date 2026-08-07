@@ -38,7 +38,7 @@
 <script src="assets/js/public-chat.js?v=20260807-5" data-nn-public-chat></script>
 <script src="assets/js/self-profile-card.js?v=20260807-1" data-nn-self-profile-card></script>
 <script src="assets/js/other-profile-card.js?v=20260807-1" data-nn-other-profile-card></script>
-<script src="assets/js/private-messages.js?v=20260807-4" data-nn-private-messages></script>
+<script src="assets/js/private-messages.js?v=20260807-5" data-nn-private-messages></script>
 <script src="assets/js/settings-menu.js?v=20260807-2" data-nn-settings-menu></script>
 
 <?php
