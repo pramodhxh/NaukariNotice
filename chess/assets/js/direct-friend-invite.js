@@ -14,6 +14,8 @@
     let sent = false;
     let joined = false;
     let timer = 0;
+    let countdownTimer = 0;
+    let countdownPoll = 0;
 
     function csrf() { return String(window.NNChessSession?.getCsrfToken?.() || ''); }
     async function ensureSession() {
@@ -95,6 +97,48 @@
         }
     }
 
+    function parseUtc(value) {
+        const text = String(value || '').trim().replace(' ', 'T');
+        if (!text) return NaN;
+        return Date.parse(text.endsWith('Z') ? text : text + 'Z');
+    }
+
+    function beginDirectCountdown(request) {
+        if (!request?.id) return;
+        const modal = document.getElementById('countdownModal');
+        const number = document.getElementById('countdownNumber');
+        const opponent = document.getElementById('countdownOpponent');
+        if (modal) modal.hidden = false;
+        if (opponent) opponent.textContent = (request.opponent?.displayName || 'Opponent') + ' · Rating ' + Number(request.opponent?.rating || 1200);
+
+        const update = () => {
+            const end = parseUtc(request.countdownEndsAt);
+            const remaining = Number.isFinite(end) ? Math.max(0, end - Date.now()) : 0;
+            if (number) number.textContent = String(Math.max(0, Math.ceil(remaining / 1000)));
+        };
+        update();
+        window.clearInterval(countdownTimer);
+        countdownTimer = window.setInterval(update, 100);
+        window.clearInterval(countdownPoll);
+        countdownPoll = window.setInterval(async () => {
+            try {
+                const data = await api(tableEndpoint + '?requestId=' + encodeURIComponent(request.id));
+                const current = data.joinRequest || {};
+                if (current.status === 'started' && current.gameId) {
+                    window.clearInterval(countdownTimer); window.clearInterval(countdownPoll);
+                    if (number) number.textContent = 'GO';
+                    window.setTimeout(() => { window.location.href = 'play-online.php?game=' + encodeURIComponent(current.gameId); }, 250);
+                    return;
+                }
+                if (['cancelled','rejected','expired','failed'].includes(current.status)) {
+                    window.clearInterval(countdownTimer); window.clearInterval(countdownPoll);
+                    if (modal) modal.hidden = true;
+                    toast('This match invitation is no longer available.');
+                }
+            } catch (e) {}
+        }, 450);
+    }
+
     async function tryJoin() {
         if (!joinRoomId || joined || busy || document.visibilityState === 'hidden') return;
         busy = true;
@@ -107,10 +151,7 @@
             const request = data.joinRequest || {};
             if (request.id) {
                 toast('Invite accepted. Starting match countdown…');
-                window.setTimeout(() => {
-                    const modal = document.getElementById('countdownModal');
-                    if (!modal || modal.hidden) window.location.reload();
-                }, 700);
+                beginDirectCountdown(request);
             }
         } catch (error) {
             if (!['rate_limited'].includes(error.code)) toast(error.message);
