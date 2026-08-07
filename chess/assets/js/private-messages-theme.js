@@ -85,31 +85,32 @@
         max-width:82%!important;
         margin:0 0 11px!important;
         padding:8px 10px 7px!important;
-        border:1px solid rgba(187,157,119,.12);
-        border-radius:3px 12px 12px 12px!important;
-        background:linear-gradient(145deg,#62584e,#51483f)!important;
-        box-shadow:0 3px 8px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035)!important
+        border:1px solid rgba(187,157,119,.18);
+        border-radius:4px 12px 12px 12px!important;
+        background:linear-gradient(145deg,#61584f,#4c453e)!important;
+        box-shadow:0 3px 8px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)!important
     }
     .nn-pm-bubble.incoming:before{
         content:'';
         position:absolute;
         left:-5px;
         top:0;
-        border-top:8px solid #62584e;
+        border-top:8px solid #61584f;
         border-left:6px solid transparent
     }
     .nn-pm-bubble.outgoing{
         margin-left:auto!important;
-        border-radius:12px 3px 12px 12px!important;
-        background:linear-gradient(145deg,#574638,#44372d)!important;
-        border-color:rgba(222,175,104,.16)!important
+        border-radius:12px 4px 12px 12px!important;
+        background:linear-gradient(145deg,#9a742f,#6f4d20)!important;
+        border-color:rgba(244,199,104,.48)!important;
+        box-shadow:0 3px 9px rgba(0,0,0,.24),inset 0 1px rgba(255,236,180,.13)!important
     }
     .nn-pm-bubble.outgoing:after{
         content:'';
         position:absolute;
         right:-5px;
         top:0;
-        border-top:8px solid #574638;
+        border-top:8px solid #9a742f;
         border-right:6px solid transparent
     }
     .nn-pm-bubble-meta{
@@ -118,10 +119,13 @@
         justify-content:flex-end!important
     }
     .nn-pm-bubble-time{
-        color:#b8aa98!important;
+        color:#c4b8aa!important;
         font-size:8px!important;
         letter-spacing:.1px;
         opacity:.9
+    }
+    .nn-pm-bubble.outgoing .nn-pm-bubble-time{
+        color:#f3d99e!important;
     }
     .nn-pm-bubble-text{
         color:#fff8ee!important;
@@ -131,8 +135,9 @@
         text-shadow:0 1px rgba(0,0,0,.18)
     }
     .nn-pm-bubble.outgoing .nn-pm-bubble-text{
-        color:#fff4dd!important;
-        text-align:left!important
+        color:#fffaf0!important;
+        text-align:left!important;
+        text-shadow:0 1px rgba(63,39,8,.28)
     }
     .nn-pm-status:not(:empty){
         padding:4px 8px!important;
