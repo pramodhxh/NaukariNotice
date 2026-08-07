@@ -26,7 +26,7 @@
             </label>
             <label class="sound-volume-row">
                 <span><b>Effects Volume</b><output data-volume-output="effects">100%</output></span>
-                <input type="range" min="0" max="100" step="5" value="100" data-volume-control="effects" aria-label="Sound effects volume">
+                <input type="range" min="0" max="100" step="5" value="100" data-volume-control="effects" aria-label="Effects volume">
             </label>
         </div>
         <p class="sound-current-status" data-sound-status role="status" aria-live="polite"></p>
@@ -35,6 +35,7 @@
 </div>
 
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
+<script src="assets/js/public-chat.js?v=20260807-1" data-nn-public-chat></script>
 
 <?php
 $nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
