@@ -13,8 +13,8 @@ try {
     chessApiRequireCsrf();
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    if ($player === null || $userId < 1 || ($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Facebook or Google before uploading a picture.', 403);
+    if ($player === null || $userId < 1) {
+        chessApiError('authentication_required', 'Open a chess player session before uploading a picture.', 401);
     }
 
     $upload = $_FILES['avatar'] ?? null;
@@ -88,4 +88,3 @@ try {
     error_log('[NN Chess Avatar][' . chessApiRequestId() . '] ' . $error->getMessage());
     chessApiError('service_unavailable', 'The profile picture service is temporarily unavailable.', 503);
 }
-
