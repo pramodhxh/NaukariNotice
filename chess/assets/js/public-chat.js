@@ -79,7 +79,7 @@
                     <input class="nn-public-chat__input" type="text" maxlength="300" placeholder="Type a message…" aria-label="Public chat message">
                     <button class="nn-public-chat__send" type="submit">Send</button>
                 </form>
-                <div class="nn-public-chat__login" hidden>Connect Google or Facebook to send messages. <button type="button">Open account</button></div>
+                <div class="nn-public-chat__login" hidden>Open a player session to send messages. <button type="button">Open account</button></div>
             </section>`;
         document.body.appendChild(panel);
         list = panel.querySelector('.nn-public-chat__list');
@@ -104,12 +104,12 @@
         if (!panel) return;
         const login = panel.querySelector('.nn-public-chat__login');
         const player = window.NNChessSession?.getPlayer?.();
-        const permanent = player && String(player.accountType || 'guest') !== 'guest';
-        canSend = Boolean(permanent && canSend);
-        if (form) form.hidden = !permanent;
-        if (login) login.hidden = Boolean(permanent);
-        if (input) input.disabled = !permanent;
-        if (sendButton) sendButton.disabled = !permanent;
+        const hasPlayer = Boolean(player);
+        canSend = Boolean(hasPlayer && canSend);
+        if (form) form.hidden = !hasPlayer;
+        if (login) login.hidden = hasPlayer;
+        if (input) input.disabled = !hasPlayer;
+        if (sendButton) sendButton.disabled = !canSend;
     }
 
     function appendMessages(messages, forceScroll = false) {
