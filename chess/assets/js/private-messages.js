@@ -1,0 +1,166 @@
+(() => {
+    'use strict';
+
+    if (window.NNPrivateMessages) return;
+
+    const endpoint = 'api/v1/private-messages.php';
+    let overlay = null;
+    let list = null;
+    let status = null;
+    let older = null;
+    let csrfToken = '';
+    let nextBefore = 0;
+    let loading = false;
+
+    function addStyles() {
+        if (document.getElementById('nnPrivateMessagesStyles')) return;
+        const style = document.createElement('style');
+        style.id = 'nnPrivateMessagesStyles';
+        style.textContent = `
+        .nn-pm-overlay{position:fixed;inset:0;z-index:10135;display:grid;place-items:start center;padding:12px;background:rgba(0,0,0,.40)}
+        .nn-pm-overlay[hidden]{display:none!important}
+        .nn-pm-card{position:relative;margin-top:8px;width:min(286px,calc(100vw - 14px));max-height:calc(100dvh - 24px);display:flex;flex-direction:column;border:2px solid #5a4c3e;border-radius:7px;background:linear-gradient(180deg,#5a5045,#3a342d);box-shadow:0 14px 42px rgba(0,0,0,.7),inset 0 0 0 1px rgba(221,200,169,.12);color:#f1e6d7;font-family:inherit;overflow:hidden}
+        .nn-pm-top{position:relative;display:flex;align-items:center;padding:7px 10px 5px}.nn-pm-title{flex:1;height:34px;display:grid;place-items:center;border:2px solid #6c5c4a;border-radius:4px;background:#2b2825;color:#a99b8c;font-size:13px}.nn-pm-close{position:absolute;right:-1px;top:-1px;width:34px;height:34px;border:3px solid #7b6a55;border-radius:50%;background:#4d4439;color:#dfccb1;font-size:23px;line-height:26px;font-weight:900;cursor:pointer}
+        .nn-pm-toolbar{display:flex;justify-content:space-between;padding:3px 9px 5px}.nn-pm-tool{width:30px;height:30px;border:1px solid #8b755b;border-radius:3px;background:linear-gradient(180deg,#77695a,#55493d);color:#eee4d6;font-size:17px;cursor:pointer}.nn-pm-tool:disabled{opacity:.45;cursor:default}
+        .nn-pm-list{flex:1;min-height:190px;max-height:310px;overflow:auto;border-top:1px solid #38312b;border-bottom:1px solid #38312b;background:rgba(43,38,33,.62);scrollbar-width:thin}
+        .nn-pm-empty{padding:28px 14px;text-align:center;color:#c7b8a5;font-size:11px}
+        .nn-pm-row{position:relative;padding:7px 34px 7px 7px;border-bottom:1px solid #403832;background:linear-gradient(180deg,rgba(112,102,91,.45),rgba(80,72,64,.45));cursor:pointer}.nn-pm-row:last-child{border-bottom:0}.nn-pm-row:hover{background:linear-gradient(180deg,rgba(126,113,99,.55),rgba(88,79,69,.55))}.nn-pm-meta{display:flex;gap:8px;align-items:center}.nn-pm-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ece2d2;font-size:12px;font-style:italic}.nn-pm-row.unread .nn-pm-name{color:#ffe665;font-weight:800}.nn-pm-time{color:#e1d8ca;font-size:10px;white-space:nowrap}.nn-pm-text{margin-top:3px;color:#f1e8dc;font-size:12px;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere}.nn-pm-row.unread .nn-pm-text{color:#fff477}.nn-pm-select{position:absolute;right:8px;top:9px;width:15px;height:15px;accent-color:#d3ad69;cursor:pointer}
+        .nn-pm-status{min-height:0;padding:0 8px;color:#e3c890;font-size:10px;text-align:center}.nn-pm-status:not(:empty){padding-top:6px}.nn-pm-status.error{color:#ffad9d}
+        .nn-pm-older{border:0;background:none;color:#ffe55d;text-decoration:underline;text-align:left;padding:5px 8px 7px;font:inherit;font-size:11px;cursor:pointer}.nn-pm-older[hidden]{display:none!important}
+        @media(max-width:380px){.nn-pm-overlay{padding:5px}.nn-pm-card{width:min(286px,calc(100vw - 8px));max-height:calc(100dvh - 10px)}.nn-pm-list{max-height:calc(100dvh - 150px)}}
+        `;
+        document.head.appendChild(style);
+    }
+
+    function build() {
+        if (overlay) return;
+        addStyles();
+        overlay = document.createElement('div');
+        overlay.className = 'nn-pm-overlay';
+        overlay.hidden = true;
+        overlay.innerHTML = `
+        <section class="nn-pm-card" role="dialog" aria-modal="true" aria-label="Recent private messages">
+            <div class="nn-pm-top"><div class="nn-pm-title">Recent private message</div><button class="nn-pm-close" type="button" aria-label="Close private messages">×</button></div>
+            <div class="nn-pm-toolbar"><button class="nn-pm-tool" type="button" data-pm-compose aria-label="New private message">♙+</button><button class="nn-pm-tool" type="button" data-pm-delete aria-label="Delete selected messages">▱</button></div>
+            <div class="nn-pm-list"></div>
+            <div class="nn-pm-status" role="status" aria-live="polite"></div>
+            <button class="nn-pm-older" type="button" hidden>View older message</button>
+        </section>`;
+        document.body.appendChild(overlay);
+        list = overlay.querySelector('.nn-pm-list');
+        status = overlay.querySelector('.nn-pm-status');
+        older = overlay.querySelector('.nn-pm-older');
+        overlay.querySelector('.nn-pm-close')?.addEventListener('click', close);
+        overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+        overlay.querySelector('[data-pm-compose]')?.addEventListener('click', () => setStatus('Open a player profile and tap Send PM to start a new conversation.'));
+        overlay.querySelector('[data-pm-delete]')?.addEventListener('click', deleteSelected);
+        older?.addEventListener('click', () => load(false));
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !overlay.hidden) close(); });
+    }
+
+    function setStatus(text, error = false) {
+        if (!status) return;
+        status.textContent = String(text || '');
+        status.classList.toggle('error', error);
+    }
+
+    function formatTime(value) {
+        const date = new Date(String(value || '').replace(' ', 'T') + 'Z');
+        if (Number.isNaN(date.getTime())) return '';
+        const now = new Date();
+        const sameDay = date.toDateString() === now.toDateString();
+        return sameDay
+            ? date.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })
+            : date.toLocaleDateString([], { day:'2-digit', month:'2-digit' }) + ' ' + date.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    }
+
+    function render(messages, append = false) {
+        if (!list) return;
+        if (!append) list.replaceChildren();
+        if (!messages.length && !append) {
+            const empty = document.createElement('div');
+            empty.className = 'nn-pm-empty';
+            empty.textContent = 'No private messages yet.';
+            list.appendChild(empty);
+            return;
+        }
+        messages.forEach(message => {
+            const row = document.createElement('article');
+            row.className = 'nn-pm-row' + (!message.read && message.direction === 'incoming' ? ' unread' : '');
+            row.dataset.messageId = String(message.id || '');
+            row.dataset.playerId = String(message.player?.id || '');
+            const meta = document.createElement('div'); meta.className = 'nn-pm-meta';
+            const name = document.createElement('span'); name.className = 'nn-pm-name'; name.textContent = String(message.player?.displayName || 'Player');
+            const time = document.createElement('time'); time.className = 'nn-pm-time'; time.textContent = formatTime(message.createdAt);
+            const text = document.createElement('div'); text.className = 'nn-pm-text'; text.textContent = String(message.message || '');
+            const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.className = 'nn-pm-select'; checkbox.setAttribute('aria-label','Select message');
+            checkbox.addEventListener('click', event => event.stopPropagation());
+            meta.append(name,time); row.append(meta,text,checkbox);
+            row.addEventListener('click', () => {
+                const playerId = String(row.dataset.playerId || '');
+                if (playerId && window.NNOtherProfileCard?.open) { close(); window.NNOtherProfileCard.open(playerId); }
+            });
+            list.appendChild(row);
+        });
+    }
+
+    async function request(method = 'GET', body = null, before = 0) {
+        const headers = { Accept:'application/json' };
+        let url = endpoint;
+        if (method === 'GET' && before > 0) url += '?before=' + encodeURIComponent(before);
+        if (body !== null) {
+            headers['Content-Type'] = 'application/json';
+            headers['X-CSRF-Token'] = String(window.NNChessSession?.getCsrfToken?.() || csrfToken || '');
+        }
+        const response = await fetch(url, { method, credentials:'same-origin', cache:'no-store', headers, body:body === null ? null : JSON.stringify(body) });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) throw new Error(payload?.error?.message || 'Private messages are unavailable.');
+        if (payload.data?.csrfToken) csrfToken = String(payload.data.csrfToken);
+        return payload.data || {};
+    }
+
+    async function load(reset = true) {
+        if (loading) return;
+        loading = true;
+        setStatus(reset ? 'Loading messages…' : 'Loading older messages…');
+        try {
+            const before = reset ? 0 : nextBefore;
+            const data = await request('GET', null, before);
+            const messages = Array.isArray(data.messages) ? data.messages : [];
+            render(messages, !reset);
+            nextBefore = Number(data.nextBefore || 0);
+            if (older) older.hidden = data.hasMore !== true;
+            setStatus('');
+        } catch (error) {
+            setStatus(error.message || 'Private messages are unavailable.', true);
+        } finally {
+            loading = false;
+        }
+    }
+
+    async function deleteSelected() {
+        const ids = [...(list?.querySelectorAll('.nn-pm-select:checked') || [])].map(box => Number(box.closest('.nn-pm-row')?.dataset.messageId || 0)).filter(Boolean);
+        if (!ids.length) { setStatus('Select at least one message.'); return; }
+        setStatus('Deleting selected messages…');
+        try {
+            await request('POST', { action:'delete', ids });
+            await load(true);
+        } catch (error) {
+            setStatus(error.message || 'Messages could not be deleted.', true);
+        }
+    }
+
+    function open() {
+        build();
+        overlay.hidden = false;
+        nextBefore = 0;
+        void load(true);
+    }
+
+    function close() {
+        if (overlay) overlay.hidden = true;
+    }
+
+    build();
+    window.NNPrivateMessages = Object.freeze({ open, close, refresh:() => load(true) });
+})();
