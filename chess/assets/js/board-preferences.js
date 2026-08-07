@@ -35,11 +35,15 @@
     }
 
     function removeBoardControls() {
-        document.querySelectorAll('[data-board-settings], #quickPlayBoardSettings').forEach(button => {
-            button.hidden = true;
-            button.setAttribute('aria-hidden', 'true');
-            button.setAttribute('tabindex', '-1');
-        });
+        // Keep the shared [data-board-settings] gear visible. It is now used by
+        // the main Settings menu. Only the legacy Quick Play board control and
+        // the old board settings modal are retired.
+        const quickPlayBoardSettings = document.getElementById('quickPlayBoardSettings');
+        if (quickPlayBoardSettings) {
+            quickPlayBoardSettings.hidden = true;
+            quickPlayBoardSettings.setAttribute('aria-hidden', 'true');
+            quickPlayBoardSettings.setAttribute('tabindex', '-1');
+        }
         document.getElementById('boardSettingsModal')?.remove();
     }
 
