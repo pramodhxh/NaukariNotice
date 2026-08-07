@@ -400,9 +400,7 @@ function chessFriendFinalizeCountdown(mysqli $database, string $requestId): arra
         $users->close();
         if (count($lockedUsers) !== 2
             || ($lockedUsers[$ownerId]['status'] ?? '') !== 'active'
-            || ($lockedUsers[$joinerId]['status'] ?? '') !== 'active'
-            || ($lockedUsers[$ownerId]['account_type'] ?? 'guest') === 'guest'
-            || ($lockedUsers[$joinerId]['account_type'] ?? 'guest') === 'guest') {
+            || ($lockedUsers[$joinerId]['status'] ?? '') !== 'active') {
             throw new RuntimeException('A countdown player is no longer available.');
         }
 
