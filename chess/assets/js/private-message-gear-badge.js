@@ -59,23 +59,30 @@
         return badge;
     }
 
+    function setHidden(node, hidden) {
+        if (node.hidden !== hidden) node.hidden = hidden;
+    }
+
     function place() {
         const gear = getGear();
         const node = ensureBadge();
         if (!gear || lastCount < 1) {
-            node.hidden = true;
+            setHidden(node, true);
             return;
         }
         const r = gear.getBoundingClientRect();
-        node.hidden = false;
-        node.style.left = Math.round(r.right - 8) + 'px';
-        node.style.top = Math.round(r.top - 7) + 'px';
+        const left = Math.round(r.right - 8) + 'px';
+        const top = Math.round(r.top - 7) + 'px';
+        setHidden(node, false);
+        if (node.style.left !== left) node.style.left = left;
+        if (node.style.top !== top) node.style.top = top;
     }
 
     function render(count) {
         lastCount = Math.max(0, Number(count) || 0);
         const node = ensureBadge();
-        node.textContent = lastCount > 99 ? '99+' : String(lastCount);
+        const text = lastCount > 99 ? '99+' : String(lastCount);
+        if (node.textContent !== text) node.textContent = text;
         place();
     }
 
@@ -108,9 +115,6 @@
 
     ensureStyles();
     ensureBadge();
-
-    const observer = new MutationObserver(() => place());
-    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden','style','class'] });
 
     window.addEventListener('resize', place, { passive: true });
     window.addEventListener('scroll', place, { passive: true });
