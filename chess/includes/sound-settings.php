@@ -43,7 +43,7 @@
 <script src="assets/js/private-messages-theme.js?v=20260807-3" data-nn-private-messages-theme></script>
 <script src="assets/js/private-message-mobile-compact.js?v=20260807-2" data-nn-private-message-mobile-compact></script>
 <script src="assets/js/private-message-mobile-keyboard.js?v=20260807-2" data-nn-private-message-mobile-keyboard></script>
-<script src="assets/js/settings-menu.js?v=20260807-3" data-nn-settings-menu></script>
+<script src="assets/js/settings-menu.js?v=20260807-4" data-nn-settings-menu></script>
 
 <?php
 $nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
