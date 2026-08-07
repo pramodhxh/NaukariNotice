@@ -124,9 +124,7 @@
         letter-spacing:.1px;
         opacity:.9
     }
-    .nn-pm-bubble.outgoing .nn-pm-bubble-time{
-        color:#f3d99e!important;
-    }
+    .nn-pm-bubble.outgoing .nn-pm-bubble-time{color:#f3d99e!important}
     .nn-pm-bubble-text{
         color:#fff8ee!important;
         font-size:12.5px!important;
@@ -181,9 +179,7 @@
         box-shadow:0 3px 8px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.2)
     }
     .nn-pm-compose button:active{transform:translateY(1px)!important}
-    .nn-pm-list{
-        background:linear-gradient(180deg,#342c26,#28221d)!important
-    }
+    .nn-pm-list{background:linear-gradient(180deg,#342c26,#28221d)!important}
     .nn-pm-row{
         margin:4px 5px;
         padding:8px 34px 8px 9px!important;
@@ -197,9 +193,54 @@
     }
     @media(max-width:699.98px){
         .nn-pm-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}
-        .nn-pm-card{border-radius:9px!important}
-        .nn-pm-thread{padding:10px 8px 8px!important}
-        .nn-pm-bubble{max-width:84%!important;margin-bottom:9px!important}
+        .nn-pm-card{
+            border-radius:9px!important;
+            max-height:calc(100dvh - 12px)!important
+        }
+        .nn-pm-card [data-pm-content]{
+            display:flex!important;
+            flex:1 1 auto!important;
+            flex-direction:column!important;
+            min-height:0!important;
+            overflow:hidden!important
+        }
+        .nn-pm-top,
+        .nn-pm-thread-head,
+        .nn-pm-status,
+        .nn-pm-compose{
+            flex:0 0 auto!important
+        }
+        .nn-pm-thread{
+            flex:1 1 auto!important;
+            min-height:0!important;
+            max-height:none!important;
+            padding:10px 10px 8px!important;
+            overflow-x:hidden!important;
+            overflow-y:auto!important;
+            overscroll-behavior:contain;
+            -webkit-overflow-scrolling:touch
+        }
+        .nn-pm-bubble{
+            max-width:82%!important;
+            margin-bottom:9px!important;
+            box-sizing:border-box
+        }
+        .nn-pm-bubble.incoming{margin-left:5px!important}
+        .nn-pm-bubble.outgoing{margin-right:5px!important}
+        .nn-pm-compose{
+            position:relative!important;
+            z-index:3!important;
+            width:100%!important;
+            box-sizing:border-box!important;
+            flex-shrink:0!important
+        }
+        .nn-pm-compose button{
+            display:grid!important;
+            place-items:center!important;
+            visibility:visible!important;
+            opacity:1!important;
+            flex-shrink:0!important
+        }
     }
     `;
     document.head.appendChild(style);
