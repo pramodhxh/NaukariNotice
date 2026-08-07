@@ -11,6 +11,8 @@
     let csrfToken = '';
     let currentPlayer = null;
     let loginProviders = { google: false, facebook: false };
+    let refreshPromise = null;
+    let retryTimer = 0;
 
     let quickPlayLoadPromise = null;
     let publicChatLoadPromise = null;
@@ -274,7 +276,7 @@
         return payload.data || {};
     }
 
-    async function refresh() {
+    async function runRefresh() {
         publishState('loading');
         const session = await request('GET');
         csrfToken = String(session.csrfToken || '');
@@ -295,6 +297,14 @@
         renderPlayer(created.player);
         showLoginResult();
         return created.player;
+    }
+
+    function refresh() {
+        if (refreshPromise) return refreshPromise;
+        refreshPromise = runRefresh().finally(() => {
+            refreshPromise = null;
+        });
+        return refreshPromise;
     }
 
     async function logout() {
@@ -327,6 +337,28 @@
         document.querySelector('[data-modal="accountModal"]')?.click();
     }, true);
 
+    // Recover a missing player session before Quick Play or Public Chat decide
+    // that the visitor is anonymous. This also covers restored mobile tabs.
+    document.addEventListener('click', event => {
+        if (currentPlayer) return;
+        const quick = event.target.closest('[data-table-mode="quick"]');
+        const messages = event.target.closest('[data-feature-label="Messages"], [aria-label="Messages"]');
+        if (!quick && !messages) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        refresh().then(() => {
+            if (!currentPlayer) return;
+            if (quick) {
+                loadQuickPlay().then(() => window.NNQuickPlay?.start?.()).catch(() => {});
+            } else {
+                loadPublicChat().then(() => window.NNPublicChat?.open?.()).catch(() => {});
+            }
+        }).catch(() => {
+            publishState('offline');
+        });
+    }, true);
+
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-table-mode="friend"]');
         if (!action || !currentPlayer) return;
@@ -335,10 +367,24 @@
         window.location.href = 'play-friend.php';
     }, true);
 
+    function scheduleBootstrapRetry(attempt) {
+        window.clearTimeout(retryTimer);
+        if (currentPlayer || attempt > 4) return;
+        retryTimer = window.setTimeout(() => {
+            refresh().then(() => {
+                if (!currentPlayer) scheduleBootstrapRetry(attempt + 1);
+            }).catch(() => {
+                publishState('offline');
+                scheduleBootstrapRetry(attempt + 1);
+            });
+        }, Math.min(5000, 700 * attempt));
+    }
+
     refresh().catch(() => {
         const profile = document.querySelector('.profile-orb');
         if (profile) profile.title = 'Player service temporarily unavailable';
         publishState('offline');
         showLoginResult();
+        scheduleBootstrapRetry(1);
     });
 })();
