@@ -6,7 +6,7 @@
     const mobileQuery = window.matchMedia('(max-width: 699.98px)');
     const edgeGap = 6;
     let savedPosition = null;
-    let baselineHeight = 0;
+    let baselineHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
     let keyboardActive = false;
     let resizeTimer = null;
 
@@ -19,7 +19,8 @@
         const input = card?.querySelector('.nn-pm-compose input');
         const content = card?.querySelector('[data-pm-content]');
         const thread = card?.querySelector('.nn-pm-thread');
-        return { card, input, content, thread };
+        const compose = card?.querySelector('.nn-pm-compose');
+        return { card, input, content, thread, compose };
     }
 
     function visualHeight() {
@@ -32,11 +33,13 @@
 
     function keyboardLooksOpen(input) {
         if (!isMobile() || !input || document.activeElement !== input) return false;
+
         const current = visualHeight();
-        if (!baselineHeight) baselineHeight = current;
+        baselineHeight = Math.max(baselineHeight, window.innerHeight || 0, current);
         const viewportLoss = baselineHeight - current;
-        const layoutLoss = window.innerHeight - current;
-        return viewportLoss > 90 || layoutLoss > 120;
+        const layoutLoss = (window.innerHeight || baselineHeight) - current;
+
+        return viewportLoss > 75 || layoutLoss > 90;
     }
 
     function savePosition(card) {
@@ -45,14 +48,15 @@
         savedPosition = {
             left: rect.left,
             top: rect.top,
-            maxHeight: card.style.maxHeight,
-            userPositioned: card.style.transform === 'none'
+            height: card.style.height,
+            maxHeight: card.style.maxHeight
         };
     }
 
     function fitAboveKeyboard(parts) {
-        const { card, content, thread } = parts;
+        const { card, content, thread, compose } = parts;
         if (!card) return;
+
         savePosition(card);
         keyboardActive = true;
         card.classList.add('nn-pm-mobile-keyboard');
@@ -60,7 +64,8 @@
         const viewport = window.visualViewport;
         const width = viewport?.width || window.innerWidth;
         const leftOffset = viewport?.offsetLeft || 0;
-        const availableHeight = Math.max(190, visualHeight() - (edgeGap * 2));
+        const currentHeight = visualHeight();
+        const availableHeight = Math.max(180, currentHeight - (edgeGap * 2));
         const cardWidth = card.offsetWidth;
         const currentRect = card.getBoundingClientRect();
         const minLeft = leftOffset + edgeGap;
@@ -70,6 +75,7 @@
         card.style.transform = 'none';
         card.style.left = Math.round(left) + 'px';
         card.style.top = Math.round(visualTop() + edgeGap) + 'px';
+        card.style.height = Math.round(availableHeight) + 'px';
         card.style.maxHeight = Math.round(availableHeight) + 'px';
 
         if (content) {
@@ -79,16 +85,28 @@
             content.style.flex = '1 1 auto';
             content.style.overflow = 'hidden';
         }
+
+        if (compose) {
+            compose.style.flex = '0 0 auto';
+            compose.style.flexShrink = '0';
+            compose.style.position = 'relative';
+            compose.style.zIndex = '5';
+        }
+
         if (thread) {
-            thread.style.minHeight = '80px';
+            thread.style.minHeight = '0';
             thread.style.maxHeight = 'none';
             thread.style.flex = '1 1 auto';
             thread.style.minBlockSize = '0';
+            thread.style.overflowY = 'auto';
+            requestAnimationFrame(() => {
+                thread.scrollTop = thread.scrollHeight;
+            });
         }
     }
 
     function restore(parts) {
-        const { card, content, thread } = parts;
+        const { card, content, thread, compose } = parts;
         if (!card) return;
         card.classList.remove('nn-pm-mobile-keyboard');
 
@@ -96,10 +114,13 @@
             card.style.transform = 'none';
             card.style.left = Math.round(savedPosition.left) + 'px';
             card.style.top = Math.round(savedPosition.top) + 'px';
+            card.style.height = savedPosition.height || '';
             card.style.maxHeight = savedPosition.maxHeight || '';
         } else {
+            card.style.height = '';
             card.style.maxHeight = '';
         }
+
         if (content) {
             content.style.display = '';
             content.style.flexDirection = '';
@@ -107,16 +128,25 @@
             content.style.flex = '';
             content.style.overflow = '';
         }
+
         if (thread) {
             thread.style.minHeight = '';
             thread.style.maxHeight = '';
             thread.style.flex = '';
             thread.style.minBlockSize = '';
+            thread.style.overflowY = '';
+        }
+
+        if (compose) {
+            compose.style.flex = '';
+            compose.style.flexShrink = '';
+            compose.style.position = '';
+            compose.style.zIndex = '';
         }
 
         savedPosition = null;
         keyboardActive = false;
-        baselineHeight = visualHeight();
+        baselineHeight = Math.max(baselineHeight, window.innerHeight || 0, visualHeight());
     }
 
     function update() {
@@ -124,15 +154,16 @@
             if (keyboardActive) restore(getParts());
             return;
         }
+
         const parts = getParts();
         if (!parts.card || parts.card.closest('[hidden]')) return;
 
         if (keyboardLooksOpen(parts.input)) {
             fitAboveKeyboard(parts);
-        } else if (keyboardActive) {
+        } else if (keyboardActive && document.activeElement !== parts.input) {
             restore(parts);
-        } else if (document.activeElement !== parts.input) {
-            baselineHeight = Math.max(baselineHeight, visualHeight());
+        } else if (!keyboardActive && document.activeElement !== parts.input) {
+            baselineHeight = Math.max(baselineHeight, window.innerHeight || 0, visualHeight());
         }
     }
 
@@ -143,24 +174,35 @@
 
     document.addEventListener('focusin', event => {
         if (!isMobile() || !event.target.matches?.('.nn-pm-compose input')) return;
-        baselineHeight = visualHeight();
+        baselineHeight = Math.max(baselineHeight, window.innerHeight || 0, visualHeight());
         savedPosition = null;
-        scheduleUpdate(80);
-        scheduleUpdate(220);
+        scheduleUpdate(40);
+        window.setTimeout(() => scheduleUpdate(0), 120);
+        window.setTimeout(() => scheduleUpdate(0), 280);
     });
 
     document.addEventListener('focusout', event => {
         if (!event.target.matches?.('.nn-pm-compose input')) return;
-        scheduleUpdate(220);
+        window.setTimeout(() => {
+            if (document.activeElement?.matches?.('.nn-pm-compose input')) return;
+            restore(getParts());
+        }, 220);
     });
 
-    window.visualViewport?.addEventListener('resize', () => scheduleUpdate(20), { passive: true });
-    window.visualViewport?.addEventListener('scroll', () => scheduleUpdate(20), { passive: true });
+    window.visualViewport?.addEventListener('resize', () => scheduleUpdate(10), { passive: true });
+    window.visualViewport?.addEventListener('scroll', () => scheduleUpdate(10), { passive: true });
+    window.addEventListener('resize', () => {
+        if (!keyboardActive) baselineHeight = Math.max(baselineHeight, window.innerHeight || 0, visualHeight());
+        scheduleUpdate(20);
+    }, { passive: true });
     window.addEventListener('orientationchange', () => {
         baselineHeight = 0;
         savedPosition = null;
         keyboardActive = false;
-        scheduleUpdate(300);
+        window.setTimeout(() => {
+            baselineHeight = Math.max(window.innerHeight || 0, visualHeight());
+            scheduleUpdate(0);
+        }, 320);
     }, { passive: true });
 
     window.NNPrivateMessageMobileKeyboard = Object.freeze({ refresh: update });
