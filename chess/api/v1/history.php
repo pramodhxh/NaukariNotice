@@ -12,8 +12,8 @@ try {
     chessApiRequireMethod('GET');
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    if ($player === null || $userId < 1 || ($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Facebook or Google to view match history.', 403);
+    if ($player === null || $userId < 1) {
+        chessApiError('authentication_required', 'Open a chess player session to view match history.', 401);
     }
 
     $dateFrom = trim((string) ($_GET['from'] ?? ''));
