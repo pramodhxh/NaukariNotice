@@ -8,14 +8,6 @@ function chessRoomRequirePermanentAccount(?array $player): void
     if ($player === null || (int) ($_SESSION['chess_user_id'] ?? 0) < 1) {
         chessApiError('authentication_required', 'Please open a chess player session first.', 401);
     }
-
-    if (($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError(
-            'permanent_account_required',
-            'Connect Google or Facebook before creating or joining an online table.',
-            403
-        );
-    }
 }
 
 function chessRoomNormalizeName(mixed $value): string
