@@ -45,6 +45,7 @@
 <script src="assets/js/private-message-mobile-keyboard.js?v=20260807-2" data-nn-private-message-mobile-keyboard></script>
 <script src="assets/js/settings-menu.js?v=20260807-4" data-nn-settings-menu></script>
 <script src="assets/js/guest-capabilities.js?v=20260807-1" data-nn-guest-capabilities></script>
+<script src="assets/js/guest-gameplay-unlock.js?v=20260808-1" data-nn-guest-gameplay-unlock></script>
 <script src="assets/js/quick-play-session-guard.js?v=20260808-1" data-nn-quick-play-session-guard></script>
 
 <?php
