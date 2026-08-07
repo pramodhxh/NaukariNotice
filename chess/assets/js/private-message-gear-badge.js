@@ -3,73 +3,80 @@
 
     if (window.NNPrivateMessageGearBadge) return;
 
-    const endpoint = 'api/v1/private-message-unread.php';
-    const pollMs = 5000;
+    const endpoint = 'api/v1/private-messages.php';
+    const pollMs = 4000;
     let timer = null;
     let busy = false;
-    let lastCount = -1;
+    let lastCount = 0;
+    let badge = null;
 
     function ensureStyles() {
         if (document.getElementById('nnPrivateMessageGearBadgeStyle')) return;
         const style = document.createElement('style');
         style.id = 'nnPrivateMessageGearBadgeStyle';
         style.textContent = `
-            [data-board-settings]{position:relative!important;overflow:visible!important}
             .nn-pm-gear-badge{
-                position:absolute;
-                top:-7px;
-                right:-8px;
+                position:fixed;
                 min-width:18px;
                 height:18px;
                 padding:0 5px;
                 display:grid;
                 place-items:center;
-                border:2px solid rgba(255,224,208,.88);
+                border:2px solid #f9d9d9;
                 border-radius:999px;
-                background:linear-gradient(180deg,#d84f51,#a91f27);
+                background:#c62832;
                 color:#fff;
                 font:700 10px/1 Arial,sans-serif;
-                text-shadow:0 1px rgba(0,0,0,.28);
-                box-shadow:0 2px 6px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.2);
-                z-index:9;
+                box-shadow:0 2px 6px rgba(0,0,0,.5);
+                z-index:2147483000;
                 pointer-events:none;
                 box-sizing:border-box
             }
             .nn-pm-gear-badge[hidden]{display:none!important}
             @media(max-width:699.98px){
-                .nn-pm-gear-badge{top:-6px;right:-7px;min-width:17px;height:17px;padding:0 4px;font-size:9px}
+                .nn-pm-gear-badge{min-width:17px;height:17px;padding:0 4px;font-size:9px}
             }
         `;
         document.head.appendChild(style);
     }
 
-    function badgeFor(gear) {
-        let badge = gear.querySelector(':scope > .nn-pm-gear-badge');
-        if (!badge) {
-            badge = document.createElement('span');
-            badge.className = 'nn-pm-gear-badge';
-            badge.hidden = true;
-            badge.setAttribute('aria-hidden', 'true');
-            gear.appendChild(badge);
-        }
+    function getGear() {
+        const gears = [...document.querySelectorAll('[data-board-settings]')];
+        return gears.find(el => {
+            const r = el.getBoundingClientRect();
+            const s = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
+        }) || null;
+    }
+
+    function ensureBadge() {
+        if (badge && badge.isConnected) return badge;
+        badge = document.createElement('span');
+        badge.className = 'nn-pm-gear-badge';
+        badge.hidden = true;
+        badge.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(badge);
         return badge;
     }
 
+    function place() {
+        const gear = getGear();
+        const node = ensureBadge();
+        if (!gear || lastCount < 1) {
+            node.hidden = true;
+            return;
+        }
+        const r = gear.getBoundingClientRect();
+        node.hidden = false;
+        node.style.left = Math.round(r.right - 8) + 'px';
+        node.style.top = Math.round(r.top - 7) + 'px';
+    }
+
     function render(count) {
-        const safe = Math.max(0, Number(count) || 0);
-        lastCount = safe;
-        document.querySelectorAll('[data-board-settings]').forEach(gear => {
-            const badge = badgeFor(gear);
-            if (safe < 1) {
-                badge.hidden = true;
-                badge.textContent = '';
-                gear.removeAttribute('data-pm-unread');
-                return;
-            }
-            badge.hidden = false;
-            badge.textContent = safe > 99 ? '99+' : String(safe);
-            gear.dataset.pmUnread = String(safe);
-        });
+        lastCount = Math.max(0, Number(count) || 0);
+        const node = ensureBadge();
+        node.textContent = lastCount > 99 ? '99+' : String(lastCount);
+        place();
     }
 
     async function refresh() {
@@ -84,33 +91,40 @@
             });
             const payload = await response.json().catch(() => null);
             if (!response.ok || !payload?.ok) return;
-            render(payload.data?.unreadCount || 0);
+            const conversations = Array.isArray(payload.data?.messages) ? payload.data.messages : [];
+            const unread = conversations.reduce((total, item) => total + Math.max(0, Number(item?.unreadCount) || 0), 0);
+            render(unread);
         } catch (_) {
-            // Keep the last known count during temporary network loss.
+            place();
         } finally {
             busy = false;
         }
     }
 
     function start() {
-        if (timer) window.clearInterval(timer);
-        timer = window.setInterval(refresh, pollMs);
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => { void refresh(); }, pollMs);
     }
 
     ensureStyles();
-    const observer = new MutationObserver(() => {
-        if (lastCount >= 0) render(lastCount);
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    ensureBadge();
 
+    const observer = new MutationObserver(() => place());
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden','style','class'] });
+
+    window.addEventListener('resize', place, { passive: true });
+    window.addEventListener('scroll', place, { passive: true });
+    window.visualViewport?.addEventListener('resize', place, { passive: true });
+    window.visualViewport?.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('focus', () => void refresh(), { passive: true });
+    window.addEventListener('online', () => void refresh(), { passive: true });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') void refresh();
     });
-    window.addEventListener('online', () => void refresh(), { passive: true });
     document.addEventListener('click', event => {
         if (event.target.closest?.('[data-nn-setting="pm"]')) {
-            window.setTimeout(refresh, 700);
-            window.setTimeout(refresh, 2200);
+            setTimeout(() => void refresh(), 800);
+            setTimeout(() => void refresh(), 2200);
         }
     }, true);
 
