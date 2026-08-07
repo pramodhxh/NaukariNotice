@@ -21,17 +21,14 @@ try {
         chessApiSuccess([
             'messages' => $messages,
             'authenticated' => $player !== null,
-            'canSend' => $player !== null && (string) ($player['accountType'] ?? 'guest') !== 'guest',
+            'canSend' => $player !== null,
             'csrfToken' => chessApiCsrfToken(),
             'serverTime' => gmdate(DATE_ATOM),
         ]);
     }
 
     if ($player === null) {
-        chessApiError('authentication_required', 'Please sign in before sending a public chat message.', 401);
-    }
-    if ((string) ($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Google or Facebook before sending messages.', 403);
+        chessApiError('authentication_required', 'Open a chess player session before sending a public chat message.', 401);
     }
 
     chessApiRequireCsrf();
@@ -39,7 +36,7 @@ try {
     $message = chessPublicChatNormalizeMessage($payload['message'] ?? null);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
     if ($userId < 1) {
-        chessApiError('authentication_required', 'Please sign in before sending a public chat message.', 401);
+        chessApiError('authentication_required', 'Open a chess player session before sending a public chat message.', 401);
     }
 
     $created = chessPublicChatSend($chessDb, $userId, $message);
