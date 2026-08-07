@@ -35,7 +35,7 @@
 </div>
 
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
-<script src="assets/js/public-chat.js?v=20260807-4" data-nn-public-chat></script>
+<script src="assets/js/public-chat.js?v=20260807-5" data-nn-public-chat></script>
 
 <?php
 $nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
