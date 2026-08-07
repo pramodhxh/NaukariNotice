@@ -126,7 +126,7 @@
     function loadUnreadBadge() {
         if (window.NNPrivateMessageGearBadge || document.querySelector('script[data-nn-pm-gear-badge]')) return;
         const script = document.createElement('script');
-        script.src = 'assets/js/private-message-gear-badge.js?v=20260807-1';
+        script.src = 'assets/js/private-message-gear-badge.js?v=20260807-3';
         script.async = true;
         script.dataset.nnPmGearBadge = '1';
         document.head.appendChild(script);
