@@ -90,8 +90,12 @@
             return;
         }
         if (action === 'pm') {
-            const trigger = findFeatureTrigger(['Private message', 'Messages', 'Private chat']);
-            if (!clickExisting(trigger)) setNote('Private messaging is not available on this screen yet.');
+            if (window.NNPrivateMessages?.open) {
+                close();
+                window.setTimeout(() => window.NNPrivateMessages.open(), 0);
+            } else {
+                setNote('Private messages are temporarily unavailable.');
+            }
             return;
         }
         if (action === 'wheel') {
