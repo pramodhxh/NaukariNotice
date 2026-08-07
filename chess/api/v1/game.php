@@ -19,8 +19,8 @@ try {
     $method = chessApiRequireMethod('GET', 'POST');
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
-    if ($player === null || $userId < 1 || ($player['accountType'] ?? 'guest') === 'guest') {
-        chessApiError('permanent_account_required', 'Connect Google or Facebook before playing an online match.', 403);
+    if ($player === null || $userId < 1) {
+        chessApiError('authentication_required', 'Please open NN Chess before playing an online match.', 401);
     }
 
     if ($method === 'GET') {
