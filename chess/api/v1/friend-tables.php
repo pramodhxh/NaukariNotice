@@ -15,9 +15,6 @@ try {
     $player = chessResolvePlayer($chessDb, $config);
     $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
 
-    // Waiting tables use updated_at as an owner heartbeat. The friend lobby
-    // refreshes every four seconds, so a table that has not been refreshed for
-    // 90 seconds belongs to a closed tab, expired session or disconnected app.
     $staleAfterSeconds = 90;
     $staleCondition = "r.status = 'waiting' AND r.updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL "
         . $staleAfterSeconds . ' SECOND)';
@@ -118,10 +115,9 @@ try {
     }
 
     chessApiRequireCsrf();
-    chessRoomRequirePermanentAccount($player);
     chessRoomRateLimit('friend_create', 2);
-    if ($userId < 1) {
-        chessApiError('authentication_required', 'Please sign in before creating a table.', 401);
+    if ($player === null || $userId < 1) {
+        chessApiError('authentication_required', 'Please open NN Chess before creating a table.', 401);
     }
 
     $payload = chessApiJsonBody();
