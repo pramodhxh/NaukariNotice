@@ -255,3 +255,52 @@ body[data-board-theme="royal-wooden-3d"],body.quick-play-open{
 @media (prefers-reduced-motion:reduce){
   .nnqp-piece{will-change:auto;}
 }
+
+
+/* 2026-08-08 v3: visibly distinct premium maple-and-walnut tournament board. */
+body[data-board-theme="royal-wooden-3d"],body.quick-play-open{
+  background:radial-gradient(circle at 50% 0,rgba(116,145,160,.16),transparent 42%),linear-gradient(180deg,#111820,#070b0f 78%)!important;
+}
+.quick-play-screen,.online-arena{
+  color:#f5ead7!important;
+  background:linear-gradient(180deg,#121a21,#080d11)!important;
+  box-shadow:0 0 0 1px rgba(208,177,124,.32),0 24px 65px rgba(0,0,0,.72)!important;
+}
+.quick-play-topbar,.online-topbar{
+  background:linear-gradient(180deg,#1d2931,#0d1419)!important;
+  border-bottom-color:rgba(209,177,119,.52)!important;
+}
+.quick-play-player-strip,.online-player-strip{
+  border-color:rgba(194,151,91,.62)!important;
+  background:linear-gradient(135deg,rgba(35,48,56,.98),rgba(15,23,29,.99))!important;
+}
+.quick-play-board-frame,.online-board-frame{
+  padding:15px!important;
+  border:5px solid #321d13!important;
+  border-radius:12px!important;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.13),transparent 22% 76%,rgba(0,0,0,.32)),
+    repeating-linear-gradient(88deg,#6f3f26 0 10px,#955f3c 11px 21px,#56301f 22px 34px)!important;
+  box-shadow:
+    0 0 0 2px #c99b58,
+    0 0 0 6px #21120d,
+    0 25px 52px rgba(0,0,0,.72),
+    inset 0 0 0 2px rgba(250,224,183,.2),
+    inset 0 0 24px rgba(255,218,157,.18)!important;
+}
+.quick-play-board-frame::before,.online-board-frame::before{inset:7px;border-color:rgba(255,225,180,.38)!important;}
+.quick-play-board-frame::after,.online-board-frame::after{inset:11px;border-color:rgba(42,21,13,.72)!important;}
+.chessboard .square.light,.quick-play-board .square.light,.online-chessboard .square.light{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.22),transparent 38%),
+    repeating-linear-gradient(4deg,rgba(99,67,39,.035) 0 1px,transparent 1px 6px),
+    linear-gradient(135deg,#f0dfbd,#dfc79f 58%,#c9aa7e)!important;
+}
+.chessboard .square.dark,.quick-play-board .square.dark,.online-chessboard .square.dark{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.08),transparent 38%),
+    repeating-linear-gradient(6deg,rgba(35,15,8,.07) 0 1px,transparent 1px 6px),
+    linear-gradient(135deg,#9b6949,#74462f 58%,#512d20)!important;
+}
+.nnqp-piece.white{filter:drop-shadow(0 7px 4px rgba(35,22,13,.52)) drop-shadow(0 0 1px #fff) saturate(.72) contrast(1.05) brightness(1.08)!important;}
+.nnqp-piece.black{filter:drop-shadow(0 8px 4px rgba(0,0,0,.88)) drop-shadow(0 0 1px rgba(220,229,232,.38)) saturate(.55) contrast(1.18) brightness(.92)!important;}
