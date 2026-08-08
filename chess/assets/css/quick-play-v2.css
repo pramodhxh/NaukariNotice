@@ -398,17 +398,17 @@ body.quick-play-open .online-chessboard .square.dark{
 }
 
 
-/* Normalize trimmed WebP assets to a shared baseline. */
-.nnqp-piece.nnqp-piece-asset{width:108%!important;height:116%!important;bottom:-7%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-p{width:88%!important;height:88%!important;bottom:1%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-r{width:94%!important;height:102%!important;bottom:-2%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-n{width:108%!important;height:108%!important;bottom:-3%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-b{width:100%!important;height:112%!important;bottom:-4%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-q{width:108%!important;height:122%!important;bottom:-6%!important;}
-.nnqp-piece.nnqp-piece-asset.piece-k{width:108%!important;height:126%!important;bottom:-7%!important;}
+/* Keep every trimmed WebP asset inside its own square. */
+.nnqp-piece.nnqp-piece-asset{width:100%!important;height:96%!important;bottom:0!important;}
+.nnqp-piece.nnqp-piece-asset.piece-p{width:82%!important;height:82%!important;bottom:2%!important;}
+.nnqp-piece.nnqp-piece-asset.piece-r{width:90%!important;height:92%!important;}
+.nnqp-piece.nnqp-piece-asset.piece-n{width:98%!important;height:96%!important;}
+.nnqp-piece.nnqp-piece-asset.piece-b{width:94%!important;height:98%!important;}
+.nnqp-piece.nnqp-piece-asset.piece-q{width:98%!important;height:99%!important;}
+.nnqp-piece.nnqp-piece-asset.piece-k{width:98%!important;height:100%!important;}
 @media(max-width:575.98px){
-  .nnqp-piece.nnqp-piece-asset{width:106%!important;}
-  .nnqp-piece.nnqp-piece-asset.piece-p{width:86%!important;}
+  .nnqp-piece.nnqp-piece-asset{width:98%!important;}
+  .nnqp-piece.nnqp-piece-asset.piece-p{width:80%!important;}
 }
 
 
