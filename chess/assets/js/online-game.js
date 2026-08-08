@@ -217,7 +217,6 @@ function abortSyncRequest() {
     function positionChanged(previous, next) {
         if (!previous) return true;
         return String(previous.fen || '') !== String(next?.fen || '')
-            || Number(previous.version || 0) !== Number(next?.version || 0)
             || String(previous.turn || '') !== String(next?.turn || '')
             || String(previous.status || '') !== String(next?.status || '')
             || Number(previous.moves?.length || 0) !== Number(next?.moves?.length || 0);
