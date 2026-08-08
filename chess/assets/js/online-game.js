@@ -309,8 +309,10 @@ function renderBoard() {
         const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
         const legalTargets = new Set(selectedMoves.map(move => move.to));
         const captureTargets = new Set(selectedMoves.filter(move => move.capture).map(move => move.to));
-        const lastFrom = runtime.optimisticMove?.from || data.lastMove?.from || '';
-        const lastTo = runtime.optimisticMove?.to || data.lastMove?.to || '';
+        // Last-move state is server-authoritative. Optimistic board movement may render
+        // while a request is pending, but highlights only follow committed move history.
+        const lastFrom = data.lastMove?.from || '';
+        const lastTo = data.lastMove?.to || '';
         const checkedKing = data.inCheck ? findKingSquare(board, data.turn) : '';
         const canInteract = data.status === 'active' && runtime.connected && !runtime.busy
             && data.viewerColor === data.turn && (data.legalMoves || []).length > 0;
@@ -328,7 +330,8 @@ function renderBoard() {
             if (runtime.selected === squareName) square.classList.add('selected');
             if (legalTargets.has(squareName)) square.classList.add('legal');
             if (captureTargets.has(squareName)) square.classList.add('capture');
-            if (squareName === lastFrom || squareName === lastTo) square.classList.add('last-move');
+            if (squareName === lastFrom) square.classList.add('last-move', 'last-move-from');
+            if (squareName === lastTo) square.classList.add('last-move', 'last-move-to');
             if (squareName === checkedKing) square.classList.add('king-in-check');
 
             const piece = board.get(squareName);
