@@ -410,3 +410,24 @@ body.quick-play-open .online-chessboard .square.dark{
   .nnqp-piece.nnqp-piece-asset{width:106%!important;}
   .nnqp-piece.nnqp-piece-asset.piece-p{width:86%!important;}
 }
+
+
+/* Captured pieces are tray thumbnails, never board-positioned assets. */
+.nnqp-piece.nnqp-piece-asset.online-captured-piece{
+  position:static!important;
+  display:inline-block!important;
+  left:auto!important;
+  bottom:auto!important;
+  width:22px!important;
+  height:30px!important;
+  max-width:22px!important;
+  object-fit:contain!important;
+  object-position:center bottom!important;
+  transform:none!important;
+  filter:none!important;
+  vertical-align:bottom!important;
+  flex:0 0 22px!important;
+}
+@media(max-width:575.98px){
+  .nnqp-piece.nnqp-piece-asset.online-captured-piece{width:18px!important;height:25px!important;max-width:18px!important;flex-basis:18px!important;}
+}
