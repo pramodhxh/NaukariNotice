@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (window.NNQuickPlayPiecesV2?.version === 'quick-play-v2-premium-3d') return;
+  if (window.NNQuickPlayPiecesV2?.version === 'quick-play-v2-premium-3d-20260808') return;
 
   const NS = 'http://www.w3.org/2000/svg';
   let uid = 0;
@@ -126,11 +126,18 @@
     if (!key) return document.createTextNode('');
     const white = key[0] === 'w';
     const prefix = `nnqp3d-${++uid}`;
-    const svg = el('svg',{viewBox:'0 0 100 120','aria-hidden':'true',focusable:'false'});
+    const pieceNames = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+    const svg = el('svg',{
+      viewBox:'0 0 100 120',
+      role:'img',
+      'aria-label':`${white ? 'White' : 'Black'} ${pieceNames[key[1]]}`,
+      focusable:'false',
+      preserveAspectRatio:'xMidYMax meet'
+    });
     svg.classList.add('nnqp-piece',white?'white':'black',`piece-${key[1]}`);
     if (options.extraClass) String(options.extraClass).split(/\s+/).filter(Boolean).forEach(c=>svg.classList.add(c));
     svg.dataset.pieceKey = key;
-    svg.dataset.pieceAsset = 'quick-play-v2-premium-3d';
+    svg.dataset.pieceAsset = 'quick-play-v2-premium-3d-20260808';
     addDefs(svg,prefix,white);
     const g = el('g',{filter:`url(#${prefix}-shadow)`});
     drawers[key[1]](g,prefix);
@@ -140,7 +147,7 @@
   }
 
   const renderer = Object.freeze({
-    version:'quick-play-v2-premium-3d',
+    version:'quick-play-v2-premium-3d-20260808',
     create,
     pieceKey,
     currentTheme:()=> 'royal-wooden-3d'
