@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glassy Quick Play Preview</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1a252d,#060a0d 72%);font-family:system-ui;color:#f7e6c5}
+.screen{width:min(100%,520px);min-height:100vh;margin:auto;padding:10px;background:linear-gradient(#111a20,#070b0e)}
+.strip{height:74px;border:1px solid #a77a42;border-radius:14px;background:linear-gradient(135deg,#243139,#11181d);display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:18px;box-shadow:0 12px 28px #0008}
+.player{display:flex;gap:9px;align-items:center}.avatar{width:46px;height:46px;border-radius:50%;border:2px solid #d8a94f;background:#17232a;display:grid;place-items:center;font-weight:800}.player b{display:block;font-family:Georgia}.player small{color:#c8ad7c}.status{text-align:right}.status b{display:block;color:#ffe3a1}.status small{color:#c9aa75}
+.frame{position:relative;width:100%;aspect-ratio:1;padding:15px;border:5px solid #24140e;border-radius:13px;background:linear-gradient(145deg,#ffffff30,transparent 20% 72%,#0006),repeating-linear-gradient(87deg,#3a2016 0 8px,#70432e 9px 18px,#a06c47 19px 22px,#4c2a1c 23px 34px);box-shadow:0 0 0 1px #f3d08a,0 0 0 3px #8b6638,0 0 0 7px #1b0e0a,0 26px 55px #000c,inset 0 1px #fff6,inset 0 0 28px #ffdc9f33}
+.board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);width:100%;height:100%;overflow:hidden;border:2px solid #160c08;box-shadow:inset 0 0 18px #0008}
+.sq{position:relative;min-width:0;min-height:0}
+.light{background:linear-gradient(145deg,#ffffff61,transparent 28% 76%,#794d2214),repeating-radial-gradient(ellipse at 22% 18%,#8156290b 0 1px,transparent 2px 7px),linear-gradient(135deg,#f7e8c9,#e5cc9e 58%,#cda66f)}
+.dark{background:linear-gradient(145deg,#ffffff2e,transparent 28% 74%,#0003),repeating-radial-gradient(ellipse at 70% 35%,#e6b77909 0 1px,transparent 2px 7px),linear-gradient(135deg,#714226,#4c2819 58%,#2d160f)}
+.piece{position:absolute;z-index:3;left:50%;bottom:-8%;width:100%;height:142%;object-fit:contain;object-position:center bottom;transform:translateX(-50%);pointer-events:none}.piece.p{width:92%;height:132%;bottom:-5%}.piece.n{width:106%}.piece.q,.piece.k{height:147%}
+.waiting{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 20px;border:1px solid #b98948;border-radius:12px;background:#110b08e8;box-shadow:0 8px 20px #000b;color:#ffe5b5;font:700 14px Georgia;white-space:nowrap}
+.caption{text-align:center;margin:24px 0 4px;color:#d8bd8c;font-size:12px}
+</style>
+<div class="screen">
+  <div class="strip"><div class="player"><div class="avatar">NN</div><div><b>Preview Player</b><small>Rating 1251</small></div></div><div class="status"><b>Waiting…</b><small>Public table</small></div></div>
+  <div class="frame"><div class="board" id="board"></div><div class="waiting">Waiting for opponent…</div></div>
+  <div class="caption">Actual pre-rendered WebP renderer preview</div>
+</div>
+<script>
+const order=['br','bn','bb','bq','bk','bb','bn','br',...Array(8).fill('bp'),...Array(32).fill(''),...Array(8).fill('wp'),'wr','wn','wb','wq','wk','wb','wn','wr'];
+const board=document.querySelector('#board');
+order.forEach((key,i)=>{const square=document.createElement('div');square.className='sq '+(((Math.floor(i/8)+i%8)%2)?'dark':'light');if(key){const img=document.createElement('img');img.className='piece '+key[1];img.src='assets/pieces/glassy-staunton/'+key+'.webp';img.alt=key;square.append(img)}board.append(square)});
+</script>
+</html>
