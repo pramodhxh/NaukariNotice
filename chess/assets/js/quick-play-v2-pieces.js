@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (window.NNQuickPlayPiecesV2?.version === 'quick-play-v2-premium-3d-20260808') return;
+  if (window.NNQuickPlayPiecesV2?.version === 'quick-play-v3-staunton-20260808') return;
 
   const NS = 'http://www.w3.org/2000/svg';
   let uid = 0;
@@ -35,21 +35,21 @@
   function addDefs(svg, prefix, white) {
     const defs = el('defs');
     const ivory = white
-      ? [['0%','#fffef7'],['18%','#fff1c9'],['43%','#e6bc76'],['68%','#b8742d'],['88%','#713510'],['100%','#2b0e03']]
-      : [['0%','#9b9186'],['16%','#51453b'],['40%','#241711'],['68%','#0d0705'],['88%','#030201'],['100%','#000000']];
+      ? [['0%','#ffffff'],['18%','#fffdf4'],['43%','#eadfc8'],['68%','#c7b596'],['88%','#8f7b61'],['100%','#4b3e31']]
+      : [['0%','#90999d'],['16%','#4a5256'],['40%','#22282b'],['68%','#0e1214'],['88%','#040607'],['100%','#000000']];
     gradient(defs,'linearGradient',{id:`${prefix}-body`,x1:'8%',y1:'0%',x2:'92%',y2:'100%'},ivory);
     gradient(defs,'linearGradient',{id:`${prefix}-side`,x1:'0%',y1:'0%',x2:'100%',y2:'0%'},white
-      ? [['0%','#5e270b'],['35%','#b66b22'],['70%','#f2cd86'],['100%','#71320e']]
-      : [['0%','#010101'],['42%','#0b0705'],['72%','#4a3324'],['100%','#090503']]);
-    gradient(defs,'linearGradient',{id:`${prefix}-gold`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},[
-      ['0%','#fff4b4'],['20%','#ffd36e'],['48%','#d58c23'],['75%','#8a430b'],['100%','#351204']
-    ]);
+      ? [['0%','#80705a'],['35%','#c6b697'],['70%','#fffdf1'],['100%','#958269']]
+      : [['0%','#020304'],['42%','#101518'],['72%','#647075'],['100%','#0b0e10']]);
+    gradient(defs,'linearGradient',{id:`${prefix}-gold`,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},white
+      ? [['0%','#ffffff'],['20%','#f6eddc'],['48%','#d8c8aa'],['75%','#a28d70'],['100%','#61513e']]
+      : [['0%','#aeb8bc'],['20%','#697378'],['48%','#30373a'],['75%','#121719'],['100%','#020304']]);
     gradient(defs,'radialGradient',{id:`${prefix}-shine`,cx:'32%',cy:'18%',r:'76%'},[
       ['0%','#ffffff',.9],['35%','#ffffff',.22],['100%','#ffffff',0]
     ]);
-    gradient(defs,'linearGradient',{id:`${prefix}-rim`,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},[
-      ['0%','#fff0a0'],['45%','#d18b25'],['100%','#5a2406']
-    ]);
+    gradient(defs,'linearGradient',{id:`${prefix}-rim`,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},white
+      ? [['0%','#fffef5'],['45%','#d8c8ab'],['100%','#75644e']]
+      : [['0%','#8e999d'],['45%','#343c40'],['100%','#070a0c']]);
     const shadow = el('filter',{id:`${prefix}-shadow`,x:'-45%',y:'-40%',width:'190%',height:'210%'});
     shadow.appendChild(el('feDropShadow',{dx:'0',dy:'7','stdDeviation':'2.5','flood-color':'#000','flood-opacity':'.82'}));
     defs.appendChild(shadow);
@@ -137,7 +137,7 @@
     svg.classList.add('nnqp-piece',white?'white':'black',`piece-${key[1]}`);
     if (options.extraClass) String(options.extraClass).split(/\s+/).filter(Boolean).forEach(c=>svg.classList.add(c));
     svg.dataset.pieceKey = key;
-    svg.dataset.pieceAsset = 'quick-play-v2-premium-3d-20260808';
+    svg.dataset.pieceAsset = 'quick-play-v3-staunton-20260808';
     addDefs(svg,prefix,white);
     const g = el('g',{filter:`url(#${prefix}-shadow)`});
     drawers[key[1]](g,prefix);
@@ -147,7 +147,7 @@
   }
 
   const renderer = Object.freeze({
-    version:'quick-play-v2-premium-3d-20260808',
+    version:'quick-play-v3-staunton-20260808',
     create,
     pieceKey,
     currentTheme:()=> 'royal-wooden-3d'
