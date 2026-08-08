@@ -5,6 +5,7 @@
   if (window.NNQuickPlayPiecesV2?.version === VERSION) return;
 
   const BASE = 'assets/pieces/glassy-staunton/';
+  const ASSET_VERSION = '?v=20260808-glassy-3';
   const pieceNames = {p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
   const keys = ['wp','wn','wb','wr','wq','wk','bp','bn','bb','br','bq','bk'];
 
@@ -23,7 +24,7 @@
   keys.forEach((key) => {
     const image = new Image();
     image.decoding = 'async';
-    image.src = BASE + key + '.webp';
+    image.src = BASE + key + '.webp' + ASSET_VERSION;
     preload.set(key, image);
   });
 
@@ -32,7 +33,7 @@
     if (!key) return document.createTextNode('');
 
     const image = document.createElement('img');
-    image.src = BASE + key + '.webp';
+    image.src = BASE + key + '.webp' + ASSET_VERSION;
     image.alt = (key[0] === 'w' ? 'White ' : 'Black ') + pieceNames[key[1]];
     image.width = 256;
     image.height = 512;
