@@ -304,3 +304,26 @@ body[data-board-theme="royal-wooden-3d"],body.quick-play-open{
 }
 .nnqp-piece.white{filter:drop-shadow(0 7px 4px rgba(35,22,13,.52)) drop-shadow(0 0 1px #fff) saturate(.72) contrast(1.05) brightness(1.08)!important;}
 .nnqp-piece.black{filter:drop-shadow(0 8px 4px rgba(0,0,0,.88)) drop-shadow(0 0 1px rgba(220,229,232,.38)) saturate(.55) contrast(1.18) brightness(.92)!important;}
+
+
+/* Approved luxury board: override legacy per-theme selectors. */
+body[data-board-theme="royal-wooden-3d"] .quick-play-board-frame,
+body[data-board-theme="royal-wooden-3d"] .online-board-frame,
+body.quick-play-open .quick-play-board-frame,
+body.quick-play-open .online-board-frame{
+  padding:15px!important;border:5px solid #321d13!important;border-radius:12px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.13),transparent 22% 76%,rgba(0,0,0,.32)),repeating-linear-gradient(88deg,#6f3f26 0 10px,#955f3c 11px 21px,#56301f 22px 34px)!important;
+  box-shadow:0 0 0 2px #c99b58,0 0 0 6px #21120d,0 25px 52px rgba(0,0,0,.72),inset 0 0 0 2px rgba(250,224,183,.2),inset 0 0 24px rgba(255,218,157,.18)!important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .square.light,
+body[data-board-theme="royal-wooden-3d"] .online-chessboard .square.light,
+body.quick-play-open .quick-play-board .square.light,
+body.quick-play-open .online-chessboard .square.light{
+  background:linear-gradient(145deg,rgba(255,255,255,.22),transparent 38%),repeating-linear-gradient(4deg,rgba(99,67,39,.035) 0 1px,transparent 1px 6px),linear-gradient(135deg,#f0dfbd,#dfc79f 58%,#c9aa7e)!important;
+}
+body[data-board-theme="royal-wooden-3d"] .quick-play-board .square.dark,
+body[data-board-theme="royal-wooden-3d"] .online-chessboard .square.dark,
+body.quick-play-open .quick-play-board .square.dark,
+body.quick-play-open .online-chessboard .square.dark{
+  background:linear-gradient(145deg,rgba(255,255,255,.08),transparent 38%),repeating-linear-gradient(6deg,rgba(35,15,8,.07) 0 1px,transparent 1px 6px),linear-gradient(135deg,#9b6949,#74462f 58%,#512d20)!important;
+}
