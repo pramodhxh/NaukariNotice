@@ -54,7 +54,8 @@
         appliedServerTime: 0,
         optimisticBoard: null,
         optimisticMove: null,
-        opponentOfflineSamples: 0
+        opponentOfflineSamples: 0,
+        orientationInitialized: false
     };
 
     function setHidden(element, hidden) {
@@ -668,6 +669,13 @@ function renderBoard() {
         const previousPly = previousData?.moves?.length || 0;
         const boardChanged = positionChanged(previousData, data);
         const previousSelection = runtime.selected;
+        const viewerColor = String(data.viewerColor || '').toLowerCase();
+        const orientationChanged = !runtime.orientationInitialized
+            && (viewerColor === 'white' || viewerColor === 'black');
+        if (orientationChanged) {
+            runtime.flipped = viewerColor === 'black';
+            runtime.orientationInitialized = true;
+        }
         runtime.data = data;
         runtime.optimisticBoard = null;
         runtime.optimisticMove = null;
@@ -689,7 +697,7 @@ function renderBoard() {
         renderDrawOffer();
         renderConnection();
         renderActions();
-        if (boardChanged || boardElement.childElementCount !== 64 || runtime.selected !== previousSelection) renderBoard();
+        if (boardChanged || orientationChanged || boardElement.childElementCount !== 64 || runtime.selected !== previousSelection) renderBoard();
         renderClockTick();
         fitBoard();
         showResult();
