@@ -36,10 +36,17 @@ function chessRememberCookieName(array $config): string
     return $name !== '' ? $name : 'nn_chess_remember';
 }
 
-function chessRememberLifetime(array $config): int
+function chessRememberLifetime(array $config, string $accountType = ''): int
 {
-    $days = max(1, min(365, (int) ($config['remember_days'] ?? 90)));
-    return $days * 86400;
+    $isGuest = strtolower(trim($accountType)) === 'guest';
+    $configKey = $isGuest ? 'guest_remember_days' : 'remember_days';
+    $fallbackDays = $isGuest ? 730 : 90;
+    $days = (int) ($config[$configKey] ?? $fallbackDays);
+    if ($days < 1) {
+        $days = $fallbackDays;
+    }
+
+    return max(1, min(730, $days)) * 86400;
 }
 
 function chessRememberCookieParts(array $config): ?array
@@ -143,34 +150,7 @@ function chessDeleteRememberSelector(mysqli $database, string $selector): void
     $statement->close();
 }
 
-function chessIssueRememberToken(mysqli $database, array $config, int $userId): void
-{
-    $existing = chessRememberCookieParts($config);
-    if ($existing !== null) {
-        chessDeleteRememberSelector($database, $existing['selector']);
-    }
-
-    $database->query('DELETE FROM chess_remember_tokens WHERE expires_at <= UTC_TIMESTAMP()');
-
-    $selector = bin2hex(random_bytes(16));
-    $validator = bin2hex(random_bytes(32));
-    $tokenHash = hash('sha256', $validator, true);
-    $expiresAt = time() + chessRememberLifetime($config);
-    $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
-
-    $statement = $database->prepare(
-        'INSERT INTO chess_remember_tokens (selector, user_id, token_hash, expires_at) '
-        . 'VALUES (?, ?, ?, ?)'
-    );
-    $statement->bind_param('siss', $selector, $userId, $tokenHash, $expiresAtSql);
-    $statement->execute();
-    $statement->close();
-
-    chessSetRememberCookie($config, $selector . '.' . $validator, $expiresAt);
-    $_SESSION['chess_remember_ready'] = true;
-}
-
-function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
+function chessReadRememberedToken(mysqli $database, array $config): ?array
 {
     $parts = chessRememberCookieParts($config);
     if ($parts === null) {
@@ -182,7 +162,7 @@ function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
 
     $selector = $parts['selector'];
     $statement = $database->prepare(
-        'SELECT t.user_id, t.token_hash, u.status, u.session_version '
+        'SELECT t.user_id, t.token_hash, u.status, u.session_version, u.account_type '
         . 'FROM chess_remember_tokens t '
         . 'INNER JOIN chess_users u ON u.id = t.user_id '
         . 'WHERE t.selector = ? AND t.expires_at > UTC_TIMESTAMP() LIMIT 1'
@@ -199,34 +179,108 @@ function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
         return null;
     }
 
-    $userId = (int) $row['user_id'];
-    $sessionVersion = (int) $row['session_version'];
-    chessEstablishPlayerSession($userId, $sessionVersion);
-    $_SESSION['chess_remember_ready'] = true;
+    return [
+        'parts' => $parts,
+        'userId' => (int) $row['user_id'],
+        'tokenHash' => $providedHash,
+        'sessionVersion' => (int) $row['session_version'],
+        'accountType' => (string) ($row['account_type'] ?? ''),
+    ];
+}
 
-    $rotatedValidator = bin2hex(random_bytes(32));
-    $rotatedHash = hash('sha256', $rotatedValidator, true);
-    $expiresAt = time() + chessRememberLifetime($config);
+function chessTouchRememberedToken(mysqli $database, array $config, array $token): bool
+{
+    $expiresAt = time() + chessRememberLifetime($config, (string) ($token['accountType'] ?? ''));
     $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
+    $selector = (string) ($token['parts']['selector'] ?? '');
+    $userId = (int) ($token['userId'] ?? 0);
+    $tokenHash = (string) ($token['tokenHash'] ?? '');
+
     $statement = $database->prepare(
         'UPDATE chess_remember_tokens '
-        . 'SET token_hash = ?, last_used_at = UTC_TIMESTAMP(), expires_at = ? WHERE selector = ?'
+        . 'SET last_used_at = UTC_TIMESTAMP(), expires_at = ? '
+        . 'WHERE selector = ? AND user_id = ? AND token_hash = ?'
     );
-    $statement->bind_param('sss', $rotatedHash, $expiresAtSql, $selector);
+    $statement->bind_param('ssis', $expiresAtSql, $selector, $userId, $tokenHash);
+    $statement->execute();
+    $updated = $statement->affected_rows > 0;
+    $statement->close();
+
+    if (!$updated) {
+        $statement = $database->prepare(
+            'SELECT 1 FROM chess_remember_tokens '
+            . 'WHERE selector = ? AND user_id = ? AND token_hash = ? AND expires_at > UTC_TIMESTAMP() LIMIT 1'
+        );
+        $statement->bind_param('sis', $selector, $userId, $tokenHash);
+        $statement->execute();
+        $updated = $statement->get_result()->num_rows > 0;
+        $statement->close();
+    }
+
+    if ($updated) {
+        chessSetRememberCookie($config, (string) $token['parts']['value'], $expiresAt);
+    }
+
+    return $updated;
+}
+
+function chessIssueRememberToken(mysqli $database, array $config, int $userId): void
+{
+    $existing = chessRememberCookieParts($config);
+    if ($existing !== null) {
+        chessDeleteRememberSelector($database, $existing['selector']);
+    }
+
+    $database->query('DELETE FROM chess_remember_tokens WHERE expires_at <= UTC_TIMESTAMP()');
+
+    $accountType = 'email';
+    $typeStatement = $database->prepare('SELECT account_type FROM chess_users WHERE id = ? LIMIT 1');
+    $typeStatement->bind_param('i', $userId);
+    $typeStatement->execute();
+    $typeRow = $typeStatement->get_result()->fetch_assoc();
+    $typeStatement->close();
+    if ($typeRow && isset($typeRow['account_type'])) {
+        $accountType = (string) $typeRow['account_type'];
+    }
+
+    $selector = bin2hex(random_bytes(16));
+    $validator = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $validator, true);
+    $expiresAt = time() + chessRememberLifetime($config, $accountType);
+    $expiresAtSql = gmdate('Y-m-d H:i:s', $expiresAt);
+
+    $statement = $database->prepare(
+        'INSERT INTO chess_remember_tokens (selector, user_id, token_hash, expires_at) '
+        . 'VALUES (?, ?, ?, ?)'
+    );
+    $statement->bind_param('siss', $selector, $userId, $tokenHash, $expiresAtSql);
     $statement->execute();
     $statement->close();
+
+    chessSetRememberCookie($config, $selector . '.' . $validator, $expiresAt);
+    $_SESSION['chess_remember_ready'] = true;
+}
+
+function chessRestoreRememberedPlayer(mysqli $database, array $config): ?array
+{
+    $token = chessReadRememberedToken($database, $config);
+    if ($token === null || !chessTouchRememberedToken($database, $config, $token)) {
+        return null;
+    }
+
+    chessEstablishPlayerSession((int) $token['userId'], (int) $token['sessionVersion']);
+    $_SESSION['chess_remember_ready'] = true;
 
     $statement = $database->prepare(
         'UPDATE chess_users SET last_seen_at = UTC_TIMESTAMP(), last_login_at = UTC_TIMESTAMP() WHERE id = ?'
     );
+    $userId = (int) $token['userId'];
     $statement->bind_param('i', $userId);
     $statement->execute();
     $statement->close();
 
-    chessSetRememberCookie($config, $selector . '.' . $rotatedValidator, $expiresAt);
     return chessCurrentPlayer($database);
 }
-
 function chessResolvePlayer(mysqli $database, array $config): ?array
 {
     $player = chessCurrentPlayer($database);
@@ -237,7 +291,14 @@ function chessResolvePlayer(mysqli $database, array $config): ?array
     if (empty($_SESSION['chess_remember_ready'])) {
         $userId = (int) ($_SESSION['chess_user_id'] ?? 0);
         if ($userId > 0) {
-            chessIssueRememberToken($database, $config, $userId);
+            $token = chessReadRememberedToken($database, $config);
+            if ($token !== null && (int) $token['userId'] === $userId) {
+                if (chessTouchRememberedToken($database, $config, $token)) {
+                    $_SESSION['chess_remember_ready'] = true;
+                }
+            } else {
+                chessIssueRememberToken($database, $config, $userId);
+            }
         }
     }
 
