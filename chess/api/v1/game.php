@@ -25,8 +25,17 @@ try {
 
     if ($method === 'GET') {
         $gameId = chessGameplayValidatePublicId($_GET['game'] ?? '');
-        chessGameplayRepairTerminalState($chessDb, $gameId, $userId);
-        chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
+        $game = chessGameplayLoadGame($chessDb, $gameId, $userId, false, true);
+        if ($game === null) {
+            chessApiError('game_not_found', 'This online match does not exist.', 404);
+        }
+        $isPlayer = chessGamePresenceIsPlayer($game, $userId);
+        chessGameplayRepairTerminalState($chessDb, $gameId, $userId, !$isPlayer);
+        chessApiSuccess(
+            $isPlayer
+                ? chessGameplayReadState($chessDb, $gameId, $userId)
+                : chessGameplayReadSpectatorState($chessDb, $gameId, $userId)
+        );
     }
 
     chessApiRequireCsrf();
@@ -37,8 +46,38 @@ try {
     $version = $version === false || $version === null ? 0 : max(0, (int) $version);
 
     if ($action === 'sync') {
-        chessGameplayRepairTerminalState($chessDb, $gameId, $userId);
-        chessApiSuccess(chessGameplayReadState($chessDb, $gameId, $userId));
+        $game = chessGameplayLoadGame($chessDb, $gameId, $userId, false, true);
+        if ($game === null) {
+            chessApiError('game_not_found', 'This online match does not exist.', 404);
+        }
+        $isPlayer = chessGamePresenceIsPlayer($game, $userId);
+        chessGameplayRepairTerminalState($chessDb, $gameId, $userId, !$isPlayer);
+        chessApiSuccess(
+            $isPlayer
+                ? chessGameplayReadState($chessDb, $gameId, $userId)
+                : chessGameplayReadSpectatorState($chessDb, $gameId, $userId)
+        );
+    }
+
+    if ($action === 'chat') {
+        $game = chessGameplayLoadGame($chessDb, $gameId, $userId, false, true);
+        if ($game === null) {
+            chessApiError('game_not_found', 'This online match does not exist.', 404);
+        }
+        chessGameChatSend($chessDb, $game, $userId, $payload['message'] ?? '');
+        chessApiSuccess(
+            chessGamePresenceIsPlayer($game, $userId)
+                ? chessGameplayReadState($chessDb, $gameId, $userId)
+                : chessGameplayReadSpectatorState($chessDb, $gameId, $userId)
+        );
+    }
+
+    if ($action === 'presence_leave') {
+        $game = chessGameplayLoadGame($chessDb, $gameId, $userId, false, true);
+        if ($game !== null) {
+            chessGamePresenceLeave($chessDb, (int) $game['id'], $userId);
+        }
+        chessApiSuccess(['left' => true]);
     }
 
     if ($action === 'move') {
