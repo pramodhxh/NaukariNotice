@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNPublicChat?.__version === '20260809-chat-2') return;
+    if (window.NNPublicChat?.__version === '20260809-chat-3') return;
 
     const endpoint = 'api/v1/public-chat.php';
     const pollIntervalMs = 3000;
@@ -316,5 +316,5 @@
         if (isOpen) void loadMessages(false);
     });
 
-    window.NNPublicChat = Object.freeze({ open, close, refresh:() => loadMessages(false), __version:'20260809-chat-2' });
+    window.NNPublicChat = Object.freeze({ open, close, refresh:() => loadMessages(false), __version:'20260809-chat-3' });
 })();
