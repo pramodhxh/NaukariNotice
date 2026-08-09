@@ -52,7 +52,7 @@ header('Expires: 0');
         <button class="profile-orb" type="button" data-modal="accountModal" aria-label="Open player account"><span>G</span></button>
         <div class="coin-balance"><span class="coin" aria-label="Coins">₹</span><strong id="coinBalance">2,500</strong><button type="button" data-modal="coinShopModal" aria-label="Buy coins">+</button></div>
         <div class="top-actions">
-            <button type="button" aria-label="Messages" data-modal="featureModal" data-account-required data-feature-label="Messages">💬</button>
+            <button type="button" aria-label="Messages" data-modal="featureModal" data-feature-label="Messages">💬</button>
             <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button><button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
     </header>
@@ -68,10 +68,10 @@ header('Expires: 0');
         </section>
 
         <section class="lobby-controls">
-            <button class="wood-button primary-action" type="button" data-modal="createModal" data-table-mode="quick" data-account-required>
+            <button class="wood-button primary-action" type="button" data-modal="createModal" data-table-mode="quick">
                 <span class="control-icon">▶</span><span class="control-label">Quick Play</span>
             </button>
-            <button class="wood-button" type="button" data-modal="createModal" data-table-mode="friend" data-account-required>
+            <button class="wood-button" type="button" data-modal="createModal" data-table-mode="friend">
                 <span class="control-icon">♟</span><span class="control-label">Play with Friend</span>
             </button>
 
@@ -260,7 +260,7 @@ header('Expires: 0');
         </div>
         <label class="invite-link-label">Challenge link</label>
         <div class="invite-link"><input value="Available after player login" readonly><button type="button">Copy</button></div>
-        <div class="dialog-actions"><a class="dialog-button play" id="friendLocalTable" data-account-required href="play-local.php?bet=250&amp;time=10&amp;increment=0">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
+        <div class="dialog-actions"><a class="dialog-button play" id="friendLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=0">Play Local</a><button class="dialog-button" type="button" data-close>Close</button></div>
     </section>
 </div>
 
@@ -278,7 +278,7 @@ header('Expires: 0');
             <div class="duration-row"><button data-time="-5">−</button><strong><span id="timeValue">10</span> min / match</strong><button data-time="5">+</button></div>
             <div class="duration-row"><button data-increment="-1">−</button><strong>Bonus <span id="incrementValue">0</span> sec / move</strong><button data-increment="1">+</button></div>
         </div>
-        <a class="dialog-button play create-table-button" id="createLocalTable" data-account-required href="play-local.php?bet=250&amp;time=10&amp;increment=0">Create Local Table</a>
+        <a class="dialog-button play create-table-button" id="createLocalTable" href="play-local.php?bet=250&amp;time=10&amp;increment=0">Create Local Table</a>
     </section>
 </div>
 
