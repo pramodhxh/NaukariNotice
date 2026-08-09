@@ -1,0 +1,96 @@
+name: Deploy Homepage Chess Hero
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'includes/hero.php'
+      - 'nn-chess-hero-image.php'
+      - 'assets/images/nn-chess-hero-approved.svg'
+      - '.github/workflows/deploy-homepage-hero.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nn-homepage-hero-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy homepage hero to Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER || secrets.FTP_SERVER || secrets.FTP_HOST }}
+      FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME || secrets.FTP_USERNAME || secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD || secrets.FTP_PASSWORD || secrets.FTP_PASS }}
+      REMOTE_ROOT: ${{ secrets.HOSTINGER_PUBLIC_REMOTE_DIR || '/public_html' }}
+
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate PHP
+        run: |
+          php -l includes/hero.php
+          php -l nn-chess-hero-image.php
+          test -s assets/images/nn-chess-hero-approved.svg
+
+      - name: Require FTP credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${FTP_SERVER:-}" || { echo '::error::FTP server secret is missing'; exit 1; }
+          test -n "${FTP_USERNAME:-}" || { echo '::error::FTP username secret is missing'; exit 1; }
+          test -n "${FTP_PASSWORD:-}" || { echo '::error::FTP password secret is missing'; exit 1; }
+
+      - name: Install FTP client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload homepage hero files
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER="$FTP_SERVER"
+          case "$SERVER" in
+            ftp://*|ftps://*) ;;
+            *) SERVER="ftp://$SERVER" ;;
+          esac
+
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 20
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate no
+          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
+          mkdir -p "$REMOTE_ROOT/includes"
+          mkdir -p "$REMOTE_ROOT/assets/images"
+          put -O "$REMOTE_ROOT/includes" includes/hero.php
+          put -O "$REMOTE_ROOT" nn-chess-hero-image.php
+          put -O "$REMOTE_ROOT/assets/images" assets/images/nn-chess-hero-approved.svg
+          bye
+          LFTP
+
+      - name: Verify live homepage hero
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            page="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/?hero_deploy=${GITHUB_SHA}-${attempt}" || true)"
+            type="$(curl -sSIL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/nn-chess-hero-image.php?hero_deploy=${GITHUB_SHA}-${attempt}" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
+            if printf '%s' "$page" | grep -Fq 'nn-chess-approved-card' && printf '%s' "$type" | grep -Fq 'image/webp'; then
+              echo 'Homepage chess hero and WebP endpoint verified live.'
+              exit 0
+            fi
+            echo "Waiting for live deployment (attempt $attempt/12)"
+            sleep 8
+          done
+          echo '::error::Homepage chess hero verification failed.'
+          exit 1
