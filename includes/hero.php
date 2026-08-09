@@ -1,3 +1,10 @@
+<?php
+$nnChessHeroB64 = '';
+$nnChessHeroB64Path = dirname(__DIR__) . '/assets/images/nn-chess-hero-approved-real.webp';
+if (is_file($nnChessHeroB64Path)) {
+    $nnChessHeroB64 = preg_replace('/\s+/', '', (string) @file_get_contents($nnChessHeroB64Path));
+}
+?>
 <section class="nn-chess-home-hero" aria-label="NN Chess Arena">
 <style>
 .nn-chess-home-hero{background:#081426;padding:10px 0 12px}
@@ -10,8 +17,9 @@
 </style>
 <div class="container">
     <div class="nn-chess-approved-card">
+        <?php if ($nnChessHeroB64 !== ''): ?>
         <img
-            src="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/assets/images/nn-chess-hero-approved.webp?v=1', ENT_QUOTES, 'UTF-8') ?>"
+            src="data:image/webp;base64,<?= htmlspecialchars($nnChessHeroB64, ENT_QUOTES, 'UTF-8') ?>"
             alt="NN Chess Arena — Play Chess, Make Friends, Chat Live"
             width="978"
             height="305"
@@ -19,6 +27,9 @@
             decoding="async"
             fetchpriority="high"
         >
+        <?php else: ?>
+        <div style="aspect-ratio:978/305;display:grid;place-items:center;color:#ffd35a;font-weight:800">NN CHESS ARENA</div>
+        <?php endif; ?>
         <a
             class="nn-chess-approved-link"
             href="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/chess/', ENT_QUOTES, 'UTF-8') ?>"
