@@ -103,7 +103,7 @@
             pathname:'/chess/assets/js/piece-assets.js',
             ready:() => Boolean(window.NNChessPieces)
         }).then(() => ensureScript({
-            src:'assets/js/quick-play.js?v=20260809-1',
+            src:'assets/js/quick-play.js?v=20260809-3',
             selector:'script[data-nn-quick-play]',
             datasetKey:'nnQuickPlay',
             pathname:'/chess/assets/js/quick-play.js',
