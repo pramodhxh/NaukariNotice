@@ -89,7 +89,7 @@ try {
         .online-table-chat-form input{min-width:0;height:36px;border:1px solid rgba(255,219,132,.2);border-radius:8px;background:#0d0a07;color:#fff;padding:0 9px}
         .online-table-chat-form button{border:0;border-radius:8px;background:#c58d32;color:#211305;padding:0 10px;font-weight:800}
         .online-table-chat-status{min-height:18px;padding:0 9px 6px;color:#d7bd91;font-size:10px}.online-table-chat-status.error{color:#ffad9d}
-        @media(max-width:699px){.online-presence-panel{top:58px;right:8px}.online-table-chat{right:8px;bottom:8px;width:calc(100vw - 16px)}.online-table-chat-messages{height:34dvh}}
+        @media(max-width:699px){.online-presence-panel{top:58px;right:8px}.online-table-chat{right:8px;bottom:8px;width:92vw}.online-table-chat-card{display:flex;flex-direction:column;max-height:48dvh;border-radius:18px}.online-table-chat-card header{padding:8px 10px}.online-table-chat-messages{height:min(30dvh,260px);max-height:calc(48dvh - 100px);padding:7px}.online-table-chat-message{margin-bottom:6px;padding:6px 7px}.online-table-chat-form{gap:5px;padding:6px}.online-table-chat-form input{height:34px}.online-table-chat-status{min-height:14px;padding:0 7px 5px}}
     </style>
 </head>
 <body class="kingdom-body battle-body online-game-body"
