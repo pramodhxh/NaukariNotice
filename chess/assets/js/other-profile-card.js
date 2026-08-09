@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNOtherProfileCard?.__version === '20260809-spectator-chat-2') return;
+    if (window.NNOtherProfileCard?.__version === '20260809-spectator-chat-3') return;
 
     const profileEndpoint = 'api/v1/player-card.php';
     const selfEndpoint = 'api/v1/profile.php';
@@ -378,5 +378,5 @@
     window.setTimeout(markOnlineOpponentTargets, 250);
     window.setTimeout(markOnlineOpponentTargets, 900);
 
-    window.NNOtherProfileCard = Object.freeze({ open, close, __version:'20260809-spectator-chat-2' });
+    window.NNOtherProfileCard = Object.freeze({ open, close, __version:'20260809-spectator-chat-3' });
 })();
