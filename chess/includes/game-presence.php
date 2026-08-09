@@ -266,12 +266,26 @@ function chessGameChatSend(mysqli $database, array $game, int $userId, mixed $va
     if (!chessGamePresenceIsPlayer($game, $userId) && !chessGamePresenceCanSpectate($game)) {
         chessApiError('spectators_not_allowed', 'Spectators are not allowed at this table.', 403);
     }
+    $gameId = (int) $game['id'];
+    $rate = $database->prepare(
+        'SELECT COUNT(*) AS recent_count FROM chess_game_chat_messages '
+        . 'WHERE game_id = ? AND user_id = ? AND is_system = 0 '
+        . 'AND created_at >= UTC_TIMESTAMP(3) - INTERVAL 10 SECOND'
+    );
+    $rate->bind_param('ii', $gameId, $userId);
+    $rate->execute();
+    $recent = (int) ($rate->get_result()->fetch_assoc()['recent_count'] ?? 0);
+    $rate->close();
+    if ($recent >= 10) {
+        chessApiError('table_message_rate_limited', 'You are sending messages too quickly. Please wait a moment.', 429);
+    }
+
     chessGamePresenceTouch(
         $database,
-        (int) $game['id'],
+        $gameId,
         $userId,
         chessGamePresenceIsPlayer($game, $userId) ? 'player' : 'spectator'
     );
-    chessGameChatInsert($database, (int) $game['id'], $userId, $message, false);
+    chessGameChatInsert($database, $gameId, $userId, $message, false);
     return chessGameChatList($database, (int) $game['id']);
 }
