@@ -722,6 +722,8 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
         'whiteTimeMs' => $clocks['white'],
         'blackTimeMs' => $clocks['black'],
         'moveTimeRemainingMs' => $clocks['moveRemaining'],
+        'clockRunning' => (string) $game['status'] === 'active'
+            && ($game['clock_started_at'] ?? null) !== null,
         'positionStatus' => (string) $statusDetails['type'],
         'inCheck' => (bool) $statusDetails['inCheck'],
         'players' => [
