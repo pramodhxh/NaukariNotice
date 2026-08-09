@@ -33,13 +33,21 @@ try {
         throw new RuntimeException('Open a chess player session to continue this online match.');
     }
     $gamePublicId = chessGameplayValidatePublicId($_GET['game'] ?? '');
-    $game = chessGameplayLoadGame($chessDb, $gamePublicId, $userId, false);
+    $game = chessGameplayLoadGame($chessDb, $gamePublicId, $userId, false, true);
     if ($game === null) {
         http_response_code(404);
         throw new RuntimeException('This online match does not exist.');
     }
-    $viewerColor = chessGameplayViewerColor($game, $userId);
-    $opponentName = $viewerColor === 'white' ? (string) $game['black_name'] : (string) $game['white_name'];
+    $isPlayer = chessGamePresenceIsPlayer($game, $userId);
+    if (!$isPlayer && !chessGamePresenceCanSpectate($game)) {
+        http_response_code(403);
+        throw new RuntimeException('Spectators are not allowed at this table.');
+    }
+    $viewerRole = $isPlayer ? 'player' : 'spectator';
+    $viewerColor = $isPlayer ? chessGameplayViewerColor($game, $userId) : null;
+    $opponentName = $isPlayer
+        ? ($viewerColor === 'white' ? (string) $game['black_name'] : (string) $game['white_name'])
+        : '';
 } catch (Throwable $error) {
     $pageError = $error->getMessage();
 }
@@ -61,7 +69,8 @@ try {
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
-    data-viewer-color="<?php echo isset($viewerColor) ? htmlspecialchars($viewerColor, ENT_QUOTES, 'UTF-8') : ''; ?>"
+    data-viewer-color="<?php echo isset($viewerColor) ? htmlspecialchars((string) $viewerColor, ENT_QUOTES, 'UTF-8') : ''; ?>"
+    data-viewer-role="<?php echo htmlspecialchars($viewerRole ?? '', ENT_QUOTES, 'UTF-8'); ?>"
     data-board-theme="<?php echo htmlspecialchars($initialBoardTheme, ENT_QUOTES, 'UTF-8'); ?>">
 <?php if (isset($pageError)): ?>
 <main class="online-error-shell">
@@ -82,6 +91,8 @@ try {
         </div>
         <div class="top-actions">
             <button id="onlineRefresh" type="button" aria-label="Refresh match state" title="Refresh match">↻</button>
+            <button id="onlinePresence" type="button" aria-label="Show table participants" title="At Table">👁 <span id="onlinePresenceCount">2</span></button>
+            <button id="onlineChatToggle" type="button" aria-label="Open table chat" title="Table chat">💬</button>
             <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button>
             <button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
@@ -149,6 +160,38 @@ try {
             <ol id="moveHistory" class="move-history"><li class="empty-history">No moves yet</li></ol>
         </section>
     </main>
+</div>
+
+<aside class="online-presence-panel" id="presencePanel" hidden>
+    <section class="online-presence-card" role="dialog" aria-modal="false" aria-labelledby="presenceTitle">
+        <header><strong id="presenceTitle">At Table</strong><button type="button" id="closePresence" aria-label="Close table participants">×</button></header>
+        <div id="presenceList" class="online-presence-list"></div>
+    </section>
+</aside>
+
+<aside class="online-table-chat" id="tableChatPanel" hidden>
+    <section class="online-table-chat-card" role="dialog" aria-modal="false" aria-labelledby="tableChatTitle">
+        <header><strong id="tableChatTitle">Table Chat</strong><button type="button" id="closeTableChat" aria-label="Close table chat">×</button></header>
+        <div id="tableChatMessages" class="online-table-chat-messages" aria-live="polite"></div>
+        <form id="tableChatForm" class="online-table-chat-form" autocomplete="off">
+            <input id="tableChatInput" type="text" maxlength="300" placeholder="Type a message…" aria-label="Table chat message">
+            <button type="submit" id="tableChatSend">Send</button>
+        </form>
+        <div id="tableChatStatus" class="online-table-chat-status" role="status" aria-live="polite"></div>
+    </section>
+</aside>
+
+<div class="arena-modal match-action-modal" id="spectatorQuickPlayModal" hidden>
+    <div class="modal-backdrop" data-spectator-quick-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="spectatorQuickPlayTitle">
+        <div class="match-notice-icon" aria-hidden="true">♟</div>
+        <h2 id="spectatorQuickPlayTitle">Game Over</h2>
+        <p>Want to play a match?</p>
+        <div class="match-confirm-actions">
+            <button class="match-confirm-button" type="button" data-spectator-quick-close>Not now</button>
+            <a class="match-confirm-button confirm-draw" id="spectatorQuickPlayButton" href="./?quick=1">Quick Play</a>
+        </div>
+    </section>
 </div>
 
 <aside class="connection-recovery online-recovery" id="connectionRecovery" data-state="offline" role="status" aria-live="polite" hidden>
@@ -235,7 +278,8 @@ try {
 window.NNOnlineGameConfig = Object.freeze({
     gameId: <?php echo json_encode($gamePublicId, JSON_UNESCAPED_SLASHES); ?>,
     csrfToken: <?php echo json_encode(chessApiCsrfToken(), JSON_UNESCAPED_SLASHES); ?>,
-    viewerColor: <?php echo json_encode($viewerColor, JSON_UNESCAPED_SLASHES); ?>
+    viewerColor: <?php echo json_encode($viewerColor, JSON_UNESCAPED_SLASHES); ?>,
+    viewerRole: <?php echo json_encode($viewerRole ?? 'player', JSON_UNESCAPED_SLASHES); ?>
 });
 </script>
 <script src="assets/js/board-preferences.js?v=20260804-1"></script>
