@@ -38,6 +38,7 @@ $currentPublicPage = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
 $isHomePage = $currentPublicPage === '' || $currentPublicPage === 'index.php';
 $isNnNewsPage = in_array($currentPublicPage, ['nn-news.php', 'nn-news-detail.php'], true);
 $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job-details.php'], true);
+$needsVacancyCss = in_array($currentPublicPage, ['job-details.php', 'content-details.php'], true);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -73,16 +74,18 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
     ?>
 
     <?php if ($analyticsAllowed) { ?>
-    <!-- Google Analytics 4 -->
-    <script async
-            src="https://www.googletagmanager.com/gtag/js?id=<?php echo rawurlencode(GA4_MEASUREMENT_ID); ?>"></script>
+    <!-- Load analytics after the initial page load so it cannot compete with FCP/LCP resources. -->
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
-        gtag('config', <?php echo json_encode(GA4_MEASUREMENT_ID); ?>, {
-            anonymize_ip: true
-        });
+        gtag('config', <?php echo json_encode(GA4_MEASUREMENT_ID); ?>, {anonymize_ip: true});
+        window.addEventListener('load', function () {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=<?php echo rawurlencode(GA4_MEASUREMENT_ID); ?>';
+            document.head.appendChild(s);
+        }, {once: true});
     </script>
     <?php } ?>
 
@@ -92,15 +95,17 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
           href="<?php echo htmlspecialchars(assetUrl('images/favicon.png'), ENT_QUOTES, 'UTF-8'); ?>">
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link rel="dns-prefetch" href="//pagead2.googlesyndication.com">
 
-    <!-- Bootstrap CSS -->
+    <!-- Bootstrap CSS remains critical because the public layout uses Bootstrap utilities above the fold. -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
-    <!-- Bootstrap Icons -->
+    <!-- Icons are decorative; load them without blocking first paint. -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-          rel="stylesheet">
+          rel="stylesheet"
+          media="print"
+          onload="this.media='all'">
+    <noscript><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"></noscript>
 
     <!-- Google Font: load without blocking first paint -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -117,9 +122,11 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/style.css'), ENT_QUOTES, 'UTF-8'); ?>">
 
-    <!-- Vacancy Builder/Public Vacancy Table CSS -->
+    <?php if ($needsVacancyCss) { ?>
+    <!-- Vacancy tables are only used on detail pages; do not block the homepage with this CSS. -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/vacancy-builder.css'), ENT_QUOTES, 'UTF-8'); ?>">
+    <?php } ?>
 
     <!-- UI Typography and Spacing Polish -->
     <link rel="stylesheet"
@@ -131,9 +138,7 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
           media="(max-width: 991.98px)">
 
     <?php if ($isHomePage) { ?>
-    <!-- Homepage-only CSS: avoid blocking unrelated pages with unused styles -->
-    <link rel="stylesheet"
-          href="<?php echo htmlspecialchars(assetUrl('css/compact-hero-trust.css'), ENT_QUOTES, 'UTF-8'); ?>">
+    <!-- Current chess hero has its own scoped styles; only the homepage UX sheet is needed here. -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <?php } ?>
@@ -149,8 +154,26 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/manual-content-link-render.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
     <?php } ?>
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/institute-registration-menu.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
-         crossorigin="anonymous"></script>
+
+    <!-- Ads are non-critical for first paint; inject after window load to avoid competing with LCP. -->
+    <script>
+        window.addEventListener('load', function () {
+            var loadAds = function () {
+                if (document.querySelector('script[data-nn-adsense]')) return;
+                var s = document.createElement('script');
+                s.async = true;
+                s.crossOrigin = 'anonymous';
+                s.dataset.nnAdsense = '1';
+                s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871';
+                document.head.appendChild(s);
+            };
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(loadAds, {timeout: 2500});
+            } else {
+                setTimeout(loadAds, 800);
+            }
+        }, {once: true});
+    </script>
 
 </head>
 
