@@ -75,7 +75,7 @@ try {
 <?php else: ?>
 <div class="mobile-arena battle-arena online-arena">
     <header class="kingdom-topbar battle-topbar online-topbar">
-        <a class="icon-button back-button" href="./" aria-label="Back to lobby">←</a>
+        <a class="icon-button back-button" id="onlineBackButton" href="./" aria-label="Back to lobby">←</a>
         <div class="online-match-identity">
             <strong>QUICK PLAY</strong>
             <small id="onlineConnectionLabel">Connecting to match…</small>
@@ -183,6 +183,19 @@ try {
     </section>
 </div>
 
+<div class="arena-modal match-action-modal" id="leaveModal" hidden>
+    <div class="modal-backdrop" data-leave-close></div>
+    <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
+        <div class="match-notice-icon" aria-hidden="true">🚪</div>
+        <h2 id="leaveTitle">Leave Game?</h2>
+        <p>Leaving an active game will count as a loss. Your opponent will be declared the winner.</p>
+        <div class="match-confirm-actions">
+            <button class="match-confirm-button" id="cancelLeave" type="button">Stay in Game</button>
+            <button class="match-confirm-button confirm-danger" id="confirmLeave" type="button">Leave &amp; Forfeit</button>
+        </div>
+    </section>
+</div>
+
 <div class="arena-modal match-action-modal" id="drawResponseModal" hidden>
     <div class="modal-backdrop"></div>
     <section class="stone-dialog match-action-dialog" role="dialog" aria-modal="true" aria-labelledby="drawResponseTitle">
@@ -228,7 +241,7 @@ window.NNOnlineGameConfig = Object.freeze({
 <script src="assets/js/board-preferences.js?v=20260804-1"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="assets/js/piece-assets.js?v=20260804-3"></script>
-<script src="assets/js/online-game.js?v=20260808-orientation-1"></script>
+<script src="assets/js/online-game.js?v=20260809-lifecycle-1"></script>
 <?php endif; ?>
 </body>
 </html>
