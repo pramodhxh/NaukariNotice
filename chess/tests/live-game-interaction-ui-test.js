@@ -99,7 +99,6 @@ function isVisiblePremiumPiece(piece, key) {
     piece.dataset.pieceAsset === 'approved-reference-sprite' &&
     piece.dataset.pieceKey === key &&
     piece.style.display === 'block' &&
-    piece.style.backgroundImage.includes('data:image/webp') &&
     piece.style.backgroundSize === '600% 200%' &&
     piece.style.backgroundPosition &&
     !piece.querySelector('img, picture, source')
