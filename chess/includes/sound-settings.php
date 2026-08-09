@@ -34,11 +34,11 @@
     </section>
 </div>
 
-<script src="assets/js/player-session.js?v=20260809-1" data-nn-player-session-bootstrap></script>
-<script src="assets/js/guest-capabilities.js?v=20260809-1" data-nn-guest-capabilities></script>
-<script src="assets/js/guest-gameplay-unlock.js?v=20260809-1" data-nn-guest-gameplay-unlock></script>
+<script src="assets/js/player-session.js?v=20260809-3" data-nn-player-session-bootstrap></script>
+<script src="assets/js/guest-capabilities.js?v=20260809-3" data-nn-guest-capabilities></script>
+<script src="assets/js/guest-gameplay-unlock.js?v=20260809-3" data-nn-guest-gameplay-unlock></script>
 <script src="assets/js/visibility-presence.js?v=20260803-1" data-nn-visibility-presence></script>
-<script src="assets/js/public-chat.js?v=20260807-7" data-nn-public-chat></script>
+<script src="assets/js/public-chat.js?v=20260809-3" data-nn-public-chat></script>
 <script src="assets/js/self-profile-card.js?v=20260807-1" data-nn-self-profile-card></script>
 <script src="assets/js/other-profile-card.js?v=20260808-1" data-nn-other-profile-card></script>
 <script src="assets/js/friend-system.js?v=20260808-1" data-nn-friend-system></script>
@@ -48,13 +48,13 @@
 <script src="assets/js/private-message-mobile-compact.js?v=20260807-2" data-nn-private-message-mobile-compact></script>
 <script src="assets/js/private-message-mobile-keyboard.js?v=20260807-2" data-nn-private-message-mobile-keyboard></script>
 <script src="assets/js/settings-menu.js?v=20260807-4" data-nn-settings-menu></script>
-<script src="assets/js/quick-play-session-guard.js?v=20260809-1" data-nn-quick-play-session-guard></script>
+<script src="assets/js/quick-play-session-guard.js?v=20260809-3" data-nn-quick-play-session-guard></script>
 
 <?php
 $nnQuickPlayScript = basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php';
 if ($nnQuickPlayScript):
 ?>
-<script src="assets/js/quick-play.js?v=20260809-1" data-nn-quick-play></script>
+<script src="assets/js/quick-play.js?v=20260809-3" data-nn-quick-play></script>
 <?php endif; ?>
 
 <style id="nn-browser-native-refresh-style">
