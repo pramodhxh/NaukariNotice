@@ -120,8 +120,8 @@ function chessGamePresenceList(mysqli $database, int $gameId): array
         . 'WHERE p.game_id = ? '
         . 'AND p.last_seen_at >= UTC_TIMESTAMP(3) - INTERVAL '
         . CHESS_GAME_PRESENCE_TTL_SECONDS . ' SECOND '
-        . 'AND u.status = "active" '
-        . 'ORDER BY p.role = "player" DESC, p.joined_at ASC'
+        . "AND u.status = 'active' "
+        . "ORDER BY CASE WHEN p.role = 'player' THEN 0 ELSE 1 END, p.joined_at ASC"
     );
     $statement->bind_param('i', $gameId);
     $statement->execute();
