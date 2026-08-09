@@ -11,7 +11,7 @@
 <div class="container">
     <div class="nn-chess-approved-card">
         <img
-            src="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/nn-chess-hero-image.php?v=1', ENT_QUOTES, 'UTF-8') ?>"
+            src="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/nn-chess-hero-image.php?v=2', ENT_QUOTES, 'UTF-8') ?>"
             alt="NN Chess Arena — Play Chess, Make Friends, Chat Live"
             width="978"
             height="305"
