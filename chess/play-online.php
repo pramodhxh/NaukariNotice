@@ -78,6 +78,9 @@ try {
         .online-presence-row:last-child{border-bottom:0}.online-presence-row img,.online-presence-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#5b3e24;color:#ffe0a0;font-weight:800}
         .online-presence-row strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.online-presence-row small{color:#bba783;font-size:10px}
         .online-table-chat{right:12px;bottom:12px;width:min(360px,calc(100vw - 24px))}
+        #onlineChatToggle{position:relative}
+        .online-chat-unread{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid #21180f;border-radius:999px;background:#d51f2f;color:#fff;font-size:10px;line-height:13px;font-weight:900;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.45)}
+        .online-chat-unread[hidden]{display:none!important}
         .online-table-chat-messages{height:260px;overflow:auto;padding:9px}
         .online-table-chat-message{margin:0 0 8px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.07);font-size:12px}
         .online-table-chat-message.is-system{color:#d8c49e;font-style:italic;text-align:center;background:rgba(255,200,70,.07)}
@@ -114,7 +117,7 @@ try {
         <div class="top-actions">
             <button id="onlineRefresh" type="button" aria-label="Refresh match state" title="Refresh match">↻</button>
             <button id="onlinePresence" type="button" aria-label="Show table participants" title="At Table">👁 <span id="onlinePresenceCount">2</span></button>
-            <button id="onlineChatToggle" type="button" aria-label="Open table chat" title="Table chat">💬</button>
+            <button id="onlineChatToggle" type="button" aria-label="Open table chat" title="Table chat">💬 <span id="tableChatUnread" class="online-chat-unread" hidden aria-live="polite">0</span></button>
             <button type="button" aria-label="Open volume controls" data-modal="soundSettingsModal" data-volume-button>🔊</button>
             <button type="button" aria-label="Board appearance settings" data-board-settings>⚙</button>
         </div>
@@ -193,7 +196,7 @@ try {
 
 <aside class="online-table-chat" id="tableChatPanel" hidden>
     <section class="online-table-chat-card" role="dialog" aria-modal="false" aria-labelledby="tableChatTitle">
-        <header><strong id="tableChatTitle">Table Chat</strong><button type="button" id="closeTableChat" aria-label="Close table chat">×</button></header>
+        <header><strong id="tableChatTitle">Table Chat</strong></header>
         <div id="tableChatMessages" class="online-table-chat-messages" aria-live="polite"></div>
         <form id="tableChatForm" class="online-table-chat-form" autocomplete="off">
             <input id="tableChatInput" type="text" maxlength="300" placeholder="Type a message…" aria-label="Table chat message">
@@ -301,14 +304,15 @@ window.NNOnlineGameConfig = Object.freeze({
     gameId: <?php echo json_encode($gamePublicId, JSON_UNESCAPED_SLASHES); ?>,
     csrfToken: <?php echo json_encode(chessApiCsrfToken(), JSON_UNESCAPED_SLASHES); ?>,
     viewerColor: <?php echo json_encode($viewerColor, JSON_UNESCAPED_SLASHES); ?>,
-    viewerRole: <?php echo json_encode($viewerRole ?? 'player', JSON_UNESCAPED_SLASHES); ?>
+    viewerRole: <?php echo json_encode($viewerRole ?? 'player', JSON_UNESCAPED_SLASHES); ?>,
+    viewerId: <?php echo json_encode($player['id'] ?? '', JSON_UNESCAPED_SLASHES); ?>
 });
 </script>
 <script src="assets/js/board-preferences.js?v=20260804-1"></script>
 <script src="assets/js/sound-manager.js?v=20260801-5"></script>
 <script src="assets/js/piece-assets.js?v=20260804-3"></script>
-<script src="assets/js/other-profile-card.js?v=20260809-1"></script>
-<script src="assets/js/online-game.js?v=20260809-lifecycle-1&spectator=1"></script>
+<script src="assets/js/other-profile-card.js?v=20260809-spectator-chat-2"></script>
+<script src="assets/js/online-game.js?v=20260809-spectator-chat-2"></script>
 <?php endif; ?>
 </body>
 </html>

@@ -74,7 +74,7 @@ try {
 
     if ($action === 'presence_leave') {
         $game = chessGameplayLoadGame($chessDb, $gameId, $userId, false, true);
-        if ($game !== null) {
+        if ($game !== null && !chessGamePresenceIsPlayer($game, $userId)) {
             chessGamePresenceLeave($chessDb, (int) $game['id'], $userId);
         }
         chessApiSuccess(['left' => true]);

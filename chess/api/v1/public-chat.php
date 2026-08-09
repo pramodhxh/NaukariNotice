@@ -16,7 +16,9 @@ try {
     if ($method === 'GET') {
         $afterId = filter_input(INPUT_GET, 'after', FILTER_VALIDATE_INT);
         $afterId = $afterId === false || $afterId === null ? 0 : max(0, (int) $afterId);
-        $messages = chessPublicChatList($chessDb, $afterId);
+        $beforeId = filter_input(INPUT_GET, 'before', FILTER_VALIDATE_INT);
+        $beforeId = $beforeId === false || $beforeId === null ? 0 : max(0, (int) $beforeId);
+        $messages = chessPublicChatList($chessDb, $afterId, $beforeId);
 
         chessApiSuccess([
             'messages' => $messages,

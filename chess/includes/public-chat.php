@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const CHESS_PUBLIC_CHAT_MAX_LENGTH = 300;
-const CHESS_PUBLIC_CHAT_PAGE_SIZE = 50;
+const CHESS_PUBLIC_CHAT_PAGE_SIZE = 10;
 const CHESS_PUBLIC_CHAT_RATE_WINDOW_SECONDS = 10;
 
 function chessEnsurePublicChatSchema(mysqli $database): void
@@ -57,10 +57,12 @@ function chessPublicChatMessageRow(array $row): array
     ];
 }
 
-function chessPublicChatList(mysqli $database, int $afterId = 0): array
+function chessPublicChatList(mysqli $database, int $afterId = 0, int $beforeId = 0): array
 {
     chessEnsurePublicChatSchema($database);
     $afterId = max(0, $afterId);
+    $beforeId = max(0, $beforeId);
+    $reverse = false;
 
     if ($afterId > 0) {
         $statement = $database->prepare(
@@ -71,6 +73,17 @@ function chessPublicChatList(mysqli $database, int $afterId = 0): array
             . 'ORDER BY m.id ASC LIMIT 100'
         );
         $statement->bind_param('i', $afterId);
+    } elseif ($beforeId > 0) {
+        $statement = $database->prepare(
+            'SELECT m.id, m.message, m.created_at, u.public_id, u.display_name, u.avatar_url, u.player_title, u.rating '
+            . 'FROM chess_public_chat_messages m '
+            . 'INNER JOIN chess_users u ON u.id = m.user_id '
+            . 'WHERE m.deleted_at IS NULL AND m.id < ? '
+            . 'ORDER BY m.id DESC LIMIT ?'
+        );
+        $limit = CHESS_PUBLIC_CHAT_PAGE_SIZE;
+        $statement->bind_param('ii', $beforeId, $limit);
+        $reverse = true;
     } else {
         $statement = $database->prepare(
             'SELECT * FROM ('
@@ -91,6 +104,10 @@ function chessPublicChatList(mysqli $database, int $afterId = 0): array
         $messages[] = chessPublicChatMessageRow($row);
     }
     $statement->close();
+
+    if ($reverse) {
+        $messages = array_reverse($messages);
+    }
 
     return $messages;
 }

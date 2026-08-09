@@ -23,7 +23,7 @@
         'opponentAlertMessage','claimDisconnect','boardLock','flipBoard','showMoves','offerDraw',
         'resignGame','historyPanel','moveCount','moveHistory','whiteCaptured','blackCaptured',
         'connectionRecovery','connectionRecoveryTitle','connectionRecoveryMessage','retryConnection',
-        'onlineRefresh','onlinePresence','onlinePresenceCount','onlineChatToggle','presencePanel','closePresence','presenceList','tableChatPanel','closeTableChat','tableChatMessages','tableChatForm','tableChatInput','tableChatSend','tableChatStatus','spectatorQuickPlayModal','spectatorQuickPlayButton','onlineBackButton','promotionModal','resignModal','confirmResign','leaveModal','confirmLeave','cancelLeave','drawResponseModal',
+        'onlineRefresh','onlinePresence','onlinePresenceCount','onlineChatToggle','tableChatUnread','presencePanel','closePresence','presenceList','tableChatPanel','closeTableChat','tableChatMessages','tableChatForm','tableChatInput','tableChatSend','tableChatStatus','spectatorQuickPlayModal','spectatorQuickPlayButton','onlineBackButton','promotionModal','resignModal','confirmResign','leaveModal','confirmLeave','cancelLeave','drawResponseModal',
         'drawResponseMessage','acceptDraw','declineDraw','onlineNoticeModal','onlineNoticeIcon',
         'onlineNoticeTitle','onlineNoticeMessage','resultModal','resultLabel','resultTitle',
         'resultMessage','resultCoins','resultIcon'
@@ -65,6 +65,12 @@
         presenceOpen: false,
         chatOpen: false,
         chatBusy: false,
+        viewerId: String(config.viewerId || ''),
+        chatUnread: 0,
+        chatSeenIds: new Set(),
+        chatHistoryPrimed: false,
+        chatRenderInitialized: false,
+        chatScrollToBottom: false,
         presenceLeavePromise: null
     };
 
@@ -786,11 +792,54 @@ function renderBoard() {
             : parsed.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
     }
 
+    function updateTableChatUnreadBadge() {
+        if (!elements.tableChatUnread) return;
+        const unread = Math.max(0, Number(runtime.chatUnread || 0));
+        elements.tableChatUnread.textContent = unread > 99 ? '99+' : String(unread);
+        setHidden(elements.tableChatUnread, runtime.chatOpen || unread < 1);
+    }
+
+    function rememberTableChatMessage(id) {
+        const safeId = Number(id || 0);
+        if (!safeId) return false;
+        if (runtime.chatSeenIds.has(safeId)) return false;
+        runtime.chatSeenIds.add(safeId);
+        while (runtime.chatSeenIds.size > 300) {
+            const oldest = runtime.chatSeenIds.values().next().value;
+            runtime.chatSeenIds.delete(oldest);
+        }
+        return true;
+    }
+
+    function syncTableChatUnread(data, suppressUnread = false) {
+        const messages = Array.isArray(data?.chat) ? data.chat : [];
+        if (!runtime.chatHistoryPrimed || suppressUnread) {
+            messages.forEach(message => rememberTableChatMessage(message?.id));
+            runtime.chatHistoryPrimed = true;
+            updateTableChatUnreadBadge();
+            return;
+        }
+        messages.forEach(message => {
+            if (!rememberTableChatMessage(message?.id)
+                || message?.isSystem
+                || runtime.chatOpen
+                || !runtime.viewerId
+                || String(message?.player?.id || '') === runtime.viewerId) {
+                return;
+            }
+            runtime.chatUnread += 1;
+        });
+        updateTableChatUnreadBadge();
+    }
+
     function renderTableChat() {
         const data = runtime.data;
         if (!data || !elements.tableChatMessages) return;
         const box = elements.tableChatMessages;
-        const wasAtBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+        const previousTop = box.scrollTop;
+        const wasAtBottom = runtime.chatScrollToBottom
+            || !runtime.chatRenderInitialized
+            || box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
         box.replaceChildren();
         if (!data.chatEnabled) {
             const disabled = document.createElement('div');
@@ -824,6 +873,9 @@ function renderBoard() {
         }
         setHidden(elements.tableChatForm, !data.chatEnabled);
         if (wasAtBottom) box.scrollTop = box.scrollHeight;
+        else box.scrollTop = Math.min(previousTop, Math.max(0, box.scrollHeight - box.clientHeight));
+        runtime.chatScrollToBottom = false;
+        runtime.chatRenderInitialized = true;
     }
 
     async function submitTableChat(event) {
@@ -895,6 +947,7 @@ function renderBoard() {
 
     function applyData(data, playSound = true, serial = 0) {
         if (!shouldApplyData(data, serial)) return false;
+        const wasConnected = runtime.connected;
         const previousData = runtime.data;
         const previousPly = previousData?.moves?.length || 0;
         const boardChanged = positionChanged(previousData, data);
@@ -908,6 +961,7 @@ function renderBoard() {
             runtime.orientationInitialized = true;
         }
         runtime.data = data;
+        syncTableChatUnread(data, !wasConnected);
         runtime.optimisticBoard = null;
         runtime.optimisticMove = null;
         runtime.connected = true;
@@ -1123,15 +1177,28 @@ function renderBoard() {
     });
     elements.onlineChatToggle?.addEventListener('click', () => {
         runtime.chatOpen = !runtime.chatOpen;
-        setHidden(elements.tableChatPanel, !runtime.chatOpen);
         if (runtime.chatOpen) {
+            runtime.chatUnread = 0;
+            runtime.chatScrollToBottom = true;
+            updateTableChatUnreadBadge();
+            setHidden(elements.tableChatPanel, false);
             renderTableChat();
             elements.tableChatInput?.focus();
+        } else {
+            setHidden(elements.tableChatPanel, true);
+            updateTableChatUnreadBadge();
         }
     });
-    elements.closeTableChat?.addEventListener('click', () => {
+    document.addEventListener('click', event => {
+        if (!runtime.chatOpen || !elements.tableChatPanel) return;
+        const target = event.target;
+        if (target instanceof Node
+            && (elements.tableChatPanel.contains(target) || elements.onlineChatToggle?.contains(target))) {
+            return;
+        }
         runtime.chatOpen = false;
         setHidden(elements.tableChatPanel, true);
+        updateTableChatUnreadBadge();
     });
     elements.tableChatForm?.addEventListener('submit', submitTableChat);
     document.querySelectorAll('[data-spectator-quick-close]').forEach(button => {
@@ -1227,9 +1294,8 @@ function renderBoard() {
         requestLeave('./');
     });
     window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });
-    window.addEventListener('pagehide', () => {
-        if (runtime.viewerRole === 'spectator') void leavePresence();
-    });
+    // Presence expires server-side after the heartbeat TTL. Do not send a
+    // shared-user leave on pagehide: another open tab may still be watching.
     window.addEventListener('online', fetchState);
     window.addEventListener('offline', () => {
         runtime.connected = false;

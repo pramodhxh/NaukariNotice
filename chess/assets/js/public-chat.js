@@ -15,7 +15,11 @@
     let isOpen = false;
     let isLoading = false;
     let lastMessageId = 0;
+    let oldestMessageId = 0;
+    let hasOlderMessages = true;
+    let isLoadingOlder = false;
     let pollTimer = 0;
+    const messagePageSize = 10;
     const seenIds = new Set();
 
     function addStyles() {
@@ -29,7 +33,6 @@
             .nn-public-chat__head{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;border-bottom:1px solid rgba(255,219,132,.16);background:linear-gradient(180deg,rgba(119,67,25,.55),rgba(40,25,14,.42))}
             .nn-public-chat__head-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:rgba(255,198,70,.14);font-size:22px}
             .nn-public-chat__head-copy{min-width:0;flex:1}.nn-public-chat__head-copy strong{display:block;font-size:16px}.nn-public-chat__head-copy small{display:block;margin-top:2px;color:#d3c3a3;font-size:11px}
-            .nn-public-chat__close{width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;font-size:24px;cursor:pointer}
             .nn-public-chat__list{flex:1;min-height:0;overflow:auto;padding:14px;overscroll-behavior:contain;scrollbar-width:thin}
             .nn-public-chat__empty{display:grid;place-items:center;min-height:100%;padding:36px 18px;text-align:center;color:#c8b99b}.nn-public-chat__empty b{display:block;margin-bottom:5px;color:#ffe2a0}
             .nn-public-chat__message{display:grid;grid-template-columns:38px minmax(0,1fr);gap:9px;margin:0 0 13px}
@@ -71,7 +74,6 @@
                 <header class="nn-public-chat__head">
                     <span class="nn-public-chat__head-icon" aria-hidden="true">💬</span>
                     <div class="nn-public-chat__head-copy"><strong id="nnPublicChatTitle">Public Chat</strong><small>Talk with players in the chess lobby</small></div>
-                    <button class="nn-public-chat__close" type="button" aria-label="Close public chat">×</button>
                 </header>
                 <div class="nn-public-chat__list" aria-live="polite"><div class="nn-public-chat__empty"><div><b>Welcome to Public Chat</b>Messages from online players will appear here.</div></div></div>
                 <div class="nn-public-chat__status" role="status" aria-live="polite"></div>
@@ -88,7 +90,10 @@
         status = panel.querySelector('.nn-public-chat__status');
         sendButton = panel.querySelector('.nn-public-chat__send');
 
-        panel.querySelector('.nn-public-chat__close')?.addEventListener('click', close);
+        list?.addEventListener('scroll', () => {
+            if (list.scrollTop <= 12) void loadOlderMessages();
+        }, { passive:true });
+
         panel.addEventListener('click', event => { if (event.target === panel) close(); });
         panel.querySelector('.nn-public-chat__login button')?.addEventListener('click', () => {
             close();
@@ -112,9 +117,11 @@
         if (sendButton) sendButton.disabled = !canSend;
     }
 
-    function appendMessages(messages, forceScroll = false) {
+    function appendMessages(messages, forceScroll = false, prepend = false) {
         if (!list || !Array.isArray(messages) || !messages.length) return;
         const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+        const previousHeight = list.scrollHeight;
+        const previousTop = list.scrollTop;
         list.querySelector('.nn-public-chat__empty')?.remove();
 
         messages.forEach(message => {
@@ -122,6 +129,7 @@
             if (!id || seenIds.has(id)) return;
             seenIds.add(id);
             lastMessageId = Math.max(lastMessageId, id);
+            oldestMessageId = oldestMessageId ? Math.min(oldestMessageId, id) : id;
 
             const item = document.createElement('article');
             item.className = 'nn-public-chat__message';
@@ -152,14 +160,25 @@
             meta.append(name, time);
             bubble.append(meta, text);
             item.append(avatar, bubble);
-            list.appendChild(item);
+            if (prepend) list.insertBefore(item, list.firstChild);
+            else list.appendChild(item);
         });
 
-        if (forceScroll || nearBottom) list.scrollTop = list.scrollHeight;
+        if (prepend) {
+            list.scrollTop = list.scrollHeight - previousHeight + previousTop;
+        } else if (forceScroll || nearBottom) {
+            list.scrollTop = list.scrollHeight;
+        }
     }
 
-    async function request(method, body = null, after = 0) {
-        const url = method === 'GET' && after > 0 ? endpoint + '?after=' + encodeURIComponent(after) : endpoint;
+    async function request(method, body = null, after = 0, before = 0) {
+        let url = endpoint;
+        if (method === 'GET') {
+            const query = after > 0
+                ? '?after=' + encodeURIComponent(after)
+                : before > 0 ? '?before=' + encodeURIComponent(before) : '';
+            url += query;
+        }
         const headers = { Accept:'application/json' };
         if (body !== null) {
             headers['Content-Type'] = 'application/json';
@@ -192,7 +211,9 @@
             const data = await request('GET', null, initial ? 0 : lastMessageId);
             canSend = data.canSend === true;
             renderPermission();
-            appendMessages(data.messages || [], initial);
+            const messages = Array.isArray(data.messages) ? data.messages : [];
+            if (initial) hasOlderMessages = messages.length >= messagePageSize;
+            appendMessages(messages, initial);
             if (status) status.textContent = '';
         } catch (error) {
             if (status) {
@@ -201,6 +222,24 @@
             }
         } finally {
             isLoading = false;
+        }
+    }
+
+    async function loadOlderMessages() {
+        if (!isOpen || isLoading || isLoadingOlder || !hasOlderMessages || !oldestMessageId) return;
+        isLoadingOlder = true;
+        try {
+            const data = await request('GET', null, 0, oldestMessageId);
+            const messages = Array.isArray(data.messages) ? data.messages : [];
+            appendMessages(messages, false, true);
+            hasOlderMessages = messages.length >= messagePageSize;
+        } catch (error) {
+            if (status) {
+                status.classList.add('error');
+                status.textContent = error.message || 'Could not load older messages.';
+            }
+        } finally {
+            isLoadingOlder = false;
         }
     }
 
@@ -246,6 +285,9 @@
         document.body.style.overflow = 'hidden';
         seenIds.clear();
         lastMessageId = 0;
+        oldestMessageId = 0;
+        hasOlderMessages = true;
+        isLoadingOlder = false;
         if (list) list.innerHTML = '<div class="nn-public-chat__empty"><div><b>Welcome to Public Chat</b>Loading recent messages…</div></div>';
         renderPermission();
         await loadMessages(true);
