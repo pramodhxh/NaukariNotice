@@ -687,6 +687,13 @@ function chessOauthMergeGuestIntoPlayer(
     $updateTarget->execute();
     $updateTarget->close();
 
+    $syncLeaderboard = $database->prepare(
+        'UPDATE chess_leaderboard SET rating = ? WHERE user_id = ?'
+    );
+    $syncLeaderboard->bind_param('ii', $mergedRating, $targetUserId);
+    $syncLeaderboard->execute();
+    $syncLeaderboard->close();
+
     $merge = $database->prepare(
         'INSERT INTO chess_account_merges (source_user_id, target_user_id, provider) VALUES (?, ?, ?)'
     );
