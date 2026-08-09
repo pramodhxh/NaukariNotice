@@ -527,14 +527,8 @@
         inviteStatus.textContent = 'Invite created. Reward unlocks after your friend completes their first match.';
     });
 
-    const today = new Date().toISOString().slice(0, 10);
-    if (rewardStorage.get('nn_rewards_auto_open_date') !== today) {
-        window.setTimeout(() => {
-            openModal('rewardsModal');
-            rewardStorage.set('nn_rewards_auto_open_date', today);
-            renderSpinAvailability();
-        }, 500);
-    }
+    // Keep the lobby unobstructed on entry. Rewards remains available from
+    // the Rewards button, but must not cover Messages or Quick Play automatically.
 
     window.setInterval(renderSpinAvailability, 1000);
     renderCoinBalance();
