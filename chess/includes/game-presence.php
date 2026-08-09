@@ -266,6 +266,9 @@ function chessGameChatSend(mysqli $database, array $game, int $userId, mixed $va
     if (!chessGamePresenceIsPlayer($game, $userId) && !chessGamePresenceCanSpectate($game)) {
         chessApiError('spectators_not_allowed', 'Spectators are not allowed at this table.', 403);
     }
+    if ((int) ($game['allow_chat'] ?? 1) !== 1) {
+        chessApiError('chat_disabled', 'Table chat is disabled for this match.', 403);
+    }
     $gameId = (int) $game['id'];
     $rate = $database->prepare(
         'SELECT COUNT(*) AS recent_count FROM chess_game_chat_messages '
