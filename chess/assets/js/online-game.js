@@ -470,12 +470,15 @@ function renderBoard() {
             elements[prefix + 'Fighter'].classList.toggle('is-turn', data.status === 'active' && data.turn === color);
         }
         if (data.viewerRole === 'spectator') {
-            const onlineIds = new Set((Array.isArray(data.presence) ? data.presence : [])
+            const presenceRows = Array.isArray(data.presence) ? data.presence : [];
+            const onlineIds = new Set(presenceRows
                 .filter(entry => !entry.isSpectator)
                 .map(entry => String(entry.id || '')));
+            const hasPresenceSnapshot = presenceRows.length > 0;
             ['white','black'].forEach(color => {
                 const id = String(data.players?.[color]?.id || '');
-                elements[color + 'Presence'].className = 'online-presence-dot ' + (onlineIds.size === 0 || onlineIds.has(id) ? 'online' : 'offline');
+                const online = hasPresenceSnapshot ? onlineIds.has(id) : true;
+                elements[color + 'Presence'].className = 'online-presence-dot ' + (online ? 'online' : 'offline');
             });
         } else {
             const viewerDot = data.viewerColor === 'white' ? elements.whitePresence : elements.blackPresence;
