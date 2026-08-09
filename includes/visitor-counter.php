@@ -19,7 +19,6 @@ if (empty($_SESSION['visitor_counted'])) {
         $stmt->bind_param("ss", $ip, $pageUrl);
         $stmt->execute();
         $stmt->close();
-
         $_SESSION['visitor_counted'] = true;
     }
 }
@@ -27,24 +26,32 @@ if (empty($_SESSION['visitor_counted'])) {
 $totalVisitors = 0;
 $todayVisitors = 0;
 
-$totalResult = $conn->query("
-    SELECT COUNT(*) AS total
-    FROM visitors
-");
+/* Visitor totals are footer-only information; avoid two COUNT queries on every page click. */
+$visitorCacheFresh = isset($_SESSION['visitor_stats_checked_at'], $_SESSION['visitor_stats_total'], $_SESSION['visitor_stats_today'])
+    && (time() - (int) $_SESSION['visitor_stats_checked_at']) < 60;
 
-if ($totalResult) {
-    $totalRow = $totalResult->fetch_assoc();
-    $totalVisitors = (int) ($totalRow['total'] ?? 0);
-}
+if ($visitorCacheFresh) {
+    $totalVisitors = (int) $_SESSION['visitor_stats_total'];
+    $todayVisitors = (int) $_SESSION['visitor_stats_today'];
+} else {
+    $totalResult = $conn->query("SELECT COUNT(*) AS total FROM visitors");
+    if ($totalResult) {
+        $totalRow = $totalResult->fetch_assoc();
+        $totalVisitors = (int) ($totalRow['total'] ?? 0);
+    }
 
-$todayResult = $conn->query("
-    SELECT COUNT(*) AS total
-    FROM visitors
-    WHERE visit_time >= CURDATE()
-      AND visit_time < CURDATE() + INTERVAL 1 DAY
-");
+    $todayResult = $conn->query("
+        SELECT COUNT(*) AS total
+        FROM visitors
+        WHERE visit_time >= CURDATE()
+          AND visit_time < CURDATE() + INTERVAL 1 DAY
+    ");
+    if ($todayResult) {
+        $todayRow = $todayResult->fetch_assoc();
+        $todayVisitors = (int) ($todayRow['total'] ?? 0);
+    }
 
-if ($todayResult) {
-    $todayRow = $todayResult->fetch_assoc();
-    $todayVisitors = (int) ($todayRow['total'] ?? 0);
+    $_SESSION['visitor_stats_checked_at'] = time();
+    $_SESSION['visitor_stats_total'] = $totalVisitors;
+    $_SESSION['visitor_stats_today'] = $todayVisitors;
 }
