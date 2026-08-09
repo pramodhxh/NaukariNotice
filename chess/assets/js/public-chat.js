@@ -212,7 +212,7 @@
             canSend = data.canSend === true;
             renderPermission();
             const messages = Array.isArray(data.messages) ? data.messages : [];
-            hasOlderMessages = messages.length >= messagePageSize;
+            if (initial) hasOlderMessages = messages.length >= messagePageSize;
             appendMessages(messages, initial);
             if (status) status.textContent = '';
         } catch (error) {
