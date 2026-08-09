@@ -81,23 +81,23 @@ jobs:
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
           grep -q "action:'move'" chess/assets/js/online-game.js
-          grep -q 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
+          grep -q 'quick-play-v2-pieces.js?v=20260808-contained-1' chess/includes/board-settings.php
+          grep -q 'quick-play-v2.js?v=20260805-1' chess/includes/board-settings.php
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
-          grep -q 'piece-theme-bridge.js?v=20260804-8' chess/includes/board-settings.php
-          grep -q "NNChessPieceThemeBridge?.version === '20260804-2'" chess/assets/js/piece-theme-bridge.js
-          grep -q "pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
-          grep -q "viewBox:'0 0 100 116'" chess/assets/js/piece-theme-bridge.js
-          grep -q "svg.style.display = 'block'" chess/assets/js/piece-theme-bridge.js
-          grep -q "svg.style.width = '92%'" chess/assets/js/piece-theme-bridge.js
-          grep -q "svg.style.height = '92%'" chess/assets/js/piece-theme-bridge.js
+          grep -q "version:'20260804-reference-sprite-1'" chess/assets/js/piece-assets.js
+          grep -q "visual.dataset.pieceAsset = 'approved-reference-sprite'" chess/assets/js/piece-assets.js
+          grep -q "visual.style.backgroundSize = '600% 200%'" chess/assets/js/piece-assets.js
+          grep -q 'CREATE TABLE IF NOT EXISTS chess_account_merges' chess/migrations/009_timer_and_guest_account_merge.sql
+          grep -q "'forfeit'" chess/api/v1/game.php
+          grep -q 'capturedPieces' chess/includes/gameplay.php
           grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
           grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
           grep -q "window.NNChessPieces" chess/assets/js/piece-assets.js
-          ! grep -q "approved-piece-sprite-source" chess/assets/js/piece-theme-bridge.js
-          ! grep -q "clipped-reference-sprite" chess/assets/js/piece-theme-bridge.js
+          ! grep -q "approved-piece-sprite-source" chess/assets/js/piece-assets.js
+          ! grep -q "clipped-reference-sprite" chess/assets/js/piece-assets.js
 
       - name: Prepare deployment package
         run: |
@@ -120,12 +120,14 @@ jobs:
           cp chess/includes/chess-engine.php package/chess/includes/
           cp chess/includes/gameplay.php package/chess/includes/
           cp chess/includes/friend-tables.php package/chess/includes/
+          cp chess/includes/oauth.php package/chess/includes/
           cp chess/migrations/007_complete_online_gameplay.sql package/chess/migrations/
+          cp chess/migrations/009_timer_and_guest_account_merge.sql package/chess/migrations/
           cat > package/README.txt <<'EOT'
           NN Chess Arena - Complete Quick Play Gameplay
 
           1. Back up the database and current chess folder.
-          2. Run chess/migrations/007_complete_online_gameplay.sql if it is not already applied.
+          2. Run chess/migrations/009_timer_and_guest_account_merge.sql after migrations 001-008.
           3. Upload files while preserving folder paths.
           4. Close old browser/app tabs and open a fresh Quick Play match with two permanent accounts.
 
@@ -138,7 +140,8 @@ jobs:
           - No blank-prone clipped image renderer
           - Throttled presence writes and serialized stale-room pruning
           - Match-specific presence separated from lobby/global presence
-          - Server-authoritative legal moves, clocks, reconnect, draw and resign flow
+          - Server-authoritative legal moves, clocks, reconnect, draw, resign and leave-forfeit flow
+          - Persistent guest account recovery and safe guest-to-social account merge
           - Coin escrow, ratings, stats, PGN and move history
           EOT
 

@@ -9,10 +9,10 @@ const dom = new JSDOM('<!doctype html><body data-board-theme="modern-glass-3d"><
 });
 dom.window.localStorage.setItem('nn_chess_board_theme', 'royal-wooden-3d');
 dom.window.eval(source);
-if (dom.window.document.body.dataset.boardTheme !== 'modern-glass-3d') {
-    throw new Error('The live page theme did not override the stale stored theme.');
+if (dom.window.document.body.dataset.boardTheme !== 'royal-wooden-3d') {
+    throw new Error('The active Royal Wooden policy did not override the stale stored theme.');
 }
-if (dom.window.localStorage.getItem('nn_chess_board_theme') !== 'modern-glass-3d') {
-    throw new Error('The handed-off live theme was not persisted.');
+if (dom.window.localStorage.getItem('nn_chess_board_theme') !== 'royal-wooden-3d') {
+    throw new Error('The active Royal Wooden theme was not persisted.');
 }
 console.log('Board theme handoff browser test: PASS');

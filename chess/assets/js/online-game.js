@@ -23,7 +23,7 @@
         'opponentAlertMessage','claimDisconnect','boardLock','flipBoard','showMoves','offerDraw',
         'resignGame','historyPanel','moveCount','moveHistory','whiteCaptured','blackCaptured',
         'connectionRecovery','connectionRecoveryTitle','connectionRecoveryMessage','retryConnection',
-        'onlineRefresh','promotionModal','resignModal','confirmResign','drawResponseModal',
+        'onlineRefresh','onlineBackButton','promotionModal','resignModal','confirmResign','leaveModal','confirmLeave','cancelLeave','drawResponseModal',
         'drawResponseMessage','acceptDraw','declineDraw','onlineNoticeModal','onlineNoticeIcon',
         'onlineNoticeTitle','onlineNoticeMessage','resultModal','resultLabel','resultTitle',
         'resultMessage','resultCoins','resultIcon'
@@ -55,7 +55,11 @@
         optimisticBoard: null,
         optimisticMove: null,
         opponentOfflineSamples: 0,
-        orientationInitialized: false
+        orientationInitialized: false,
+        allowNavigation: false,
+        leavePending: false,
+        leaveNavigationUrl: './',
+        historyGuardArmed: false
     };
 
     function setHidden(element, hidden) {
@@ -413,7 +417,7 @@ function renderBoard() {
         let white = runtime.snapshotWhiteMs;
         let black = runtime.snapshotBlackMs;
         let move = runtime.snapshotMoveMs;
-        if (data.status === 'active' && runtime.connected) {
+        if (data.status === 'active' && data.clockRunning !== false && runtime.connected) {
             const elapsed = Math.max(0, performance.now() - runtime.snapshotAt);
             if (data.turn === 'white') white = Math.max(0, white - elapsed);
             else black = Math.max(0, black - elapsed);
@@ -481,6 +485,7 @@ function renderBoard() {
             disconnect:'The opponent did not reconnect within the grace period.',
             disconnect_before_first_move:'The match was cancelled before the first move.',
             unplayed_cancelled:'The untouched match was cancelled.',
+            forfeit:'Leaving the active game counted as a loss.',
         };
         return reasons[String(termination || '')] || 'The online match has ended.';
     }
@@ -509,31 +514,47 @@ function renderBoard() {
     }
 
     function renderCaptured() {
-        const board = parseFen(runtime.data?.fen || '');
-        const counts = {};
-        for (const piece of board.values()) counts[piece] = (counts[piece] || 0) + 1;
-        const missing = {};
-        for (const [piece, total] of Object.entries(initialCounts)) missing[piece] = Math.max(0, total - (counts[piece] || 0));
-        const fill = (element, pieces) => {
+        const captured = runtime.data?.capturedPieces;
+        let whitePieces = Array.isArray(captured?.white) ? captured.white : null;
+        let blackPieces = Array.isArray(captured?.black) ? captured.black : null;
+
+        // Older API responses may not contain capturedPieces. Keep a visual
+        // fallback for those responses, but never use it for current state.
+        if (!whitePieces || !blackPieces) {
+            const board = parseFen(runtime.data?.fen || '');
+            const counts = {};
+            for (const piece of board.values()) counts[piece] = (counts[piece] || 0) + 1;
+            const missing = {};
+            for (const [piece, total] of Object.entries(initialCounts)) {
+                missing[piece] = Math.max(0, total - (counts[piece] || 0));
+            }
+            whitePieces = [];
+            blackPieces = [];
+            for (const piece of ['q','r','b','n','p']) {
+                for (let i = 0; i < (missing[piece] || 0); i += 1) whitePieces.push(piece);
+                for (let i = 0; i < (missing[piece.toUpperCase()] || 0); i += 1) blackPieces.push(piece.toUpperCase());
+            }
+        }
+
+        const renderList = (element, pieces) => {
             element.replaceChildren();
             for (const piece of pieces) {
-                for (let i = 0; i < missing[piece]; i += 1) {
-                    const visual = pieceRenderer?.create
-                        ? pieceRenderer.create(piece, { captured:true, extraClass:'online-captured-piece' })
-                        : (() => {
-                            const span = document.createElement('span');
-                            const glyphText = glyphs[piece] || '';
-                            span.className = `captured-piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
-                            span.textContent = glyphText;
-                            span.dataset.glyph = glyphText;
-                            return span;
-                        })();
-                    element.appendChild(visual);
-                }
+                if (!/^[pnbrqPNBRQ]$/.test(String(piece))) continue;
+                const visual = pieceRenderer?.create
+                    ? pieceRenderer.create(piece, { captured:true, extraClass:'online-captured-piece' })
+                    : (() => {
+                        const span = document.createElement('span');
+                        const glyphText = glyphs[piece] || '';
+                        span.className = `captured-piece-glyph ${pieceColor(piece)} piece-${pieceNames[piece.toLowerCase()] || 'piece'}`;
+                        span.textContent = glyphText;
+                        span.dataset.glyph = glyphText;
+                        return span;
+                    })();
+                element.appendChild(visual);
             }
         };
-        fill(elements.whiteCaptured, ['q','r','b','n','p']);
-        fill(elements.blackCaptured, ['Q','R','B','N','P']);
+        renderList(elements.whiteCaptured, whitePieces);
+        renderList(elements.blackCaptured, blackPieces);
     }
 
     function renderHistory() {
@@ -640,6 +661,7 @@ function renderBoard() {
         const active = runtime.data?.status === 'active';
         elements.offerDraw.disabled = !active || runtime.busy || !runtime.connected;
         elements.resignGame.disabled = !active || runtime.busy || !runtime.connected;
+        if (elements.onlineBackButton) elements.onlineBackButton.disabled = runtime.leavePending;
         elements.flipBoard.disabled = !runtime.data;
     }
 
@@ -819,6 +841,60 @@ function renderBoard() {
         }
     }
 
+    function requestLeave(destination = './') {
+        runtime.leaveNavigationUrl = destination || './';
+        if (!runtime.data || runtime.data.status !== 'active' || runtime.allowNavigation) {
+            runtime.allowNavigation = true;
+            window.location.assign(runtime.leaveNavigationUrl);
+            return;
+        }
+        if (!runtime.leavePending) showModal(elements.leaveModal);
+    }
+
+    async function forfeitAndLeave() {
+        if (runtime.leavePending) return;
+        const destination = runtime.leaveNavigationUrl || './';
+        if (!runtime.data || runtime.data.status !== 'active') {
+            runtime.allowNavigation = true;
+            window.location.assign(destination);
+            return;
+        }
+
+        closeModal(elements.leaveModal);
+        abortSyncRequest();
+        runtime.leavePending = true;
+        runtime.busy = true;
+        renderActions();
+        setBoardLock('Recording forfeit…');
+        const serial = ++runtime.requestSerial;
+        let completed = false;
+        try {
+            const data = await api('POST', {
+                action: 'forfeit',
+                version: Number(runtime.data.version || 0)
+            }, { serial });
+            applyData(data, false, serial);
+            completed = true;
+            runtime.allowNavigation = true;
+            window.location.assign(destination);
+        } catch (error) {
+            handleRequestError(error);
+            showNotice('⚠️', 'Could Not Leave Safely', error.message);
+            if (error.code === 'stale_game_state' || error.code === 'game_finished') {
+                runtime.busy = false;
+                runtime.leavePending = false;
+                await fetchState(true);
+            }
+        } finally {
+            if (!completed) {
+                runtime.leavePending = false;
+                runtime.busy = false;
+                renderActions();
+                if (runtime.connected) setBoardLock('');
+            }
+        }
+    }
+
     elements.flipBoard.addEventListener('click', () => {
         runtime.flipped = !runtime.flipped;
         runtime.selected = '';
@@ -834,6 +910,13 @@ function renderBoard() {
     });
     elements.resignGame.addEventListener('click', () => showModal(elements.resignModal));
     document.querySelectorAll('[data-resign-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.resignModal)));
+    elements.onlineBackButton?.addEventListener('click', event => {
+        event.preventDefault();
+        requestLeave(elements.onlineBackButton.getAttribute('href') || './');
+    });
+    elements.cancelLeave?.addEventListener('click', () => closeModal(elements.leaveModal));
+    document.querySelectorAll('[data-leave-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.leaveModal)));
+    elements.confirmLeave?.addEventListener('click', forfeitAndLeave);
     elements.confirmResign.addEventListener('click', () => {
         closeModal(elements.resignModal);
         performAction('resign', 'Resigning match…');
@@ -865,9 +948,9 @@ function renderBoard() {
 
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
-        [elements.promotionModal,elements.resignModal,elements.onlineNoticeModal]
+        [elements.promotionModal,elements.resignModal,elements.leaveModal,elements.onlineNoticeModal]
             .find(modal => modal && !modal.hidden && modal !== elements.resultModal)
-            ?.querySelector('[data-promotion-cancel],[data-resign-close],[data-notice-close]')?.click();
+            ?.querySelector('[data-promotion-cancel],[data-resign-close],[data-leave-close],[data-notice-close]')?.click();
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -891,6 +974,16 @@ function renderBoard() {
 
     window.addEventListener('resize', fitBoard, { passive:true });
     window.addEventListener('orientationchange', () => setTimeout(fitBoard, 120));
+    window.addEventListener('popstate', () => {
+        if (runtime.allowNavigation) return;
+        if (!runtime.data || runtime.data.status !== 'active') {
+            runtime.allowNavigation = true;
+            window.history.back();
+            return;
+        }
+        window.history.pushState({ nnChessGameGuard:true }, '', window.location.href);
+        requestLeave('./');
+    });
     window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });
     window.addEventListener('online', fetchState);
     window.addEventListener('offline', () => {
@@ -900,6 +993,11 @@ function renderBoard() {
         renderBoard();
     });
 
+    // One guard history entry lets browser Back open the same explicit
+    // confirmation as the in-game back control. Refresh, tab close and
+    // network loss never submit a forfeit.
+    window.history.pushState({ nnChessGameGuard:true }, '', window.location.href);
+    runtime.historyGuardArmed = true;
     runtime.clockTimer = setInterval(renderClockTick, 200);
     setBoardLock('Synchronizing match…');
     fetchState();

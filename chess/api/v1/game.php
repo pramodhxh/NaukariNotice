@@ -74,6 +74,7 @@ try {
         'decline_draw',
         'cancel_draw',
         'claim_disconnect',
+        'forfeit',
     ], true)) {
         chessApiSuccess(chessGameplayAction($chessDb, $gameId, $userId, $action, $version));
     }

@@ -332,6 +332,396 @@ function chessOauthCreatePlayer(mysqli $database, array $config, array $profile)
     return $userId;
 }
 
+function chessOauthRepointUserColumn(
+    mysqli $database,
+    string $table,
+    string $column,
+    int $sourceUserId,
+    int $targetUserId
+): void {
+    $allowed = [
+        'chess_games' => ['white_user_id', 'black_user_id'],
+        'chess_moves' => ['player_id'],
+        'chess_rooms' => ['created_by'],
+        'chess_game_invites' => ['sender_id', 'recipient_id'],
+        'chess_room_join_requests' => ['owner_id', 'joiner_id'],
+        'chess_table_invites' => ['sender_id', 'recipient_id'],
+        'chess_public_chat_messages' => ['user_id'],
+        'chess_game_coin_escrows' => ['winner_user_id'],
+        'chess_coin_transactions' => ['user_id'],
+    ];
+    if (!isset($allowed[$table]) || !in_array($column, $allowed[$table], true)) {
+        throw new InvalidArgumentException('Invalid account merge reference.');
+    }
+
+    $statement = $database->prepare(
+        'UPDATE `' . $table . '` SET `' . $column . '` = ? WHERE `' . $column . '` = ?'
+    );
+    $statement->bind_param('ii', $targetUserId, $sourceUserId);
+    $statement->execute();
+    $statement->close();
+}
+
+function chessOauthMergeFriendships(
+    mysqli $database,
+    int $sourceUserId,
+    int $targetUserId
+): void {
+    $statement = $database->prepare(
+        'SELECT id, requester_id, addressee_id FROM chess_friendships '
+        . 'WHERE requester_id = ? OR addressee_id = ? ORDER BY id FOR UPDATE'
+    );
+    $statement->bind_param('ii', $sourceUserId, $sourceUserId);
+    $statement->execute();
+    $rows = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+    $statement->close();
+
+    foreach ($rows as $row) {
+        $friendshipId = (int) $row['id'];
+        $requesterId = (int) $row['requester_id'] === $sourceUserId
+            ? $targetUserId
+            : (int) $row['requester_id'];
+        $addresseeId = (int) $row['addressee_id'] === $sourceUserId
+            ? $targetUserId
+            : (int) $row['addressee_id'];
+
+        if ($requesterId === $addresseeId) {
+            $delete = $database->prepare('DELETE FROM chess_friendships WHERE id = ?');
+            $delete->bind_param('i', $friendshipId);
+            $delete->execute();
+            $delete->close();
+            continue;
+        }
+
+        $existing = $database->prepare(
+            'SELECT id FROM chess_friendships '
+            . 'WHERE requester_id = ? AND addressee_id = ? AND id <> ? LIMIT 1 FOR UPDATE'
+        );
+        $existing->bind_param('iii', $requesterId, $addresseeId, $friendshipId);
+        $existing->execute();
+        $duplicate = $existing->get_result()->fetch_assoc();
+        $existing->close();
+
+        if ($duplicate !== null) {
+            $delete = $database->prepare('DELETE FROM chess_friendships WHERE id = ?');
+            $delete->bind_param('i', $friendshipId);
+            $delete->execute();
+            $delete->close();
+            continue;
+        }
+
+        $update = $database->prepare(
+            'UPDATE chess_friendships SET requester_id = ?, addressee_id = ? WHERE id = ?'
+        );
+        $update->bind_param('iii', $requesterId, $addresseeId, $friendshipId);
+        $update->execute();
+        $update->close();
+    }
+}
+
+function chessOauthMergeGuestIntoPlayer(
+    mysqli $database,
+    int $sourceUserId,
+    int $targetUserId,
+    string $provider
+): void {
+    if ($sourceUserId < 1 || $targetUserId < 1 || $sourceUserId === $targetUserId) {
+        return;
+    }
+
+    $low = min($sourceUserId, $targetUserId);
+    $high = max($sourceUserId, $targetUserId);
+    $usersStatement = $database->prepare(
+        'SELECT id, status, account_type, rating, games_played, games_won, games_drawn, games_lost '
+        . 'FROM chess_users WHERE id IN (?, ?) ORDER BY id FOR UPDATE'
+    );
+    $usersStatement->bind_param('ii', $low, $high);
+    $usersStatement->execute();
+    $usersResult = $usersStatement->get_result();
+    $users = [];
+    while ($row = $usersResult->fetch_assoc()) {
+        $users[(int) $row['id']] = $row;
+    }
+    $usersStatement->close();
+
+    $source = $users[$sourceUserId] ?? null;
+    $target = $users[$targetUserId] ?? null;
+    if ($source === null || $target === null || (string) $target['status'] !== 'active') {
+        throw new RuntimeException('The social account is not available for linking.');
+    }
+
+    $existingMerge = $database->prepare(
+        'SELECT target_user_id FROM chess_account_merges WHERE source_user_id = ? LIMIT 1 FOR UPDATE'
+    );
+    $existingMerge->bind_param('i', $sourceUserId);
+    $existingMerge->execute();
+    $mergeRow = $existingMerge->get_result()->fetch_assoc();
+    $existingMerge->close();
+    if ($mergeRow !== null) {
+        if ((int) $mergeRow['target_user_id'] !== $targetUserId) {
+            throw new RuntimeException('This guest account was already linked to a different player.');
+        }
+        return;
+    }
+
+    if ((string) $source['status'] !== 'active' || (string) $source['account_type'] !== 'guest') {
+        throw new RuntimeException('Only an active guest profile can be merged during social login.');
+    }
+
+    $activeGame = $database->prepare(
+        "SELECT id FROM chess_games WHERE status IN ('waiting','active') "
+        . 'AND (white_user_id IN (?, ?) OR black_user_id IN (?, ?)) LIMIT 1 FOR UPDATE'
+    );
+    $activeGame->bind_param(
+        'iiii',
+        $sourceUserId,
+        $targetUserId,
+        $sourceUserId,
+        $targetUserId
+    );
+    $activeGame->execute();
+    $activeGameRow = $activeGame->get_result()->fetch_assoc();
+    $activeGame->close();
+    if ($activeGameRow !== null) {
+        throw new RuntimeException('Finish the active chess match before linking this account.');
+    }
+
+    $countdown = $database->prepare(
+        "SELECT id FROM chess_room_join_requests WHERE status = 'countdown' "
+        . 'AND (owner_id IN (?, ?) OR joiner_id IN (?, ?)) LIMIT 1 FOR UPDATE'
+    );
+    $countdown->bind_param(
+        'iiii',
+        $sourceUserId,
+        $targetUserId,
+        $sourceUserId,
+        $targetUserId
+    );
+    $countdown->execute();
+    $countdownRow = $countdown->get_result()->fetch_assoc();
+    $countdown->close();
+    if ($countdownRow !== null) {
+        throw new RuntimeException('Finish the Quick Play countdown before linking this account.');
+    }
+
+    // If both accounts already appear in one game, changing one side would
+    // make the history look like a player played both colours. Abort safely.
+    $overlap = $database->prepare(
+        'SELECT id FROM chess_games '
+        . 'WHERE (white_user_id = ? OR black_user_id = ?) '
+        . 'AND (white_user_id = ? OR black_user_id = ?) LIMIT 1 FOR UPDATE'
+    );
+    $overlap->bind_param(
+        'iiii',
+        $sourceUserId,
+        $sourceUserId,
+        $targetUserId,
+        $targetUserId
+    );
+    $overlap->execute();
+    $overlapRow = $overlap->get_result()->fetch_assoc();
+    $overlap->close();
+    if ($overlapRow !== null) {
+        throw new RuntimeException('These accounts already share a match history and cannot be merged automatically.');
+    }
+
+    $sourceBalance = 0;
+    $sourceLifetimeEarned = 0;
+    $targetBalance = 0;
+    $targetLifetimeEarned = 0;
+    $wallet = $database->prepare(
+        'SELECT user_id, balance, lifetime_earned FROM chess_coin_accounts '
+        . 'WHERE user_id IN (?, ?) ORDER BY user_id FOR UPDATE'
+    );
+    $wallet->bind_param('ii', $low, $high);
+    $wallet->execute();
+    $walletResult = $wallet->get_result();
+    while ($row = $walletResult->fetch_assoc()) {
+        if ((int) $row['user_id'] === $sourceUserId) {
+            $sourceBalance = (int) $row['balance'];
+            $sourceLifetimeEarned = (int) $row['lifetime_earned'];
+        } else {
+            $targetBalance = (int) $row['balance'];
+            $targetLifetimeEarned = (int) $row['lifetime_earned'];
+        }
+    }
+    $wallet->close();
+
+    $hasTargetWallet = $targetBalance > 0 || $targetLifetimeEarned > 0;
+    if (!$hasTargetWallet) {
+        $targetWalletCheck = $database->prepare(
+            'SELECT user_id FROM chess_coin_accounts WHERE user_id = ? LIMIT 1 FOR UPDATE'
+        );
+        $targetWalletCheck->bind_param('i', $targetUserId);
+        $targetWalletCheck->execute();
+        $hasTargetWallet = $targetWalletCheck->get_result()->fetch_assoc() !== null;
+        $targetWalletCheck->close();
+    }
+    if (!$hasTargetWallet) {
+        $createWallet = $database->prepare(
+            'INSERT INTO chess_coin_accounts (user_id, balance, lifetime_earned) VALUES (?, 0, 0)'
+        );
+        $createWallet->bind_param('i', $targetUserId);
+        $createWallet->execute();
+        $createWallet->close();
+    }
+
+    $mergedBalance = $targetBalance + $sourceBalance;
+    $mergedLifetimeEarned = $targetLifetimeEarned + $sourceLifetimeEarned;
+    $updateWallet = $database->prepare(
+        'UPDATE chess_coin_accounts SET balance = ?, lifetime_earned = ? WHERE user_id = ?'
+    );
+    $updateWallet->bind_param('iii', $mergedBalance, $mergedLifetimeEarned, $targetUserId);
+    $updateWallet->execute();
+    $updateWallet->close();
+
+    chessOauthRepointUserColumn($database, 'chess_games', 'white_user_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_games', 'black_user_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_moves', 'player_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_rooms', 'created_by', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_game_invites', 'sender_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_game_invites', 'recipient_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_table_invites', 'sender_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_table_invites', 'recipient_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_room_join_requests', 'owner_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_room_join_requests', 'joiner_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_public_chat_messages', 'user_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_game_coin_escrows', 'winner_user_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_coin_transactions', 'user_id', $sourceUserId, $targetUserId);
+    chessOauthMergeFriendships($database, $sourceUserId, $targetUserId);
+
+    $spectators = $database->prepare(
+        'SELECT game_id FROM chess_spectators WHERE user_id = ? ORDER BY game_id FOR UPDATE'
+    );
+    $spectators->bind_param('i', $sourceUserId);
+    $spectators->execute();
+    $spectatorRows = $spectators->get_result()->fetch_all(MYSQLI_ASSOC);
+    $spectators->close();
+    foreach ($spectatorRows as $row) {
+        $gameId = (int) $row['game_id'];
+        $existingSpectator = $database->prepare(
+            'SELECT 1 FROM chess_spectators WHERE game_id = ? AND user_id = ? LIMIT 1 FOR UPDATE'
+        );
+        $existingSpectator->bind_param('ii', $gameId, $targetUserId);
+        $existingSpectator->execute();
+        $duplicate = $existingSpectator->get_result()->fetch_assoc() !== null;
+        $existingSpectator->close();
+        if ($duplicate) {
+            $deleteSpectator = $database->prepare(
+                'DELETE FROM chess_spectators WHERE game_id = ? AND user_id = ?'
+            );
+            $deleteSpectator->bind_param('ii', $gameId, $sourceUserId);
+            $deleteSpectator->execute();
+            $deleteSpectator->close();
+        } else {
+            $updateSpectator = $database->prepare(
+                'UPDATE chess_spectators SET user_id = ? WHERE game_id = ? AND user_id = ?'
+            );
+            $updateSpectator->bind_param('iii', $targetUserId, $gameId, $sourceUserId);
+            $updateSpectator->execute();
+            $updateSpectator->close();
+        }
+    }
+
+    $leaderboard = $database->prepare(
+        'SELECT period_key, rating, wins, draws, losses, points FROM chess_leaderboard '
+        . 'WHERE user_id = ? ORDER BY period_key FOR UPDATE'
+    );
+    $leaderboard->bind_param('i', $sourceUserId);
+    $leaderboard->execute();
+    $leaderboardRows = $leaderboard->get_result()->fetch_all(MYSQLI_ASSOC);
+    $leaderboard->close();
+    foreach ($leaderboardRows as $row) {
+        $period = (string) $row['period_key'];
+        $rowRating = (int) $row['rating'];
+        $wins = (int) $row['wins'];
+        $draws = (int) $row['draws'];
+        $losses = (int) $row['losses'];
+        $points = (int) $row['points'];
+        $upsertLeaderboard = $database->prepare(
+            'INSERT INTO chess_leaderboard '
+            . '(user_id, period_key, rating, wins, draws, losses, points) '
+            . 'VALUES (?, ?, ?, ?, ?, ?, ?) '
+            . 'ON DUPLICATE KEY UPDATE rating = GREATEST(rating, VALUES(rating)), '
+            . 'wins = wins + VALUES(wins), draws = draws + VALUES(draws), '
+            . 'losses = losses + VALUES(losses), points = points + VALUES(points)'
+        );
+        $upsertLeaderboard->bind_param(
+            'isiiiii',
+            $targetUserId,
+            $period,
+            $rowRating,
+            $wins,
+            $draws,
+            $losses,
+            $points
+        );
+        $upsertLeaderboard->execute();
+        $upsertLeaderboard->close();
+    }
+    $deleteLeaderboard = $database->prepare('DELETE FROM chess_leaderboard WHERE user_id = ?');
+    $deleteLeaderboard->bind_param('i', $sourceUserId);
+    $deleteLeaderboard->execute();
+    $deleteLeaderboard->close();
+
+    $sourceGames = (int) $source['games_played'];
+    $targetGames = (int) $target['games_played'];
+    $mergedRating = $targetGames > 0 ? (int) $target['rating'] : (int) $source['rating'];
+    $mergedGames = $targetGames + $sourceGames;
+    $mergedWins = (int) $target['games_won'] + (int) $source['games_won'];
+    $mergedDraws = (int) $target['games_drawn'] + (int) $source['games_drawn'];
+    $mergedLosses = (int) $target['games_lost'] + (int) $source['games_lost'];
+    $updateTarget = $database->prepare(
+        'UPDATE chess_users SET rating = ?, games_played = ?, games_won = ?, '
+        . 'games_drawn = ?, games_lost = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?'
+    );
+    $updateTarget->bind_param(
+        'iiiiii',
+        $mergedRating,
+        $mergedGames,
+        $mergedWins,
+        $mergedDraws,
+        $mergedLosses,
+        $targetUserId
+    );
+    $updateTarget->execute();
+    $updateTarget->close();
+
+    $syncLeaderboard = $database->prepare(
+        'UPDATE chess_leaderboard SET rating = ? WHERE user_id = ?'
+    );
+    $syncLeaderboard->bind_param('ii', $mergedRating, $targetUserId);
+    $syncLeaderboard->execute();
+    $syncLeaderboard->close();
+
+    $merge = $database->prepare(
+        'INSERT INTO chess_account_merges (source_user_id, target_user_id, provider) VALUES (?, ?, ?)'
+    );
+    $merge->bind_param('iis', $sourceUserId, $targetUserId, $provider);
+    $merge->execute();
+    $merge->close();
+
+    $deleteTokens = $database->prepare('DELETE FROM chess_remember_tokens WHERE user_id = ?');
+    $deleteTokens->bind_param('i', $sourceUserId);
+    $deleteTokens->execute();
+    $deleteTokens->close();
+
+    $zeroSourceWallet = $database->prepare(
+        'UPDATE chess_coin_accounts SET balance = 0, lifetime_earned = 0 WHERE user_id = ?'
+    );
+    $zeroSourceWallet->bind_param('i', $sourceUserId);
+    $zeroSourceWallet->execute();
+    $zeroSourceWallet->close();
+
+    $retire = $database->prepare(
+        "UPDATE chess_users SET status = 'deleted', session_version = session_version + 1, "
+        . 'last_seen_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ?'
+    );
+    $retire->bind_param('i', $sourceUserId);
+    $retire->execute();
+    $retire->close();
+}
+
 function chessOauthLinkPlayer(mysqli $database, array $config, array $rawProfile): array
 {
     $profile = chessOauthCleanProfile((string) $rawProfile['provider'], $rawProfile);
@@ -340,6 +730,11 @@ function chessOauthLinkPlayer(mysqli $database, array $config, array $rawProfile
 
     $database->begin_transaction();
     try {
+        $sessionUserId = filter_var($_SESSION['chess_user_id'] ?? null, FILTER_VALIDATE_INT);
+        $sessionUserId = ($sessionUserId === false || $sessionUserId === null)
+            ? 0
+            : (int) $sessionUserId;
+
         $statement = $database->prepare(
             "SELECT i.user_id FROM chess_auth_identities i "
             . "INNER JOIN chess_users u ON u.id = i.user_id "
@@ -352,11 +747,35 @@ function chessOauthLinkPlayer(mysqli $database, array $config, array $rawProfile
 
         if ($identity !== null) {
             $userId = (int) $identity['user_id'];
+            if ($sessionUserId > 0 && $sessionUserId !== $userId) {
+                $sessionPlayer = $database->prepare(
+                    'SELECT status, account_type FROM chess_users WHERE id = ? LIMIT 1 FOR UPDATE'
+                );
+                $sessionPlayer->bind_param('i', $sessionUserId);
+                $sessionPlayer->execute();
+                $sessionRow = $sessionPlayer->get_result()->fetch_assoc();
+                $sessionPlayer->close();
+
+                if ($sessionRow !== null && (string) $sessionRow['status'] === 'active') {
+                    if ((string) $sessionRow['account_type'] !== 'guest') {
+                        throw new RuntimeException(
+                            'This provider account is linked to another player. Log out before switching accounts.'
+                        );
+                    }
+                    chessOauthMergeGuestIntoPlayer(
+                        $database,
+                        $sessionUserId,
+                        $userId,
+                        $provider
+                    );
+                }
+            }
         } else {
-            $sessionUserId = filter_var($_SESSION['chess_user_id'] ?? null, FILTER_VALIDATE_INT);
-            $userId = ($sessionUserId !== false && $sessionUserId !== null) ? (int) $sessionUserId : 0;
+            $userId = $sessionUserId;
             if ($userId > 0) {
-                $statement = $database->prepare("SELECT id FROM chess_users WHERE id = ? AND status = 'active' LIMIT 1 FOR UPDATE");
+                $statement = $database->prepare(
+                    "SELECT id FROM chess_users WHERE id = ? AND status = 'active' LIMIT 1 FOR UPDATE"
+                );
                 $statement->bind_param('i', $userId);
                 $statement->execute();
                 $exists = $statement->get_result()->fetch_assoc() !== null;

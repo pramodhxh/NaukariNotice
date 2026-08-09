@@ -12,17 +12,17 @@ $settings = file_get_contents($root . '/includes/board-settings.php');
 $compact = file_get_contents($root . '/assets/css/online-compact.css');
 
 $checks = [
-    [$bridge, "NNChessPieceThemeBridge?.version === '20260804-2'", 'per-theme bridge boot guard'],
-    [$bridge, "version:'20260804-2'", 'per-theme bridge version'],
-    [$bridge, "const SVG_NS = 'http://www.w3.org/2000/svg'", 'browser-native SVG namespace'],
-    [$bridge, 'function createPremiumPiece', 'premium SVG renderer'],
-    [$bridge, "pieceAsset = 'approved-3d-svg'", 'approved inline SVG marker'],
-    [$bridge, "viewBox:'0 0 100 116'", 'stable SVG viewport'],
-    [$bridge, "svg.style.display = 'block'", 'force-visible SVG display'],
-    [$bridge, "svg.style.width = '92%'", 'visible board width'],
-    [$bridge, "svg.style.height = '92%'", 'visible board height'],
-    [$bridge, "const DRAWERS = Object.freeze({ p:drawPawn, r:drawRook, n:drawKnight, b:drawBishop, q:drawQueen, k:drawKing })", 'all six piece drawers'],
-    [$bridge, "return originalCreate(piece, { ...options, theme:ELEGANT_THEME })", 'Elegant Classic 2D fallback'],
+    [$assets, "version:'20260804-reference-sprite-1'", 'active reference-sprite renderer version'],
+    [$assets, "const PREMIUM_THEMES = new Set(['current-default', 'royal-wooden-3d', 'modern-glass-3d'])", 'premium theme set'],
+    [$assets, 'const SPRITE = "data:image/webp;base64,', 'embedded premium sprite'],
+    [$assets, 'function create(piece, options = {})', 'piece renderer'],
+    [$assets, "if (isPremiumTheme(theme))", 'premium theme branch'],
+    [$assets, "visual.dataset.pieceAsset = 'approved-reference-sprite'", 'approved premium asset marker'],
+    [$assets, "visual.style.backgroundSize = '600% 200%'", 'full sprite sizing'],
+    [$assets, "visual.style.backgroundOrigin = 'content-box'", 'sprite content box'],
+    [$assets, "captured ? 'captured-piece-image' : 'piece-image'", 'captured/live piece classes'],
+    [$assets, "glyph.dataset.pieceAsset = 'classic-2d-glyph'", 'Elegant Classic fallback'],
+    [$assets, 'window.NNChessPieces = renderer', 'published renderer'],
     [$online, "pieceRenderer.create(piece, { extraClass:'online-piece' })", 'live board pieces'],
     [$online, "pieceRenderer.create(piece, { captured:true", 'captured pieces'],
     [$online, 'boardThemeObserver', 'live theme switch'],
@@ -30,7 +30,7 @@ $checks = [
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
     [$page, 'piece-assets.js?v=20260804-3', 'online base renderer loader'],
     [$session, 'piece-assets.js?v=20260804-3', 'waiting base renderer loader'],
-    [$settings, 'piece-theme-bridge.js?v=20260804-8', 'current renderer cache key'],
+    [$settings, 'quick-play-v2-pieces.js?v=20260808-contained-1', 'Quick Play v2 renderer loader'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];
 
@@ -41,19 +41,14 @@ foreach ($checks as [$content, $needle, $label]) {
     }
 }
 
-foreach (['drawPawn', 'drawKnight', 'drawBishop', 'drawRook', 'drawQueen', 'drawKing'] as $drawer) {
-    if (!str_contains($bridge, 'function ' . $drawer . '(')) {
-        fwrite(STDERR, "Missing inline SVG drawer: {$drawer}\n");
-        exit(1);
-    }
-}
-
+// The active renderer uses one complete sprite with CSS positioning; the
+// deprecated clipped bridge must not be present in the published bundle.
 foreach ([
     'approved-piece-sprite-clip',
     'approved-piece-sprite-source',
     "pieceRenderMode = 'clipped-reference-sprite'",
 ] as $forbidden) {
-    if (str_contains($bridge, $forbidden)) {
+    if (str_contains($assets, $forbidden)) {
         fwrite(STDERR, "Blank-prone clipped renderer remains active: {$forbidden}\n");
         exit(1);
     }

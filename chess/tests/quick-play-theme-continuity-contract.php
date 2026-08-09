@@ -14,8 +14,8 @@ $checks = [
     [$quick, 'window.NNBoardPreference?.get?.()', 'saved waiting theme source'],
     [$page, '$allowedBoardThemes', 'server theme allow-list'],
     [$page, 'data-board-theme="<?php echo htmlspecialchars($initialBoardTheme', 'first-paint live theme'],
-    [$preference, 'pageTheme || storageGet() || DEFAULT_THEME', 'page theme priority'],
-    [$preference, 'if (pageTheme) storageSet(pageTheme)', 'theme persistence'],
+    [$preference, "const THEME = 'royal-wooden-3d';", 'active Royal Wooden theme priority'],
+    [$preference, 'persistRoyalTheme()', 'theme persistence'],
     [$preference, 'board-transition-fix.css?v=20260804-1', 'board parity stylesheet loader'],
     [$transitionCss, '.quick-play-board .piece-image.quick-play-piece', 'premium waiting pieces'],
     [$transitionCss, 'body[data-board-theme="current-default"] .quick-play-board-frame', 'default waiting board parity'],
@@ -23,7 +23,7 @@ $checks = [
     [$transitionCss, 'height:auto !important', 'mobile page scrolling instead of board shrinking'],
     [$index, 'board-preferences.js?v=20260804-1', 'lobby preference cache key'],
     [$page, 'board-preferences.js?v=20260804-1', 'live preference cache key'],
-    [$session, 'quick-play.js?v=20260804-6', 'Quick Play cache key'],
+    [$session, 'quick-play.js?v=20260809-3', 'Quick Play cache key'],
 ];
 foreach ($checks as [$source, $needle, $label]) {
     if (!str_contains((string) $source, $needle)) {

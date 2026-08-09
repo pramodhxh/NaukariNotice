@@ -38,7 +38,7 @@ $checks = [
     ['compactCss', 'Compact board-first Quick Play match layout', 'compact CSS marker'],
     ['compactCss', '#gameMessage', 'hidden long game description'],
     ['compactCss', 'Online gameplay theme lock', 'live board theme lock'],
-    ['session', 'quick-play.js?v=20260804-6', 'Quick Play cache bump'],
+    ['session', 'quick-play.js?v=20260809-3', 'Quick Play cache bump'],
     ['session', 'quickPlayLoadPromise', 'single in-flight Quick Play loader'],
     ['session', 'findScript(selector, pathname)', 'source-aware duplicate script detection'],
     ['session', "window.__NNChessSessionBoot = 'loading'", 'session boot race guard'],
@@ -49,7 +49,7 @@ $checks = [
     ['stability', 'connectLifecycleObservers', 'BFCache lifecycle reconnect'],
     ['stability', 'event.persisted', 'BFCache restore handling'],
     ['stability', 'activeThemeObserver?.resume()', 'theme observer resume'],
-    ['boardSettings', 'quick-play-stability.js?v=20260804-2', 'early lifecycle bootstrap'],
+    ['boardSettings', 'quick-play-v2.js?v=20260805-1', 'Quick Play board bootstrap'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
