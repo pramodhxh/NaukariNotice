@@ -166,7 +166,7 @@
         identity.append(avatar, details); body.append(identity);
 
         const activeMatch = data.activeMatch || null;
-        if (activeMatch && activeMatch.gameId) {
+        if (activeMatch && activeMatch.gameId && activeMatch.allowSpectators !== false) {
             const live = document.createElement('div');
             live.className = 'nn-other-card__live-match';
             const copy = document.createElement('div');
@@ -177,10 +177,35 @@
             copy.append(title, subtitle);
             const go = document.createElement('button');
             go.type = 'button';
-            go.textContent = 'Go to Table';
-            go.addEventListener('click', () => {
-                const tableUrl = new URL('play-online.php?game=' + encodeURIComponent(String(activeMatch.gameId)), window.location.href);
-                window.location.assign(tableUrl.href);
+            go.textContent = 'Watch Live Match';
+            go.addEventListener('click', async () => {
+                go.disabled = true;
+                go.textContent = 'Checking…';
+                try {
+                    const latest = await api('GET', p.id);
+                    const current = latest.activeMatch || null;
+                    if (!current?.gameId) {
+                        title.textContent = 'Match ended';
+                        subtitle.textContent = 'This match has already ended.';
+                        go.remove();
+                        return;
+                    }
+                    if (current.allowSpectators === false) {
+                        title.textContent = 'Currently Playing';
+                        subtitle.textContent = 'Spectator viewing is not available for this match.';
+                        go.remove();
+                        return;
+                    }
+                    const tableUrl = new URL(
+                        'play-online.php?game=' + encodeURIComponent(String(current.gameId)),
+                        window.location.href
+                    );
+                    window.location.assign(tableUrl.href);
+                } catch (error) {
+                    subtitle.textContent = 'Could not verify the live match. Try again.';
+                    go.disabled = false;
+                    go.textContent = 'Watch Live Match';
+                }
             });
             live.append(copy, go);
             body.append(live);
