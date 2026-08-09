@@ -537,8 +537,14 @@
     }
 
     async function start() {
-        const player = currentPlayer();
-        if (!player || String(player.accountType || 'guest') === 'guest') return;
+        if (!currentPlayer() || !csrfToken()) {
+            try {
+                await ensureSession();
+            } catch (error) {
+                return;
+            }
+        }
+        if (!currentPlayer()) return;
         if (state.active) {
             openOverlay();
             return;
@@ -556,8 +562,7 @@
 
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-table-mode="quick"]');
-        const player = currentPlayer();
-        if (!action || !player || String(player.accountType || 'guest') === 'guest') return;
+        if (!action) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         start();
@@ -609,7 +614,7 @@
 
         const tryStart = () => {
             const player = currentPlayer();
-            if (player && String(player.accountType || 'guest') !== 'guest') {
+            if (player) {
                 start();
                 return true;
             }
