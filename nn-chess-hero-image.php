@@ -6,12 +6,26 @@ if (!is_file($svgPath)) {
 }
 
 $svg = @file_get_contents($svgPath);
-if (!is_string($svg) || !preg_match('/href="data:image\/webp;base64,([^"]+)"/i', $svg, $match)) {
+if (!is_string($svg) || $svg === '') {
     http_response_code(404);
     exit;
 }
 
-$binary = base64_decode($match[1], true);
+$marker = 'href="data:image/webp;base64,';
+$start = strpos($svg, $marker);
+if ($start === false) {
+    http_response_code(404);
+    exit;
+}
+$start += strlen($marker);
+$end = strpos($svg, '"', $start);
+if ($end === false || $end <= $start) {
+    http_response_code(404);
+    exit;
+}
+
+$encoded = substr($svg, $start, $end - $start);
+$binary = base64_decode($encoded, true);
 if ($binary === false || strlen($binary) < 16 || substr($binary, 0, 4) !== 'RIFF' || substr($binary, 8, 4) !== 'WEBP') {
     http_response_code(500);
     exit;
