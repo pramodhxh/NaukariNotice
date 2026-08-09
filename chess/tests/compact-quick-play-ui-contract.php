@@ -49,7 +49,7 @@ $checks = [
     ['stability', 'connectLifecycleObservers', 'BFCache lifecycle reconnect'],
     ['stability', 'event.persisted', 'BFCache restore handling'],
     ['stability', 'activeThemeObserver?.resume()', 'theme observer resume'],
-    ['boardSettings', 'quick-play-stability.js?v=20260804-2', 'early lifecycle bootstrap'],
+    ['boardSettings', 'quick-play-v2.js?v=20260805-1', 'Quick Play board bootstrap'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
