@@ -43,14 +43,13 @@ function chessGameplayValidatePublicId(mixed $value): string
     return $publicId;
 }
 
-function chessGameplayEnsureRuntime(mysqli $database, int $gameId, ?string $startedAt): void
+function chessGameplayEnsureRuntime(mysqli $database, int $gameId, ?string $clockStartedAt): void
 {
     chessGameplayEnsureSchema($database);
-    $clockStartedAt = $startedAt !== null && trim($startedAt) !== '' ? $startedAt : null;
     $statement = $database->prepare(
         'INSERT INTO chess_game_runtime '
         . '(game_id, clock_started_at, white_last_seen_at, black_last_seen_at) '
-        . 'VALUES (?, COALESCE(?, UTC_TIMESTAMP(3)), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)) '
+        . 'VALUES (?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)) '
         . 'ON DUPLICATE KEY UPDATE game_id = VALUES(game_id)'
     );
     $statement->bind_param('is', $gameId, $clockStartedAt);
@@ -61,13 +60,41 @@ function chessGameplayEnsureRuntime(mysqli $database, int $gameId, ?string $star
 function chessGameplayBootstrapRuntime(mysqli $database, string $publicId): void
 {
     chessGameplayEnsureSchema($database);
-    $statement = $database->prepare('SELECT id, started_at FROM chess_games WHERE public_id = ? LIMIT 1');
+    $statement = $database->prepare(
+        'SELECT g.id, g.status, '
+        . 'EXISTS(SELECT 1 FROM chess_moves m WHERE m.game_id = g.id LIMIT 1) AS has_moves, '
+        . '(SELECT MAX(m2.created_at) FROM chess_moves m2 WHERE m2.game_id = g.id) AS last_move_at '
+        . 'FROM chess_games g WHERE g.public_id = ? LIMIT 1'
+    );
     $statement->bind_param('s', $publicId);
     $statement->execute();
     $row = $statement->get_result()->fetch_assoc() ?: null;
     $statement->close();
-    if ($row !== null) {
-        chessGameplayEnsureRuntime($database, (int) $row['id'], (string) ($row['started_at'] ?? ''));
+    if ($row === null) {
+        return;
+    }
+
+    $clockStartedAt = (int) ($row['has_moves'] ?? 0) > 0
+        ? trim((string) ($row['last_move_at'] ?? ''))
+        : '';
+    chessGameplayEnsureRuntime(
+        $database,
+        (int) $row['id'],
+        $clockStartedAt !== '' ? $clockStartedAt : null
+    );
+
+    // A match created by room handoff is active immediately, but the first
+    // clock must stay frozen until White commits the first legal move. This
+    // also repairs rows created by migration 007 before the timer fix.
+    if ((string) ($row['status'] ?? '') === 'active' && (int) ($row['has_moves'] ?? 0) === 0) {
+        $clear = $database->prepare(
+            'UPDATE chess_game_runtime SET clock_started_at = NULL '
+            . 'WHERE game_id = ? AND clock_started_at IS NOT NULL'
+        );
+        $gameId = (int) $row['id'];
+        $clear->bind_param('i', $gameId);
+        $clear->execute();
+        $clear->close();
     }
 }
 
@@ -185,6 +212,87 @@ function chessGameplayMoves(mysqli $database, int $gameId): array
         'blackTimeMs' => $row['black_time_ms'] === null ? null : (int) $row['black_time_ms'],
         'createdAt' => (string) $row['created_at'],
     ], $rows);
+}
+
+function chessGameplayCapturedPieces(mysqli $database, array $game): array
+{
+    $captured = ['white' => [], 'black' => []];
+    $statement = $database->prepare(
+        'SELECT from_square, to_square, promotion, fen_after '
+        . 'FROM chess_moves WHERE game_id = ? ORDER BY ply_number ASC LIMIT 600'
+    );
+    $gameId = (int) $game['id'];
+    $statement->bind_param('i', $gameId);
+    $statement->execute();
+    $rows = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+    $statement->close();
+
+    try {
+        $position = chessEngineParseFen((string) ($game['initial_fen'] ?? 'start'));
+    } catch (Throwable) {
+        return $captured;
+    }
+
+    foreach ($rows as $row) {
+        $from = (string) ($row['from_square'] ?? '');
+        $to = (string) ($row['to_square'] ?? '');
+        $promotion = ($row['promotion'] ?? null) === null
+            ? null
+            : (string) $row['promotion'];
+        $fromIndex = null;
+        $toIndex = null;
+        try {
+            $fromIndex = chessEngineSquareIndex($from);
+            $toIndex = chessEngineSquareIndex($to);
+        } catch (Throwable) {
+            $fromIndex = null;
+            $toIndex = null;
+        }
+
+        $movingPiece = $fromIndex === null ? null : ($position['board'][$fromIndex] ?? null);
+        $move = null;
+        try {
+            $move = chessEngineFindLegalMove($position, $from, $to, $promotion);
+        } catch (Throwable) {
+            $move = null;
+        }
+
+        $capturedPiece = $move !== null && ($move['captured'] ?? null) !== null
+            ? (string) $move['captured']
+            : null;
+        if ($move !== null) {
+            $next = chessEngineApplyUnchecked($position, $move);
+        } else {
+            // Keep old valid history readable if an earlier engine version
+            // produced a move that the current legal generator no longer accepts.
+            try {
+                $next = chessEngineParseFen((string) ($row['fen_after'] ?? ''));
+            } catch (Throwable) {
+                continue;
+            }
+            if ($capturedPiece === null && $toIndex !== null) {
+                $targetPiece = $position['board'][$toIndex] ?? null;
+                if ($targetPiece !== null
+                    && chessEnginePieceColor($targetPiece) !== chessEnginePieceColor($movingPiece)) {
+                    $capturedPiece = $targetPiece;
+                } elseif ($movingPiece !== null
+                    && strtolower((string) $movingPiece) === 'p'
+                    && $fromIndex !== null
+                    && ($fromIndex % 8) !== ($toIndex % 8)
+                    && $targetPiece === null) {
+                    $capturedPiece = chessEnginePieceColor($movingPiece) === 'w' ? 'p' : 'P';
+                }
+            }
+        }
+
+        if ($capturedPiece !== null && $movingPiece !== null) {
+            $capturingColor = chessEnginePieceColor((string) $movingPiece) === 'w' ? 'white' : 'black';
+            $captured[$capturingColor][] = $capturedPiece;
+        }
+        $position = $next;
+    }
+
+    return $captured;
 }
 
 function chessGameplayResultToken(string $result): string
@@ -634,6 +742,7 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
         ],
         'moves' => $moves,
         'lastMove' => $lastMove,
+        'capturedPieces' => chessGameplayCapturedPieces($database, $game),
         'legalMoves' => chessGameplayLegalMoves($game, $userId),
         'drawOffer' => $drawOffer,
         'opponentOnline' => $opponentPresence <= CHESS_GAME_OPPONENT_ONLINE_SECONDS,
@@ -870,7 +979,20 @@ function chessGameplayAction(
             ? (int) $game['black_user_id']
             : (int) $game['white_user_id'];
 
-        if ($action === 'resign') {
+        if ($action === 'forfeit') {
+            $result = $userId === (int) $game['white_user_id'] ? 'black_win' : 'white_win';
+            chessGameplayFinish(
+                $database,
+                $game,
+                'completed',
+                $result,
+                'forfeit',
+                $clocks['white'],
+                $clocks['black'],
+                false,
+                $opponentId
+            );
+        } elseif ($action === 'resign') {
             $result = $userId === (int) $game['white_user_id'] ? 'black_win' : 'white_win';
             chessGameplayFinish(
                 $database,
