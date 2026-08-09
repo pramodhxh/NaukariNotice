@@ -33,6 +33,11 @@ if (!function_exists('assetUrl')) {
 $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     ? trim((string) $pageTitle)
     : (defined('SITE_NAME') ? SITE_NAME : 'NaukariNotice');
+
+$currentPublicPage = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
+$isHomePage = $currentPublicPage === '' || $currentPublicPage === 'index.php';
+$isNnNewsPage = in_array($currentPublicPage, ['nn-news.php', 'nn-news-detail.php'], true);
+$isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job-details.php'], true);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -125,17 +130,24 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
           href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>"
           media="(max-width: 991.98px)">
 
+    <?php if ($isHomePage) { ?>
+    <!-- Homepage-only CSS: avoid blocking unrelated pages with unused styles -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/compact-hero-trust.css'), ENT_QUOTES, 'UTF-8'); ?>">
-
-    <!-- Homepage discovery, saved jobs and live search UI -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
-    <!-- NN News public and homepage cards -->
+    <?php } ?>
+
+    <?php if ($isHomePage || $isNnNewsPage) { ?>
+    <!-- NN News styles only where NN News cards/content are rendered -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/nn-news.css'), ENT_QUOTES, 'UTF-8'); ?>">
+    <?php } ?>
+
     <script defer src="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/includes/footer-youtube-link.js?v=1', ENT_QUOTES, 'UTF-8'); ?>"></script>
+    <?php if ($isManualContentPage) { ?>
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/manual-content-link-render.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
+    <?php } ?>
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/institute-registration-menu.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5011842046326871"
          crossorigin="anonymous"></script>
