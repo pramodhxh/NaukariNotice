@@ -11,7 +11,11 @@
     let csrfToken = '';
     let currentPlayer = null;
     let loginProviders = { google: false, facebook: false };
+    let refreshPromise = null;
+    let bootstrapRetryTimer = 0;
 
+    const guestPublicIdStorageKey = 'nn_chess_guest_public_id';
+    const guestCreationLockStorageKey = 'nn_chess_guest_creation_lock';
     let quickPlayLoadPromise = null;
 
     function findScript(selector, pathname) {
@@ -99,7 +103,7 @@
             pathname:'/chess/assets/js/piece-assets.js',
             ready:() => Boolean(window.NNChessPieces)
         }).then(() => ensureScript({
-            src:'assets/js/quick-play.js?v=20260804-6',
+            src:'assets/js/quick-play.js?v=20260809-1',
             selector:'script[data-nn-quick-play]',
             datasetKey:'nnQuickPlay',
             pathname:'/chess/assets/js/quick-play.js',
@@ -154,8 +158,24 @@
         fallback.textContent = initials(displayName);
     }
 
+    function rememberGuestPublicId(player) {
+        const accountType = String(player?.accountType || 'guest');
+        if (accountType !== 'guest' && player?.isPersistentGuest !== true) return;
+        const publicId = String(player?.id || '');
+        if (!publicId) return;
+
+        // This is only a non-secret same-origin hint for tabs/device recovery.
+        // The server never accepts it as authentication.
+        try {
+            window.localStorage.setItem(guestPublicIdStorageKey, publicId);
+        } catch (error) {
+            // Storage may be unavailable in private mode or an Android WebView.
+        }
+    }
+
     function renderPlayer(player) {
         currentPlayer = player;
+        rememberGuestPublicId(player);
         const profile = document.querySelector('.profile-orb');
         const displayName = String(player?.displayName || 'Guest Player');
         const rating = Number(player?.rating) || 1200;
@@ -251,7 +271,87 @@
         return payload.data || {};
     }
 
-    async function refresh() {
+    function wait(milliseconds) {
+        return new Promise(resolve => window.setTimeout(resolve, milliseconds));
+    }
+
+    function localOwnerId() {
+        try {
+            if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+            if (window.crypto?.getRandomValues) {
+                const bytes = new Uint8Array(16);
+                window.crypto.getRandomValues(bytes);
+                return [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+            }
+        } catch (error) {}
+        return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+    }
+
+    async function createGuestOrRestore(payload) {
+        let storage;
+        try {
+            storage = window.localStorage;
+            storage.getItem(guestCreationLockStorageKey);
+        } catch (error) {
+            return request('POST', payload);
+        }
+
+        const owner = localOwnerId();
+        const deadline = Date.now() + 35000;
+        while (Date.now() < deadline) {
+            const now = Date.now();
+            let lock = null;
+            try {
+                lock = JSON.parse(storage.getItem(guestCreationLockStorageKey) || 'null');
+            } catch (error) {
+                lock = null;
+            }
+
+            if (!lock || Number(lock.expiresAt || 0) <= now) {
+                const candidate = { owner, expiresAt: now + 30000 };
+                try {
+                    storage.setItem(guestCreationLockStorageKey, JSON.stringify(candidate));
+                    const confirmed = JSON.parse(storage.getItem(guestCreationLockStorageKey) || 'null');
+                    if (confirmed?.owner === owner) {
+                        const heartbeat = window.setInterval(() => {
+                            try {
+                                const current = JSON.parse(storage.getItem(guestCreationLockStorageKey) || 'null');
+                                if (current?.owner === owner) {
+                                    storage.setItem(guestCreationLockStorageKey, JSON.stringify({
+                                        owner,
+                                        expiresAt: Date.now() + 30000
+                                    }));
+                                }
+                            } catch (error) {}
+                        }, 5000);
+                        try {
+                            return await request('POST', payload);
+                        } finally {
+                            window.clearInterval(heartbeat);
+                            try {
+                                const current = JSON.parse(storage.getItem(guestCreationLockStorageKey) || 'null');
+                                if (current?.owner === owner) storage.removeItem(guestCreationLockStorageKey);
+                            } catch (error) {}
+                        }
+                    }
+                } catch (error) {
+                    return request('POST', payload);
+                }
+            }
+
+            await wait(250);
+            try {
+                const session = await request('GET');
+                if (session.authenticated && session.player) return session;
+            } catch (error) {
+                // Keep waiting while the first tab completes its bootstrap.
+            }
+        }
+
+        return request('POST', payload);
+    }
+
+    async function runRefresh() {
         publishState('loading');
         const session = await request('GET');
         csrfToken = String(session.csrfToken || '');
@@ -263,7 +363,7 @@
             return session.player;
         }
 
-        const created = await request('POST', { action: 'create_guest' });
+        const created = await createGuestOrRestore({ action: 'create_guest' });
         csrfToken = String(created.csrfToken || csrfToken);
         loginProviders = { ...loginProviders, ...(created.loginProviders || {}) };
         if (!created.authenticated || !created.player) {
@@ -272,6 +372,14 @@
         renderPlayer(created.player);
         showLoginResult();
         return created.player;
+    }
+
+    function refresh() {
+        if (refreshPromise) return refreshPromise;
+        refreshPromise = runRefresh().finally(() => {
+            refreshPromise = null;
+        });
+        return refreshPromise;
     }
 
     async function logout() {
@@ -293,31 +401,59 @@
 
     void loadQuickPlay();
 
-    // Public lobby/chat can be viewed as a guest, but starting a match or
-    // sending a message requires a permanent social account.
+    // Controls may retain this legacy marker, but a valid guest session is
+    // already an authenticated chess identity. Recover the session silently
+    // instead of opening the social-login gate.
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-account-required]');
-        const socialLoginReady = loginProviders.google === true || loginProviders.facebook === true;
-        if (!action || !socialLoginReady || String(currentPlayer?.accountType || 'guest') !== 'guest') return;
+        if (!action || currentPlayer) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        document.querySelector('[data-modal="accountModal"]')?.click();
+        refresh().then(() => {
+            if (action.isConnected && currentPlayer) action.click();
+        }).catch(() => {});
     }, true);
 
-    // The approved Play With Friend workflow lives on its own responsive screen.
-    // Guest clicks are handled by the account-required listener above.
+    // The Play With Friend workflow is available to guests as well as
+    // registered players.
     document.addEventListener('click', event => {
         const action = event.target.closest('[data-table-mode="friend"]');
-        if (!action || String(currentPlayer?.accountType || 'guest') === 'guest') return;
+        if (!action) return;
+        if (!currentPlayer) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            refresh().then(() => {
+                if (currentPlayer) window.location.href = 'play-friend.php';
+            }).catch(() => {});
+            return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
         window.location.href = 'play-friend.php';
     }, true);
 
-    refresh().catch(() => {
-        const profile = document.querySelector('.profile-orb');
-        if (profile) profile.title = 'Player service temporarily unavailable';
-        publishState('offline');
-        showLoginResult();
+    window.addEventListener('storage', event => {
+        if (event.key !== guestPublicIdStorageKey || !event.newValue || !currentPlayer) return;
+        const accountType = String(currentPlayer.accountType || 'guest');
+        if (accountType !== 'guest' && currentPlayer.isPersistentGuest !== true) return;
+        if (String(event.newValue) === String(currentPlayer.id || '')) return;
+        // The cookie/session remains authoritative; this only asks the tab to
+        // reconcile with the server if another same-origin tab changed state.
+        refresh().catch(() => {});
     });
+
+    function bootstrapSession(attempt = 0) {
+        refresh().catch(() => {
+            if (attempt < 3) {
+                bootstrapRetryTimer = window.setTimeout(() => bootstrapSession(attempt + 1), 700 * (attempt + 1));
+                return;
+            }
+            const profile = document.querySelector('.profile-orb');
+            if (profile) profile.title = 'Player service temporarily unavailable';
+            publishState('offline');
+            showLoginResult();
+        });
+    }
+
+    bootstrapSession();
 })();

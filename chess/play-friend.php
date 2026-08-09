@@ -212,7 +212,7 @@ header('Expires: 0');
 <div class="friend-toast" id="friendToast" role="status" aria-live="polite"></div>
 
 <script src="assets/js/visibility-presence.js?v=20260803-1"></script>
-<script src="assets/js/player-session.js?v=20260803-3"></script>
-<script src="assets/js/play-friend.js?v=20260803-3"></script>
+<script src="assets/js/player-session.js?v=20260809-1"></script>
+<script src="assets/js/play-friend.js?v=20260809-1"></script>
 </body>
 </html>

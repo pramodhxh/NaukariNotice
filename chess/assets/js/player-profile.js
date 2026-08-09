@@ -81,7 +81,7 @@
     }
 
     function openEditProfile() {
-        if (!player || String(player.accountType) === 'guest') return;
+        if (!player) return;
         selectedAvatar = '';
         selectedFile = null;
         byId('profileNameInput').value = String(player.displayName || '');

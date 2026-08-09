@@ -95,7 +95,7 @@ try {
             $chessDb->rollback();
             chessApiError('room_unavailable', 'This table is no longer waiting for a player.', 409);
         }
-        if ((string) $room['creator_status'] !== 'active' || (string) $room['creator_account_type'] === 'guest') {
+        if ((string) $room['creator_status'] !== 'active') {
             $chessDb->rollback();
             chessApiError('creator_unavailable', 'The table creator is no longer available.', 409);
         }
@@ -124,11 +124,9 @@ try {
         $usersStatement->close();
         if (count($lockedUsers) !== 2
             || ($lockedUsers[$creatorId]['status'] ?? '') !== 'active'
-            || ($lockedUsers[$userId]['status'] ?? '') !== 'active'
-            || ($lockedUsers[$creatorId]['account_type'] ?? 'guest') === 'guest'
-            || ($lockedUsers[$userId]['account_type'] ?? 'guest') === 'guest') {
+            || ($lockedUsers[$userId]['status'] ?? '') !== 'active') {
             $chessDb->rollback();
-            chessApiError('player_unavailable', 'Both players need active permanent accounts.', 409);
+            chessApiError('player_unavailable', 'Both players need active player sessions.', 409);
         }
 
         $balances = chessRoomBalancesForUpdate($chessDb, $creatorId, $userId);

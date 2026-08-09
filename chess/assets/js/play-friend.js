@@ -641,11 +641,6 @@
 
     async function bootstrap() {
         if (!state.player) return;
-        if (String(state.player.accountType || 'guest') === 'guest') {
-            showToast('Connect Google or Facebook from the main lobby before playing with a friend.');
-            window.setTimeout(() => { window.location.href = 'index.php'; }, 1700);
-            return;
-        }
         renderSettings();
         await Promise.allSettled([loadLobbies(), loadFriendInvites(false)]);
         window.clearInterval(state.invitePoll);
