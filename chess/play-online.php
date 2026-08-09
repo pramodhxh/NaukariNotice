@@ -66,6 +66,28 @@ try {
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-2">
     <link rel="stylesheet" href="assets/css/online-compact.css?v=20260804-3">
+    <style id="nnSpectatorTableStyles">
+        .online-presence-panel,.online-table-chat{position:fixed;z-index:10200}
+        .online-presence-panel{top:66px;right:12px;width:min(280px,calc(100vw - 24px))}
+        .online-presence-card,.online-table-chat-card{overflow:hidden;border:1px solid rgba(255,219,132,.35);border-radius:12px;background:linear-gradient(180deg,#292019,#130f0b);color:#f5e5c3;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+        .online-presence-card header,.online-table-chat-card header{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid rgba(255,219,132,.18)}
+        .online-presence-card header strong,.online-table-chat-card header strong{flex:1;color:#ffd879}
+        .online-presence-card header button,.online-table-chat-card header button{width:28px;height:28px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font-size:18px}
+        .online-presence-list{max-height:300px;overflow:auto;padding:6px}
+        .online-presence-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;padding:7px;border-bottom:1px solid rgba(255,219,132,.1);cursor:pointer}
+        .online-presence-row:last-child{border-bottom:0}.online-presence-row img,.online-presence-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#5b3e24;color:#ffe0a0;font-weight:800}
+        .online-presence-row strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.online-presence-row small{color:#bba783;font-size:10px}
+        .online-table-chat{right:12px;bottom:12px;width:min(360px,calc(100vw - 24px))}
+        .online-table-chat-messages{height:260px;overflow:auto;padding:9px}
+        .online-table-chat-message{margin:0 0 8px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.07);font-size:12px}
+        .online-table-chat-message.is-system{color:#d8c49e;font-style:italic;text-align:center;background:rgba(255,200,70,.07)}
+        .online-table-chat-message strong{color:#ffd36a;margin-right:5px}.online-table-chat-message small{float:right;color:#9b8d78;font-size:9px}
+        .online-table-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px}
+        .online-table-chat-form input{min-width:0;height:36px;border:1px solid rgba(255,219,132,.2);border-radius:8px;background:#0d0a07;color:#fff;padding:0 9px}
+        .online-table-chat-form button{border:0;border-radius:8px;background:#c58d32;color:#211305;padding:0 10px;font-weight:800}
+        .online-table-chat-status{min-height:18px;padding:0 9px 6px;color:#d7bd91;font-size:10px}.online-table-chat-status.error{color:#ffad9d}
+        @media(max-width:699px){.online-presence-panel{top:58px;right:8px}.online-table-chat{right:8px;bottom:8px;width:calc(100vw - 16px)}.online-table-chat-messages{height:34dvh}}
+    </style>
 </head>
 <body class="kingdom-body battle-body online-game-body"
     data-game-id="<?php echo isset($gamePublicId) ? htmlspecialchars($gamePublicId, ENT_QUOTES, 'UTF-8') : ''; ?>"
