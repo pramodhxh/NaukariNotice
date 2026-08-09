@@ -26,7 +26,7 @@ $checks = [
     ['db', "SET time_zone = '+00:00'", 'UTC database session'],
     ['gameplay', 'Normal syncs are read-mostly and must not lock the game row', 'non-blocking sync'],
     ['gameplay', 'INTERVAL 3 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260804-6', 'JavaScript cache bump'],
+    ['page', 'online-game.js?v=20260809-lifecycle-1', 'JavaScript cache bump'],
     ['page', 'online-compact.css?v=20260804-3', 'CSS cache bump'],
 ];
 
