@@ -71,6 +71,17 @@
         byId('profileLosses').textContent = formatNumber(losses);
         byId('profileWinRate').textContent = winRate + '%';
 
+        const activeMatch = player.activeMatch || null;
+        const activeMatchBox = byId('profileActiveMatch');
+        const activeMatchLink = byId('profileActiveMatchLink');
+        if (activeMatchBox) {
+            const hasActiveMatch = Boolean(activeMatch?.gameId);
+            activeMatchBox.hidden = !hasActiveMatch;
+            if (hasActiveMatch && activeMatchLink) {
+                activeMatchLink.href = 'play-online.php?game=' + encodeURIComponent(String(activeMatch.gameId));
+            }
+        }
+
         const advancedActions = byId('profileAdvancedActions');
         if (advancedActions) advancedActions.hidden = isGuest;
         const connectedCopy = byId('profileConnectedCopy');

@@ -44,6 +44,11 @@ header('Expires: 0');
         }
     }
     </style>
+    <style id="nnProfileActiveMatchStyles">
+        .profile-active-match{display:flex;align-items:center;gap:10px;margin:12px 0;padding:10px 11px;border:1px solid rgba(227,175,80,.5);border-radius:8px;background:linear-gradient(180deg,rgba(104,67,29,.45),rgba(45,30,18,.58));color:#f6dfad}
+        .profile-active-match-copy{display:grid;gap:2px;min-width:0;flex:1}.profile-active-match-copy strong{font-size:12px;color:#ffd269}.profile-active-match-copy small{font-size:10px;color:#c6aa78}
+        .profile-active-match-link{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 9px;border:1px solid #c89445;border-radius:5px;background:#9d5d2b;color:#fff1d0;text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap}
+    </style>
 </head>
 <body class="kingdom-body">
 <div class="mobile-arena">
@@ -152,6 +157,10 @@ header('Expires: 0');
                 <div class="profile-stat"><strong id="profileDraws">0</strong><small>Draws</small></div>
                 <div class="profile-stat"><strong id="profileLosses">0</strong><small>Losses</small></div>
                 <div class="profile-stat"><strong id="profileWinRate">0%</strong><small>Win Rate</small></div>
+            </div>
+            <div class="profile-active-match" id="profileActiveMatch" hidden>
+                <div class="profile-active-match-copy"><strong>Currently Playing</strong><small>Live match in progress</small></div>
+                <a class="profile-active-match-link" id="profileActiveMatchLink" href="play-online.php">Go to Table</a>
             </div>
             <p class="profile-connected-copy" id="profileConnectedCopy" hidden></p>
             <div class="profile-actions" id="profileAdvancedActions" hidden>
@@ -404,6 +413,7 @@ header('Expires: 0');
 <script src="assets/js/pull-to-refresh.js?v=20260803-3"></script>
 <script src="assets/js/chrome-landing-refresh.js?v=20260803-3"></script>
 <script src="assets/js/player-session.js?v=20260809-3"></script>
-<script src="assets/js/player-profile.js?v=20260802-3"></script>
+<script src="assets/js/other-profile-card.js?v=20260809-1"></script>
+<script src="assets/js/player-profile.js?v=20260809-active-match-1"></script>
 </body>
 </html>

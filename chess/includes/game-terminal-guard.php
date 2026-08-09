@@ -32,11 +32,12 @@ function chessGameplayRejectKingCapture(
 function chessGameplayRepairTerminalState(
     mysqli $database,
     string $publicId,
-    int $userId
+    int $userId,
+    bool $allowSpectator = false
 ): void {
     $database->begin_transaction();
     try {
-        $game = chessGameplayLoadGame($database, $publicId, $userId, true);
+        $game = chessGameplayLoadGame($database, $publicId, $userId, true, $allowSpectator);
         if ($game === null || (string) $game['status'] !== 'active') {
             $database->commit();
             return;

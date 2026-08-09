@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/api.php';
+require_once dirname(__DIR__, 2) . '/includes/game-presence.php';
 
 /**
  * Keep session bootstrap on the same non-rotating resolver used by every API.
@@ -36,6 +37,9 @@ try {
     $method = chessApiRequireMethod('GET', 'POST', 'DELETE');
     if ($method === 'GET') {
         $player = chessSessionResolvePlayer($chessDb, $config);
+        if ($player !== null) {
+            $player['activeMatch'] = chessGamePresenceActiveMatch($chessDb, (int) ($_SESSION['chess_user_id'] ?? 0));
+        }
         chessApiSuccess([
             'authenticated' => $player !== null,
             'player' => $player,
@@ -55,6 +59,7 @@ try {
 
         $existing = chessSessionResolvePlayer($chessDb, $config);
         if ($existing !== null) {
+            $existing['activeMatch'] = chessGamePresenceActiveMatch($chessDb, (int) ($_SESSION['chess_user_id'] ?? 0));
             chessApiSuccess([
                 'authenticated' => true,
                 'player' => $existing,
@@ -65,6 +70,7 @@ try {
         }
 
         $player = chessCreateGuestPlayer($chessDb, $config, $payload);
+        $player['activeMatch'] = chessGamePresenceActiveMatch($chessDb, (int) ($_SESSION['chess_user_id'] ?? 0));
         chessApiSuccess([
             'authenticated' => true,
             'player' => $player,

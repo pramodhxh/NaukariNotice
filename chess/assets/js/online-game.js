@@ -23,7 +23,7 @@
         'opponentAlertMessage','claimDisconnect','boardLock','flipBoard','showMoves','offerDraw',
         'resignGame','historyPanel','moveCount','moveHistory','whiteCaptured','blackCaptured',
         'connectionRecovery','connectionRecoveryTitle','connectionRecoveryMessage','retryConnection',
-        'onlineRefresh','onlineBackButton','promotionModal','resignModal','confirmResign','leaveModal','confirmLeave','cancelLeave','drawResponseModal',
+        'onlineRefresh','onlinePresence','onlinePresenceCount','onlineChatToggle','presencePanel','closePresence','presenceList','tableChatPanel','closeTableChat','tableChatMessages','tableChatForm','tableChatInput','tableChatSend','tableChatStatus','spectatorQuickPlayModal','spectatorQuickPlayButton','onlineBackButton','promotionModal','resignModal','confirmResign','leaveModal','confirmLeave','cancelLeave','drawResponseModal',
         'drawResponseMessage','acceptDraw','declineDraw','onlineNoticeModal','onlineNoticeIcon',
         'onlineNoticeTitle','onlineNoticeMessage','resultModal','resultLabel','resultTitle',
         'resultMessage','resultCoins','resultIcon'
@@ -59,7 +59,13 @@
         allowNavigation: false,
         leavePending: false,
         leaveNavigationUrl: './',
-        historyGuardArmed: false
+        historyGuardArmed: false,
+        viewerRole: String(config.viewerRole || document.body?.dataset?.viewerRole || 'player'),
+        spectatorPromptShown: false,
+        presenceOpen: false,
+        chatOpen: false,
+        chatBusy: false,
+        presenceLeavePromise: null
     };
 
     function setHidden(element, hidden) {
@@ -447,6 +453,7 @@ function renderBoard() {
     }
 
     function opponentColor() {
+        if (runtime.data?.viewerRole === 'spectator') return null;
         return runtime.data?.viewerColor === 'white' ? 'black' : 'white';
     }
 
@@ -462,10 +469,23 @@ function renderBoard() {
             elements[prefix + 'Fighter'].classList.toggle('is-viewer', data.viewerColor === color);
             elements[prefix + 'Fighter'].classList.toggle('is-turn', data.status === 'active' && data.turn === color);
         }
-        const viewerDot = data.viewerColor === 'white' ? elements.whitePresence : elements.blackPresence;
-        const opponentDot = data.viewerColor === 'white' ? elements.blackPresence : elements.whitePresence;
-        viewerDot.className = 'online-presence-dot online';
-        opponentDot.className = 'online-presence-dot ' + (opponentAppearsOnline(data) ? 'online' : 'offline');
+        if (data.viewerRole === 'spectator') {
+            const presenceRows = Array.isArray(data.presence) ? data.presence : [];
+            const onlineIds = new Set(presenceRows
+                .filter(entry => !entry.isSpectator)
+                .map(entry => String(entry.id || '')));
+            const hasPresenceSnapshot = presenceRows.length > 0;
+            ['white','black'].forEach(color => {
+                const id = String(data.players?.[color]?.id || '');
+                const online = hasPresenceSnapshot ? onlineIds.has(id) : true;
+                elements[color + 'Presence'].className = 'online-presence-dot ' + (online ? 'online' : 'offline');
+            });
+        } else {
+            const viewerDot = data.viewerColor === 'white' ? elements.whitePresence : elements.blackPresence;
+            const opponentDot = data.viewerColor === 'white' ? elements.blackPresence : elements.whitePresence;
+            viewerDot.className = 'online-presence-dot online';
+            opponentDot.className = 'online-presence-dot ' + (opponentAppearsOnline(data) ? 'online' : 'offline');
+        }
         elements.onlineStake.textContent = Number(data.coinStake || 0).toLocaleString('en-IN') + ' coins';
         elements.onlineTimeControl.textContent = `${data.baseMinutes}+${data.incrementSeconds} online`;
     }
@@ -495,6 +515,16 @@ function renderBoard() {
         if (!data) return;
         elements.onlineStatusKicker.textContent = data.status === 'active' ? 'MATCH STATUS' : 'FINAL RESULT';
         elements.onlineTurnBadge.textContent = data.turn === 'white' ? '♙' : '♟';
+        if (data.viewerRole === 'spectator') {
+            elements.onlineStatusKicker.textContent = data.status === 'active' ? 'SPECTATING' : 'MATCH COMPLETE';
+            elements.gameStatus.textContent = data.status === 'active'
+                ? playerName(data.turn) + ' to move'
+                : 'Match complete';
+            elements.gameMessage.textContent = data.status === 'active'
+                ? 'Live board updates automatically. You are watching this table.'
+                : resultDescription(data.termination);
+            return;
+        }
         if (data.status === 'active') {
             const yourTurn = data.turn === data.viewerColor;
             const turnName = playerName(data.turn);
@@ -579,6 +609,10 @@ function renderBoard() {
     }
 
     function renderDrawOffer() {
+        if (runtime.data?.viewerRole === 'spectator') {
+            closeModal(elements.drawResponseModal);
+            return;
+        }
         const offer = runtime.data?.drawOffer;
         if (!offer) {
             elements.offerDraw.textContent = '🤝';
@@ -602,7 +636,7 @@ function renderBoard() {
 
     function renderOpponentCountdown() {
         const data = runtime.data;
-        if (!data || data.status !== 'active' || opponentAppearsOnline(data)) {
+        if (!data || data.viewerRole === 'spectator' || data.status !== 'active' || opponentAppearsOnline(data)) {
             setHidden(elements.opponentAlert, true);
             return;
         }
@@ -628,6 +662,13 @@ function renderBoard() {
         const data = runtime.data;
         if (!data || data.status === 'active' || runtime.resultShown) return;
         runtime.resultShown = true;
+        if (data.viewerRole === 'spectator') {
+            if (!runtime.spectatorPromptShown) {
+                runtime.spectatorPromptShown = true;
+                showModal(elements.spectatorQuickPlayModal);
+            }
+            return;
+        }
         const labels = {
             win:['VICTORY','You Won!','🏆'],
             loss:['DEFEAT','Opponent Won','⚔️'],
@@ -648,7 +689,7 @@ function renderBoard() {
         elements.onlineSyncBadge.className = 'online-sync-badge ' + (runtime.connected ? 'live' : 'error');
         elements.onlineSyncBadge.textContent = runtime.connected ? 'LIVE' : 'RETRY';
         elements.onlineConnectionLabel.textContent = runtime.connected
-            ? `Live with ${playerName(opponentColor())}`
+            ? (runtime.data?.viewerRole === 'spectator' ? 'Watching live table' : `Live with ${playerName(opponentColor())}`)
             : 'Reconnecting to server…';
         setHidden(elements.connectionRecovery, runtime.connected);
         if (!runtime.connected) {
@@ -659,10 +700,177 @@ function renderBoard() {
 
     function renderActions() {
         const active = runtime.data?.status === 'active';
-        elements.offerDraw.disabled = !active || runtime.busy || !runtime.connected;
-        elements.resignGame.disabled = !active || runtime.busy || !runtime.connected;
+        const spectator = runtime.data?.viewerRole === 'spectator';
+        setHidden(elements.offerDraw, spectator);
+        setHidden(elements.resignGame, spectator);
+        setHidden(elements.claimDisconnect, spectator);
+        elements.offerDraw.disabled = spectator || !active || runtime.busy || !runtime.connected;
+        elements.resignGame.disabled = spectator || !active || runtime.busy || !runtime.connected;
         if (elements.onlineBackButton) elements.onlineBackButton.disabled = runtime.leavePending;
         elements.flipBoard.disabled = !runtime.data;
+    }
+
+
+    function presenceEntries(data) {
+        const entries = Array.isArray(data?.presence) ? data.presence.slice() : [];
+        if (!entries.length && !data?.chatEnabled) {
+            ['white','black'].forEach(color => {
+                const player = data?.players?.[color];
+                if (!player?.id) return;
+                entries.push({
+                    id: String(player.id),
+                    displayName: String(player.displayName || color),
+                    avatarUrl: String(player.avatarUrl || ''),
+                    title: String(player.title || 'Player'),
+                    role: 'player',
+                    isSpectator: false
+                });
+            });
+        }
+        return entries;
+    }
+
+    function openProfileFromTable(playerId) {
+        const id = String(playerId || '');
+        if (id && window.NNOtherProfileCard?.open) {
+            void window.NNOtherProfileCard.open(id);
+        }
+    }
+
+    function renderPresence() {
+        const data = runtime.data;
+        if (!data || !elements.presenceList) return;
+        const entries = presenceEntries(data);
+        if (elements.onlinePresenceCount) elements.onlinePresenceCount.textContent = String(entries.length);
+        elements.presenceList.replaceChildren();
+        if (!entries.length) {
+            const empty = document.createElement('div');
+            empty.className = 'online-presence-row';
+            empty.textContent = 'No active participants';
+            elements.presenceList.append(empty);
+            return;
+        }
+        entries.forEach(entry => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'online-presence-row';
+            row.title = 'Open player profile';
+            const avatar = entry.avatarUrl ? document.createElement('img') : document.createElement('span');
+            avatar.className = 'online-presence-avatar';
+            if (entry.avatarUrl) {
+                avatar.src = String(entry.avatarUrl);
+                avatar.alt = '';
+                avatar.referrerPolicy = 'no-referrer';
+            } else {
+                avatar.textContent = initials(entry.displayName);
+            }
+            const copy = document.createElement('span');
+            const name = document.createElement('strong');
+            name.textContent = String(entry.displayName || 'Player');
+            const role = document.createElement('small');
+            role.textContent = entry.role === 'spectator' ? 'Spectator' : 'Player';
+            copy.append(name, role);
+            row.append(avatar, copy);
+            row.addEventListener('click', () => openProfileFromTable(entry.id));
+            elements.presenceList.append(row);
+        });
+        elements.presencePanel?.classList.toggle('has-spectators', entries.some(entry => entry.role === 'spectator'));
+    }
+
+    function tableChatTime(value) {
+        const text = String(value || '').trim();
+        if (!text) return '';
+        const parsed = new Date(text.includes('T') ? text : text.replace(' ', 'T') + 'Z');
+        return Number.isNaN(parsed.getTime())
+            ? ''
+            : parsed.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    }
+
+    function renderTableChat() {
+        const data = runtime.data;
+        if (!data || !elements.tableChatMessages) return;
+        const box = elements.tableChatMessages;
+        const wasAtBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+        box.replaceChildren();
+        if (!data.chatEnabled) {
+            const disabled = document.createElement('div');
+            disabled.className = 'online-table-chat-message is-system';
+            disabled.textContent = 'Table chat is unavailable for this match.';
+            box.append(disabled);
+        } else if (!Array.isArray(data.chat) || !data.chat.length) {
+            const empty = document.createElement('div');
+            empty.className = 'online-table-chat-message is-system';
+            empty.textContent = 'No messages yet.';
+            box.append(empty);
+        } else {
+            data.chat.forEach(message => {
+                const row = document.createElement('div');
+                row.className = 'online-table-chat-message' + (message.isSystem ? ' is-system' : '');
+                if (message.isSystem) {
+                    row.textContent = String(message.message || '');
+                } else {
+                    const author = document.createElement('strong');
+                    author.textContent = String(message.player?.displayName || 'Player');
+                    author.className = 'nn-other-player-target';
+                    author.addEventListener('click', () => openProfileFromTable(message.player?.id));
+                    const time = document.createElement('small');
+                    time.textContent = tableChatTime(message.createdAt);
+                    const text = document.createElement('span');
+                    text.textContent = String(message.message || '');
+                    row.append(author, time, document.createElement('br'), text);
+                }
+                box.append(row);
+            });
+        }
+        setHidden(elements.tableChatForm, !data.chatEnabled);
+        if (wasAtBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    async function submitTableChat(event) {
+        event.preventDefault();
+        const data = runtime.data;
+        const message = String(elements.tableChatInput?.value || '').trim();
+        if (!data || !data.chatEnabled || !message || runtime.chatBusy) return;
+        runtime.chatBusy = true;
+        elements.tableChatSend.disabled = true;
+        elements.tableChatStatus.className = 'online-table-chat-status';
+        elements.tableChatStatus.textContent = 'Sending…';
+        const serial = ++runtime.requestSerial;
+        try {
+            const nextData = await api('POST', {
+                action:'chat',
+                message,
+                version:Number(data.version || 0)
+            }, { serial });
+            applyData(nextData, false, serial);
+            elements.tableChatInput.value = '';
+            elements.tableChatStatus.textContent = '';
+        } catch (error) {
+            elements.tableChatStatus.className = 'online-table-chat-status error';
+            elements.tableChatStatus.textContent = error.message || 'Message could not be sent.';
+        } finally {
+            runtime.chatBusy = false;
+            elements.tableChatSend.disabled = false;
+        }
+    }
+
+    function leavePresence() {
+        if (runtime.viewerRole !== 'spectator' || runtime.presenceLeavePromise || !runtime.data) {
+            return runtime.presenceLeavePromise || Promise.resolve();
+        }
+        runtime.presenceLeavePromise = fetch(endpoint, {
+            method:'POST',
+            credentials:'same-origin',
+            cache:'no-store',
+            keepalive:true,
+            headers:{
+                Accept:'application/json',
+                'Content-Type':'application/json',
+                'X-CSRF-Token':runtime.csrfToken
+            },
+            body:JSON.stringify({ gameId, action:'presence_leave' })
+        }).catch(() => null);
+        return runtime.presenceLeavePromise;
     }
 
     function setBoardLock(message = '') {
@@ -691,6 +899,7 @@ function renderBoard() {
         const previousPly = previousData?.moves?.length || 0;
         const boardChanged = positionChanged(previousData, data);
         const previousSelection = runtime.selected;
+        runtime.viewerRole = String(data.viewerRole || runtime.viewerRole || 'player');
         const viewerColor = String(data.viewerColor || '').toLowerCase();
         const orientationChanged = !runtime.orientationInitialized
             && (viewerColor === 'white' || viewerColor === 'black');
@@ -717,6 +926,8 @@ function renderBoard() {
         renderCaptured();
         renderHistory();
         renderDrawOffer();
+        renderPresence();
+        renderTableChat();
         renderConnection();
         renderActions();
         if (boardChanged || orientationChanged || boardElement.childElementCount !== 64 || runtime.selected !== previousSelection) renderBoard();
@@ -749,6 +960,7 @@ function renderBoard() {
         // match is on screen. Keep a low-frequency heartbeat alive in that mode.
         if (document.visibilityState === 'hidden') return 5000;
         if (!data || data.status !== 'active') return 1200;
+        if (data.viewerRole === 'spectator') return 1200;
         return data.turn === data.viewerColor ? 1600 : 650;
     }
 
@@ -843,6 +1055,12 @@ function renderBoard() {
 
     function requestLeave(destination = './') {
         runtime.leaveNavigationUrl = destination || './';
+        if (runtime.data?.viewerRole === 'spectator') {
+            runtime.allowNavigation = true;
+            const target = runtime.leaveNavigationUrl;
+            void leavePresence().finally(() => window.location.assign(target));
+            return;
+        }
         if (!runtime.data || runtime.data.status !== 'active' || runtime.allowNavigation) {
             runtime.allowNavigation = true;
             window.location.assign(runtime.leaveNavigationUrl);
@@ -895,6 +1113,30 @@ function renderBoard() {
         }
     }
 
+    elements.onlinePresence?.addEventListener('click', () => {
+        runtime.presenceOpen = !runtime.presenceOpen;
+        setHidden(elements.presencePanel, !runtime.presenceOpen);
+    });
+    elements.closePresence?.addEventListener('click', () => {
+        runtime.presenceOpen = false;
+        setHidden(elements.presencePanel, true);
+    });
+    elements.onlineChatToggle?.addEventListener('click', () => {
+        runtime.chatOpen = !runtime.chatOpen;
+        setHidden(elements.tableChatPanel, !runtime.chatOpen);
+        if (runtime.chatOpen) {
+            renderTableChat();
+            elements.tableChatInput?.focus();
+        }
+    });
+    elements.closeTableChat?.addEventListener('click', () => {
+        runtime.chatOpen = false;
+        setHidden(elements.tableChatPanel, true);
+    });
+    elements.tableChatForm?.addEventListener('submit', submitTableChat);
+    document.querySelectorAll('[data-spectator-quick-close]').forEach(button => {
+        button.addEventListener('click', () => closeModal(elements.spectatorQuickPlayModal));
+    });
     elements.flipBoard.addEventListener('click', () => {
         runtime.flipped = !runtime.flipped;
         runtime.selected = '';
@@ -948,7 +1190,7 @@ function renderBoard() {
 
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
-        [elements.promotionModal,elements.resignModal,elements.leaveModal,elements.onlineNoticeModal]
+        [elements.promotionModal,elements.resignModal,elements.leaveModal,elements.onlineNoticeModal,elements.spectatorQuickPlayModal]
             .find(modal => modal && !modal.hidden && modal !== elements.resultModal)
             ?.querySelector('[data-promotion-cancel],[data-resign-close],[data-leave-close],[data-notice-close]')?.click();
     });
@@ -985,6 +1227,9 @@ function renderBoard() {
         requestLeave('./');
     });
     window.addEventListener('pageshow', () => { fitBoard(); fetchState(); });
+    window.addEventListener('pagehide', () => {
+        if (runtime.viewerRole === 'spectator') void leavePresence();
+    });
     window.addEventListener('online', fetchState);
     window.addEventListener('offline', () => {
         runtime.connected = false;

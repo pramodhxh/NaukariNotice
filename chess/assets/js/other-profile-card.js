@@ -72,6 +72,7 @@
             .nn-other-card__rating{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:2px 13px 7px;color:#dda74c;font-size:12px}.nn-other-card__bar{height:10px;background:#2a251f;border:1px solid #5c4b37;border-radius:8px;overflow:hidden}.nn-other-card__bar span{display:block;height:100%;background:linear-gradient(90deg,#f5a918,#be6338);border-radius:8px}.nn-other-card__rating b{color:#e0aa43}
             .nn-other-card__stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 8px;border-top:1px solid #4c4439;border-bottom:1px solid #4c4439;background:#332f29}.nn-other-card__stat{padding:7px 3px;text-align:center;border-right:1px solid #4d453b}.nn-other-card__stat:last-child{border-right:0}.nn-other-card__stat strong{display:block;color:#d9a34e;font-size:14px}.nn-other-card__stat span{font-size:12px;color:#d1b893}
             .nn-other-card__blank{height:86px;margin:8px 13px;border:1px solid rgba(93,83,69,.36);border-radius:2px;background:rgba(32,29,25,.28)}
+            .nn-other-card__live-match{display:flex;align-items:center;gap:8px;margin:7px 13px;padding:8px 9px;border:1px solid #8c6533;border-radius:3px;background:linear-gradient(180deg,#3b3022,#28221b);color:#e7c891;font-size:11px}.nn-other-card__live-match strong{display:block;color:#ffd66b;font-size:12px}.nn-other-card__live-match span{display:block;color:#bda77e}.nn-other-card__live-match button{margin-left:auto;white-space:nowrap;min-height:28px;padding:4px 8px;border:1px solid #c28a42;border-radius:3px;background:#a9662d;color:#fff1d0;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
             .nn-other-card__actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:4px 14px 0}.nn-other-card__actions-bottom{display:flex;justify-content:center;padding:8px 14px 10px}.nn-other-card__button{min-height:32px;border:1px solid #7a5931;border-radius:2px;background:linear-gradient(180deg,#b27c3d,#7c4c20);box-shadow:inset 0 1px rgba(255,255,255,.16);color:#2b1d12;font:inherit;font-size:12px;cursor:pointer}.nn-other-card__actions-bottom .nn-other-card__button{min-width:84px}.nn-other-card__button:disabled{opacity:.5;cursor:default}
             .nn-other-card__notice{min-height:16px;padding:5px 12px 0;text-align:center;font-size:10px;color:#dbc193}.nn-other-card__notice.error{color:#ff9d8c}
             .nn-other-card__pm,.nn-other-card__history{margin:7px 12px 10px;padding:8px;border:1px solid #51483c;background:#24211d;border-radius:3px}.nn-other-card__pm[hidden],.nn-other-card__history[hidden]{display:none!important}.nn-other-card__pm textarea{width:100%;min-height:68px;border:1px solid #5f5240;background:#171512;color:#ead8bc;padding:7px;resize:vertical;font:inherit;font-size:12px}.nn-other-card__pm-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}.nn-other-card__pm-foot button{min-width:66px}
@@ -163,6 +164,27 @@
             row.append(i, value); details.append(row);
         });
         identity.append(avatar, details); body.append(identity);
+
+        const activeMatch = data.activeMatch || null;
+        if (activeMatch && activeMatch.gameId) {
+            const live = document.createElement('div');
+            live.className = 'nn-other-card__live-match';
+            const copy = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = 'Currently Playing';
+            const subtitle = document.createElement('span');
+            subtitle.textContent = 'Live match in progress';
+            copy.append(title, subtitle);
+            const go = document.createElement('button');
+            go.type = 'button';
+            go.textContent = 'Go to Table';
+            go.addEventListener('click', () => {
+                const tableUrl = new URL('play-online.php?game=' + encodeURIComponent(String(activeMatch.gameId)), window.location.href);
+                window.location.assign(tableUrl.href);
+            });
+            live.append(copy, go);
+            body.append(live);
+        }
 
         const rating = document.createElement('div'); rating.className = 'nn-other-card__rating';
         const shield = document.createElement('b'); shield.textContent = '🛡 ' + formatNumber(p.rating || 1200);

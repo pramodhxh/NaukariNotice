@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/api.php';
+require_once dirname(__DIR__, 2) . '/includes/game-presence.php';
 
 function nnPlayerCardTier(int $rating): string
 {
@@ -76,6 +77,7 @@ try {
         $stmt->close();
         if (!$row) chessApiError('player_not_found', 'This player profile is unavailable.', 404);
         $targetId = (int)$row['id'];
+        $activeMatch = chessGamePresenceActiveMatch($chessDb, $targetId);
         $relationship = nnFriendRelationship($chessDb, $viewerId, $targetId);
 
         $history = [];
@@ -112,6 +114,7 @@ try {
                 'gamesPlayed'=>(int)$row['games_played'], 'wins'=>(int)$row['games_won'], 'draws'=>(int)$row['games_drawn'], 'losses'=>(int)$row['games_lost'],
                 'isOnline'=>!empty($row['last_seen_at']) && strtotime((string)$row['last_seen_at'] . ' UTC') >= time() - 120,
             ],
+            'activeMatch'=>$activeMatch,
             'relationship'=>$relationship,
             'history'=>$history,
             'csrfToken'=>chessApiCsrfToken(),
