@@ -1,13 +1,3 @@
-<?php
-$nnChessHeroData = '';
-$nnChessHeroSvgPath = dirname(__DIR__) . '/assets/images/nn-chess-hero-approved.svg';
-if (is_file($nnChessHeroSvgPath)) {
-    $nnChessHeroSvg = @file_get_contents($nnChessHeroSvgPath);
-    if (is_string($nnChessHeroSvg) && preg_match('/href="(data:image\/webp;base64,[^"]+)"/i', $nnChessHeroSvg, $m)) {
-        $nnChessHeroData = $m[1];
-    }
-}
-?>
 <section class="nn-chess-home-hero" aria-label="NN Chess Arena">
 <style>
 .nn-chess-home-hero{background:#081426;padding:10px 0 12px}
@@ -20,9 +10,8 @@ if (is_file($nnChessHeroSvgPath)) {
 </style>
 <div class="container">
     <div class="nn-chess-approved-card">
-        <?php if ($nnChessHeroData !== ''): ?>
         <img
-            src="<?= htmlspecialchars($nnChessHeroData, ENT_QUOTES, 'UTF-8') ?>"
+            src="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/nn-chess-hero-image.php?v=1', ENT_QUOTES, 'UTF-8') ?>"
             alt="NN Chess Arena — Play Chess, Make Friends, Chat Live"
             width="978"
             height="305"
@@ -30,9 +19,6 @@ if (is_file($nnChessHeroSvgPath)) {
             decoding="async"
             fetchpriority="high"
         >
-        <?php else: ?>
-        <div style="aspect-ratio:978/305;display:grid;place-items:center;color:#ffd35a;font-weight:800">NN CHESS ARENA</div>
-        <?php endif; ?>
         <a
             class="nn-chess-approved-link"
             href="<?= htmlspecialchars(rtrim((string) SITE_URL, '/') . '/chess/', ENT_QUOTES, 'UTF-8') ?>"
