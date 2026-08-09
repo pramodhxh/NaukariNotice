@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    if (window.NNOtherProfileCard) return;
+    if (window.NNOtherProfileCard?.__version === '20260809-spectator-chat-2') return;
 
     const profileEndpoint = 'api/v1/player-card.php';
     const selfEndpoint = 'api/v1/profile.php';
@@ -349,22 +349,24 @@
 
     document.addEventListener('click', event => {
         const opponentTarget = event.target.closest('[data-nn-other-profile="1"]');
+        const chatIdentity = event.target.closest('.nn-public-chat__name,.nn-public-chat__avatar');
+        if (!opponentTarget && !chatIdentity) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+
         if (opponentTarget) {
-            event.preventDefault();
-            event.stopPropagation();
             void resolveOnlineOpponent().then(id => { if (id) void open(id); });
             return;
         }
 
-        const chatIdentity = event.target.closest('.nn-public-chat__name,.nn-public-chat__avatar');
-        if (!chatIdentity) return;
         void resolveChatPlayer(chatIdentity).then(async id => {
             if (!id) return;
             const me = await getSelfId();
             if (me && id === me) return;
             void open(id);
         });
-    }, false);
+    }, true);
 
     window.addEventListener('nn:player-session', event => {
         const id = String(event.detail?.player?.id || '');
@@ -376,5 +378,5 @@
     window.setTimeout(markOnlineOpponentTargets, 250);
     window.setTimeout(markOnlineOpponentTargets, 900);
 
-    window.NNOtherProfileCard = Object.freeze({ open, close });
+    window.NNOtherProfileCard = Object.freeze({ open, close, __version:'20260809-spectator-chat-2' });
 })();
