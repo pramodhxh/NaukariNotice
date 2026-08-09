@@ -74,7 +74,7 @@ try {
         .online-presence-card header strong,.online-table-chat-card header strong{flex:1;color:#ffd879}
         .online-presence-card header button,.online-table-chat-card header button{width:28px;height:28px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font-size:18px}
         .online-presence-list{max-height:300px;overflow:auto;padding:6px}
-        .online-presence-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;padding:7px;border-bottom:1px solid rgba(255,219,132,.1);cursor:pointer}
+        .online-presence-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:7px;border:0;border-bottom:1px solid rgba(255,219,132,.1);background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
         .online-presence-row:last-child{border-bottom:0}.online-presence-row img,.online-presence-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#5b3e24;color:#ffe0a0;font-weight:800}
         .online-presence-row strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.online-presence-row small{color:#bba783;font-size:10px}
         .online-table-chat{right:12px;bottom:12px;width:min(360px,calc(100vw - 24px))}
