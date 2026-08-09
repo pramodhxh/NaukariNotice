@@ -2,12 +2,12 @@
 require_once __DIR__ . '/nn-news-functions.php';
 if (!isset($conn) || !($conn instanceof mysqli) || !nnNewsReady($conn)) return;
 $homeNews = $conn->query("
-    SELECT p.title,p.slug,p.excerpt,p.content,p.featured_image,p.featured_image_alt,p.published_at,
+    SELECT p.title,p.slug,p.featured_image,p.featured_image_alt,p.published_at,
            c.name category_name,c.color category_color
     FROM nn_news_posts p
     LEFT JOIN nn_news_categories c ON c.id=p.category_id
     WHERE p.publication_status='published' AND p.published_at<=NOW()
-    ORDER BY p.published_at DESC, p.id DESC LIMIT 8
+    ORDER BY p.published_at DESC, p.id DESC LIMIT 4
 ");
 if (!$homeNews || !$homeNews->num_rows) return;
 ?>
