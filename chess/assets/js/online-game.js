@@ -1199,7 +1199,7 @@ function renderBoard() {
         runtime.chatOpen = false;
         setHidden(elements.tableChatPanel, true);
         updateTableChatUnreadBadge();
-    });
+    }, true);
     elements.tableChatForm?.addEventListener('submit', submitTableChat);
     document.querySelectorAll('[data-spectator-quick-close]').forEach(button => {
         button.addEventListener('click', () => closeModal(elements.spectatorQuickPlayModal));
