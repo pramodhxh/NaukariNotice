@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/includes/api.php';
+require_once dirname(__DIR__, 2) . '/includes/game-presence.php';
 
 try {
     $config = chessApiLoadConfig();
@@ -17,6 +18,7 @@ try {
     }
 
     if ($method === 'GET') {
+        $player['activeMatch'] = chessGamePresenceActiveMatch($chessDb, $userId);
         chessApiSuccess(['player' => $player, 'csrfToken' => chessApiCsrfToken()]);
     }
 
@@ -108,6 +110,7 @@ try {
     }
 
     $updated = chessCurrentPlayer($chessDb);
+    $updated['activeMatch'] = chessGamePresenceActiveMatch($chessDb, $userId);
     chessApiSuccess(['player' => $updated, 'csrfToken' => chessApiCsrfToken()]);
 } catch (Throwable $error) {
     error_log('[NN Chess Profile][' . chessApiRequestId() . '] ' . $error->getMessage());
