@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/chess-engine.php';
 require_once __DIR__ . '/rooms.php';
+require_once __DIR__ . '/game-presence.php';
 
 const CHESS_GAME_OPPONENT_ONLINE_SECONDS = 30;
 const CHESS_GAME_DISCONNECT_GRACE_SECONDS = 60;
@@ -98,7 +99,7 @@ function chessGameplayBootstrapRuntime(mysqli $database, string $publicId): void
     }
 }
 
-function chessGameplayLoadGame(mysqli $database, string $publicId, int $userId, bool $forUpdate = false): ?array
+function chessGameplayLoadGame(mysqli $database, string $publicId, int $userId, bool $forUpdate = false, bool $allowSpectator = false): ?array
 {
     chessGameplayBootstrapRuntime($database, $publicId);
     $sql = 'SELECT g.*, '
@@ -133,9 +134,16 @@ function chessGameplayLoadGame(mysqli $database, string $publicId, int $userId, 
     $game = $statement->get_result()->fetch_assoc() ?: null;
     $statement->close();
     if ($game !== null
+        && !$allowSpectator
         && $userId !== (int) $game['white_user_id']
         && $userId !== (int) $game['black_user_id']) {
         chessApiError('game_forbidden', 'You are not a player in this online match.', 403);
+    }
+    if ($game !== null
+        && $allowSpectator
+        && !chessGamePresenceIsPlayer($game, $userId)
+        && !chessGamePresenceCanSpectate($game)) {
+        chessApiError('spectators_not_allowed', 'Spectators are not allowed at this table.', 403);
     }
     return $game;
 }
@@ -157,6 +165,7 @@ function chessGameplayTouchPresence(mysqli $database, array $game, int $userId):
     // Match synchronization writes only game-specific presence. Lobby/social
     // presence is maintained by lobby endpoints and must never keep a disconnected
     // match participant artificially online.
+    chessGamePresenceTouch($database, $gameId, $userId, 'player');
 }
 
 /** @return array{white:int,black:int,elapsed:int,moveRemaining:?int} */
@@ -660,15 +669,18 @@ function chessGameplayOutcome(array $game, int $userId): string
     return $viewerWon ? 'win' : 'loss';
 }
 
-function chessGameplaySerialize(mysqli $database, array $game, int $userId): array
+function chessGameplaySerialize(mysqli $database, array $game, int $userId, ?string $viewerRole = null): array
 {
     $moves = chessGameplayMoves($database, (int) $game['id']);
     $clocks = chessGameplayClocks($game);
-    $viewerColor = chessGameplayViewerColor($game, $userId);
+    $isSpectator = $viewerRole === 'spectator';
+    $viewerColor = $isSpectator ? null : chessGameplayViewerColor($game, $userId);
     $viewerIsWhite = $viewerColor === 'white';
     // Disconnect decisions are based only on the game runtime heartbeat. A player
     // browsing the lobby in another tab must not appear connected to this match.
-    $runtimePresence = $viewerIsWhite ? ($game['black_presence_age'] ?? null) : ($game['white_presence_age'] ?? null);
+    $runtimePresence = $isSpectator
+        ? 0
+        : ($viewerIsWhite ? ($game['black_presence_age'] ?? null) : ($game['white_presence_age'] ?? null));
     if ($runtimePresence !== null && is_numeric($runtimePresence)) {
         $opponentPresence = max(0, (int) $runtimePresence);
     } else {
@@ -682,7 +694,7 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
     }
     $drawOfferBy = (int) ($game['draw_offer_by'] ?? 0);
     $drawOffer = null;
-    if ($drawOfferBy > 0 && (string) $game['status'] === 'active') {
+    if (!$isSpectator && $drawOfferBy > 0 && (string) $game['status'] === 'active') {
         $drawOffer = [
             'status' => $drawOfferBy === $userId ? 'offered' : 'received',
             'offeredBy' => $drawOfferBy === (int) $game['white_user_id'] ? 'white' : 'black',
@@ -690,10 +702,12 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
         ];
     }
     $lastMove = $moves === [] ? null : $moves[array_key_last($moves)];
-    $walletBalance = $viewerIsWhite ? (int) $game['white_balance'] : (int) $game['black_balance'];
-    $outcome = chessGameplayOutcome($game, $userId);
+    $walletBalance = $isSpectator
+        ? 0
+        : ($viewerIsWhite ? (int) $game['white_balance'] : (int) $game['black_balance']);
+    $outcome = $isSpectator ? 'spectating' : chessGameplayOutcome($game, $userId);
     $stake = (int) $game['coin_stake'];
-    $coinMessage = match ($outcome) {
+    $coinMessage = $isSpectator ? '' : match ($outcome) {
         'win' => number_format($stake * 2) . ' coins awarded from the match pot.',
         'draw' => number_format($stake) . ' coins returned to each player.',
         'cancelled' => number_format($stake) . ' coins returned.',
@@ -707,6 +721,10 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
         'result' => (string) $game['result'],
         'termination' => (string) ($game['termination'] ?? ''),
         'outcome' => $outcome,
+        'viewerRole' => $isSpectator ? 'spectator' : 'player',
+        'canMove' => !$isSpectator
+            && (string) $game['status'] === 'active'
+            && $viewerColor === (string) $game['turn'],
         'coinMessage' => $coinMessage,
         'walletBalance' => $walletBalance,
         'viewerColor' => $viewerColor,
@@ -745,9 +763,17 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
         'moves' => $moves,
         'lastMove' => $lastMove,
         'capturedPieces' => chessGameplayCapturedPieces($database, $game),
-        'legalMoves' => chessGameplayLegalMoves($game, $userId),
+        'legalMoves' => $isSpectator ? [] : chessGameplayLegalMoves($game, $userId),
         'drawOffer' => $drawOffer,
-        'opponentOnline' => $opponentPresence <= CHESS_GAME_OPPONENT_ONLINE_SECONDS,
+        'presence' => chessGamePresenceList($database, (int) $game['id']),
+        'chatEnabled' => chessGamePresenceSchemaReady($database)
+            && ((int) ($game['allow_chat'] ?? 1) === 1),
+        'chat' => chessGamePresenceSchemaReady($database)
+            ? chessGameChatList($database, (int) $game['id'])
+            : [],
+        'opponentOnline' => $isSpectator
+            ? true
+            : $opponentPresence <= CHESS_GAME_OPPONENT_ONLINE_SECONDS,
         'opponentPresenceAgeSeconds' => $opponentPresence,
         'disconnectGraceSeconds' => CHESS_GAME_DISCONNECT_GRACE_SECONDS,
         'disconnectSecondsRemaining' => max(0, CHESS_GAME_DISCONNECT_GRACE_SECONDS - $opponentPresence),
@@ -755,6 +781,40 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId): arr
             && $opponentPresence >= CHESS_GAME_DISCONNECT_GRACE_SECONDS,
         'csrfToken' => chessApiCsrfToken(),
     ];
+}
+
+function chessGameplayReadSpectatorState(mysqli $database, string $publicId, int $userId): array
+{
+    $game = chessGameplayLoadGame($database, $publicId, $userId, false, true);
+    if ($game === null) {
+        chessApiError('game_not_found', 'This online match does not exist.', 404);
+    }
+    chessGamePresenceTouch($database, (int) $game['id'], $userId, 'spectator');
+    $game = chessGameplayLoadGame($database, $publicId, $userId, false, true) ?? $game;
+    $clocks = chessGameplayClocks($game);
+    $timeoutDue = (string) $game['status'] === 'active'
+        && (($game['turn'] === 'white' ? $clocks['white'] : $clocks['black']) <= 0
+            || ($clocks['moveRemaining'] !== null && $clocks['moveRemaining'] <= 0));
+
+    if ($timeoutDue) {
+        $database->begin_transaction();
+        try {
+            $lockedGame = chessGameplayLoadGame($database, $publicId, $userId, true, true);
+            if ($lockedGame !== null) {
+                chessGameplayFinalizeTimeout($database, $lockedGame);
+            }
+            $database->commit();
+        } catch (Throwable $error) {
+            try {
+                $database->rollback();
+            } catch (Throwable) {
+            }
+            throw $error;
+        }
+        $game = chessGameplayLoadGame($database, $publicId, $userId, false, true) ?? $game;
+    }
+
+    return chessGameplaySerialize($database, $game, $userId, 'spectator');
 }
 
 function chessGameplayReadState(mysqli $database, string $publicId, int $userId): array
