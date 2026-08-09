@@ -345,6 +345,7 @@ function chessOauthRepointUserColumn(
         'chess_rooms' => ['created_by'],
         'chess_game_invites' => ['sender_id', 'recipient_id'],
         'chess_room_join_requests' => ['owner_id', 'joiner_id'],
+        'chess_table_invites' => ['sender_id', 'recipient_id'],
         'chess_public_chat_messages' => ['user_id'],
         'chess_game_coin_escrows' => ['winner_user_id'],
         'chess_coin_transactions' => ['user_id'],
@@ -580,6 +581,8 @@ function chessOauthMergeGuestIntoPlayer(
     chessOauthRepointUserColumn($database, 'chess_rooms', 'created_by', $sourceUserId, $targetUserId);
     chessOauthRepointUserColumn($database, 'chess_game_invites', 'sender_id', $sourceUserId, $targetUserId);
     chessOauthRepointUserColumn($database, 'chess_game_invites', 'recipient_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_table_invites', 'sender_id', $sourceUserId, $targetUserId);
+    chessOauthRepointUserColumn($database, 'chess_table_invites', 'recipient_id', $sourceUserId, $targetUserId);
     chessOauthRepointUserColumn($database, 'chess_room_join_requests', 'owner_id', $sourceUserId, $targetUserId);
     chessOauthRepointUserColumn($database, 'chess_room_join_requests', 'joiner_id', $sourceUserId, $targetUserId);
     chessOauthRepointUserColumn($database, 'chess_public_chat_messages', 'user_id', $sourceUserId, $targetUserId);
