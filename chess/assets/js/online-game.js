@@ -417,7 +417,7 @@ function renderBoard() {
         let white = runtime.snapshotWhiteMs;
         let black = runtime.snapshotBlackMs;
         let move = runtime.snapshotMoveMs;
-        if (data.status === 'active' && runtime.connected) {
+        if (data.status === 'active' && data.clockRunning !== false && runtime.connected) {
             const elapsed = Math.max(0, performance.now() - runtime.snapshotAt);
             if (data.turn === 'white') white = Math.max(0, white - elapsed);
             else black = Math.max(0, black - elapsed);
