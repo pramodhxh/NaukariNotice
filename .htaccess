@@ -19,6 +19,12 @@ Options -Indexes -MultiViews
     RewriteRule ^rss\.xml$ rss.php [L,NC]
     RewriteRule ^site-map/?$ site-map.php [L,QSA,NC]
 
+    # Consolidate legacy PHP URLs to their public canonical paths.
+    RewriteCond %{THE_REQUEST} \s/+image-resizer\.php(?:[?\s]) [NC]
+    RewriteRule ^image-resizer\.php$ /tools/image-resizer [R=301,L,NE]
+    RewriteCond %{THE_REQUEST} \s/+mock-tests\.php(?:[?\s]) [NC]
+    RewriteRule ^mock-tests\.php$ /mock-tests [R=301,L,NE]
+
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
 
     # Public chess landing page is indexable; game/session pages keep their own rules.
