@@ -10,11 +10,6 @@ try {
 
     chessApiRequireMethod('GET');
 
-    $online = 0;
-    $playing = 0;
-    $waiting = 0;
-    $tables = 0;
-
     $onlineResult = $chessDb->query(
         "SELECT COUNT(*) AS total FROM chess_users "
         . "WHERE status = 'active' AND last_seen_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 120 SECOND)"
@@ -40,11 +35,34 @@ try {
     );
     $tables = (int) ($tablesResult->fetch_assoc()['total'] ?? 0);
 
+    $players = [];
+    $playersResult = $chessDb->query(
+        "SELECT u.public_id, u.display_name, u.rating, u.avatar_url, u.account_type, "
+        . "EXISTS(SELECT 1 FROM chess_games g WHERE g.status = 'active' "
+        . "AND (g.white_user_id = u.id OR g.black_user_id = u.id)) AS is_playing, "
+        . "EXISTS(SELECT 1 FROM chess_rooms r WHERE r.status = 'waiting' AND r.created_by = u.id) AS is_waiting "
+        . "FROM chess_users u "
+        . "WHERE u.status = 'active' AND u.last_seen_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 120 SECOND) "
+        . "ORDER BY u.last_seen_at DESC, u.id DESC LIMIT 100"
+    );
+    while ($row = $playersResult->fetch_assoc()) {
+        $state = (int) $row['is_playing'] === 1 ? 'playing' : ((int) $row['is_waiting'] === 1 ? 'waiting' : 'online');
+        $players[] = [
+            'id' => (string) $row['public_id'],
+            'name' => (string) $row['display_name'],
+            'rating' => (int) $row['rating'],
+            'avatar' => (string) ($row['avatar_url'] ?? ''),
+            'type' => (string) ($row['account_type'] ?? ''),
+            'state' => $state,
+        ];
+    }
+
     chessApiSuccess([
         'online' => $online,
         'playing' => $playing,
         'waiting' => $waiting,
         'tables' => $tables,
+        'players' => $players,
         'serverTime' => gmdate(DATE_ATOM),
     ]);
 } catch (Throwable $error) {
