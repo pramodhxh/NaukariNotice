@@ -34,6 +34,24 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
     ? trim((string) $pageTitle)
     : (defined('SITE_NAME') ? SITE_NAME : 'NaukariNotice');
 
+/*
+ * Backward-compatible SEO bridge.
+ * Several public modules were built before the central SEO engine and still
+ * set $pageTitle, $metaDescription and $canonicalUrl. Map those values only
+ * when the newer $seo* variables were not explicitly provided.
+ */
+if (!isset($seoTitle) || trim((string) $seoTitle) === '') {
+    $seoTitle = $pageTitle;
+}
+if ((!isset($seoDescription) || trim((string) $seoDescription) === '')
+    && isset($metaDescription) && trim((string) $metaDescription) !== '') {
+    $seoDescription = trim((string) $metaDescription);
+}
+if ((!isset($seoCanonical) || trim((string) $seoCanonical) === '')
+    && isset($canonicalUrl) && trim((string) $canonicalUrl) !== '') {
+    $seoCanonical = trim((string) $canonicalUrl);
+}
+
 $currentPublicPage = basename((string) ($_SERVER['PHP_SELF'] ?? 'index.php'));
 $isHomePage = $currentPublicPage === '' || $currentPublicPage === 'index.php';
 $isNnNewsPage = in_array($currentPublicPage, ['nn-news.php', 'nn-news-detail.php'], true);
