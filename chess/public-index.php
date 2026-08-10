@@ -5,6 +5,11 @@ declare(strict_types=1);
  * SEO wrapper for the public NN Chess Arena landing page.
  * The game UI remains untouched; only the public landing page is indexable.
  */
+if (function_exists('header_remove')) {
+    header_remove('X-Robots-Tag');
+}
+header('X-Robots-Tag: index, follow', true);
+
 ob_start();
 require __DIR__ . '/index.php';
 $html = (string) ob_get_clean();
