@@ -13,3 +13,4 @@ Disallow: /vendor/
 Sitemap: https://www.naukarinotice.in/sitemap.xml
 Sitemap: https://www.naukarinotice.in/google-news-sitemap.xml
 Sitemap: https://www.naukarinotice.in/image-sitemap.xml
+Sitemap: https://www.naukarinotice.in/chess-sitemap.xml
