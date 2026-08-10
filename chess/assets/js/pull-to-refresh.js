@@ -3,6 +3,77 @@
 
     const isAndroidShell = /NNChessArenaAndroid\/0\.3/i.test(navigator.userAgent);
     const isBrowserLanding = document.body?.classList.contains('kingdom-body') && !isAndroidShell;
+    const isLanding = document.body?.classList.contains('kingdom-body');
+
+    function initLiveArenaStats() {
+        if (!isLanding || window.__NN_LIVE_ARENA_STATS__) return;
+        const sideActions = document.querySelector('.lobby-controls .side-actions');
+        if (!sideActions) return;
+
+        window.__NN_LIVE_ARENA_STATS__ = true;
+
+        const style = document.createElement('style');
+        style.textContent = `
+            .nn-live-arena-stats {
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                gap:14px;
+                width:min(360px, calc(100% - 42px));
+                margin:8px auto 0;
+                padding:6px 12px;
+                border:1px solid rgba(236,181,82,.42);
+                border-radius:999px;
+                background:rgba(52,27,14,.52);
+                box-shadow:inset 0 1px 0 rgba(255,231,170,.12), 0 3px 10px rgba(32,14,7,.18);
+                color:#ffe4a3;
+                font:800 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+                letter-spacing:.1px;
+                white-space:nowrap;
+            }
+            .nn-live-arena-stats span { display:inline-flex;align-items:center;gap:4px; }
+            .nn-live-arena-stats b { color:#fff0c3;font:inherit; }
+            @media (max-width:360px) {
+                .nn-live-arena-stats { gap:9px;width:calc(100% - 28px);font-size:12px;padding-inline:9px; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        const bar = document.createElement('div');
+        bar.className = 'nn-live-arena-stats';
+        bar.setAttribute('aria-label', 'Live arena statistics');
+        bar.innerHTML = '<span>🟢 <b data-nn-stat="online">–</b></span>'
+            + '<span>⚔ <b data-nn-stat="playing">–</b></span>'
+            + '<span>⏳ <b data-nn-stat="waiting">–</b></span>'
+            + '<span>♟ <b data-nn-stat="tables">–</b></span>';
+        sideActions.insertAdjacentElement('afterend', bar);
+
+        async function refreshStats() {
+            try {
+                const response = await fetch('api/v1/arena-stats.php', {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) return;
+                const payload = await response.json();
+                const data = payload?.data || payload;
+                ['online', 'playing', 'waiting', 'tables'].forEach(key => {
+                    const node = bar.querySelector(`[data-nn-stat="${key}"]`);
+                    const value = Number(data?.[key]);
+                    if (node && Number.isFinite(value)) node.textContent = String(Math.max(0, Math.trunc(value)));
+                });
+            } catch (error) {
+                // Keep the compact bar unobtrusive if live counts are unavailable.
+            }
+        }
+
+        refreshStats();
+        window.setInterval(refreshStats, 15000);
+    }
+
+    initLiveArenaStats();
 
     if (isAndroidShell) return;
 
