@@ -16,8 +16,8 @@
 
         const style = document.createElement('style');
         style.textContent = `
-            .nn-live-arena-stats{display:flex;align-items:center;justify-content:center;gap:14px;width:min(360px,calc(100% - 42px));margin:8px auto 0;padding:6px 12px;border:1px solid rgba(236,181,82,.42);border-radius:999px;background:rgba(52,27,14,.52);box-shadow:inset 0 1px 0 rgba(255,231,170,.12),0 3px 10px rgba(32,14,7,.18);color:#ffe4a3;font:800 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap}
-            .nn-live-arena-stats span{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:2px 1px}.nn-live-arena-stats b{color:#fff0c3;font:inherit}
+            .nn-live-arena-stats{display:flex;align-items:center;justify-content:center;gap:10px;width:fit-content;max-width:calc(100% - 28px);margin:7px auto 0;padding:4px 9px;border:1px solid rgba(236,181,82,.42);border-radius:999px;background:rgba(52,27,14,.52);box-shadow:inset 0 1px 0 rgba(255,231,170,.12),0 3px 10px rgba(32,14,7,.18);color:#ffe4a3;font:800 12px/1.1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap}
+            .nn-live-arena-stats span{display:inline-flex;align-items:center;gap:3px;cursor:pointer;padding:1px 0}.nn-live-arena-stats b{color:#fff0c3;font:inherit}
             .nn-online-sheet{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:end center;background:rgba(12,6,3,.62)}.nn-online-sheet[hidden]{display:none}
             .nn-online-panel{width:min(430px,100%);max-height:72vh;overflow:hidden;border:1px solid rgba(236,181,82,.58);border-radius:20px 20px 0 0;background:#2d180f;color:#ffe8b5;box-shadow:0 -12px 42px rgba(0,0,0,.42)}
             .nn-online-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(236,181,82,.22);font:800 14px/1.2 system-ui,sans-serif}.nn-online-close{border:0;background:transparent;color:#ffe8b5;font-size:22px;line-height:1;cursor:pointer}
@@ -26,7 +26,7 @@
             .nn-online-copy{min-width:0;flex:1;display:grid;gap:2px}.nn-online-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 13px/1.2 system-ui,sans-serif;color:#fff0c7}.nn-online-copy small{font:700 11px/1.2 system-ui,sans-serif;color:#c9a56f}.nn-online-state{font-size:15px}.nn-online-empty{padding:22px 8px;text-align:center;color:#c9a56f;font:700 12px/1.3 system-ui,sans-serif}
             .nn-table-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid rgba(255,226,164,.09);font:800 12px/1.2 system-ui,sans-serif;cursor:pointer;border-radius:6px}.nn-table-row:active{background:rgba(255,224,160,.07)}.nn-table-row:focus-visible{outline:1px solid rgba(255,220,145,.8)}
             .nn-table-player{min-width:0;display:grid;gap:2px}.nn-table-player:last-child{text-align:right}.nn-table-player strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff0c7}.nn-table-player small{color:#c9a56f}.nn-table-vs{color:#d4a85d;font-size:11px}
-            @media(max-width:360px){.nn-live-arena-stats{gap:9px;width:calc(100% - 28px);font-size:12px;padding-inline:9px}}
+            @media(max-width:360px){.nn-live-arena-stats{gap:8px;max-width:calc(100% - 20px);font-size:11px;padding:4px 8px}}
         `;
         document.head.appendChild(style);
 
@@ -117,7 +117,6 @@
         });
         sheet.querySelector('.nn-online-close')?.addEventListener('click',()=>{sheet.hidden=true;});
         sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.hidden=true;});
-
         async function refreshStats(){
             try{
                 const response=await fetch('api/v1/arena-stats.php',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
