@@ -11,28 +11,35 @@
         if (!sideActions) return;
 
         window.__NN_LIVE_ARENA_STATS__ = true;
+        let liveData = null;
 
         const style = document.createElement('style');
         style.textContent = `
             .nn-live-arena-stats {
-                display:flex;
-                align-items:center;
-                justify-content:center;
-                gap:14px;
-                width:min(360px, calc(100% - 42px));
-                margin:8px auto 0;
-                padding:6px 12px;
-                border:1px solid rgba(236,181,82,.42);
-                border-radius:999px;
-                background:rgba(52,27,14,.52);
-                box-shadow:inset 0 1px 0 rgba(255,231,170,.12), 0 3px 10px rgba(32,14,7,.18);
-                color:#ffe4a3;
-                font:800 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-                letter-spacing:.1px;
-                white-space:nowrap;
+                display:flex;align-items:center;justify-content:center;gap:14px;
+                width:min(360px, calc(100% - 42px));margin:8px auto 0;padding:6px 12px;
+                border:1px solid rgba(236,181,82,.42);border-radius:999px;background:rgba(52,27,14,.52);
+                box-shadow:inset 0 1px 0 rgba(255,231,170,.12),0 3px 10px rgba(32,14,7,.18);
+                color:#ffe4a3;font:800 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+                letter-spacing:.1px;white-space:nowrap;
             }
             .nn-live-arena-stats span { display:inline-flex;align-items:center;gap:4px; }
             .nn-live-arena-stats b { color:#fff0c3;font:inherit; }
+            .nn-live-arena-stats [data-nn-open="online"] { cursor:pointer; }
+            .nn-online-sheet { position:fixed;inset:0;z-index:2147483000;display:grid;place-items:end center;background:rgba(12,6,3,.62); }
+            .nn-online-sheet[hidden] { display:none; }
+            .nn-online-panel { width:min(430px,100%);max-height:72vh;overflow:hidden;border:1px solid rgba(236,181,82,.58);border-radius:20px 20px 0 0;background:#2d180f;color:#ffe8b5;box-shadow:0 -12px 42px rgba(0,0,0,.42); }
+            .nn-online-head { display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(236,181,82,.22);font:800 14px/1.2 system-ui,sans-serif; }
+            .nn-online-close { border:0;background:transparent;color:#ffe8b5;font-size:22px;line-height:1;cursor:pointer; }
+            .nn-online-list { max-height:calc(72vh - 50px);overflow:auto;padding:7px 10px 12px; }
+            .nn-online-row { display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,226,164,.09); }
+            .nn-online-avatar { width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#5a321b;border:1px solid rgba(236,181,82,.42);display:grid;place-items:center;font-size:16px;overflow:hidden; }
+            .nn-online-avatar img { width:100%;height:100%;object-fit:cover; }
+            .nn-online-copy { min-width:0;flex:1;display:grid;gap:2px; }
+            .nn-online-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 13px/1.2 system-ui,sans-serif;color:#fff0c7; }
+            .nn-online-copy small { font:700 11px/1.2 system-ui,sans-serif;color:#c9a56f; }
+            .nn-online-state { font-size:15px; }
+            .nn-online-empty { padding:22px 8px;text-align:center;color:#c9a56f;font:700 12px/1.3 system-ui,sans-serif; }
             @media (max-width:360px) {
                 .nn-live-arena-stats { gap:9px;width:calc(100% - 28px);font-size:12px;padding-inline:9px; }
             }
@@ -42,31 +49,91 @@
         const bar = document.createElement('div');
         bar.className = 'nn-live-arena-stats';
         bar.setAttribute('aria-label', 'Live arena statistics');
-        bar.innerHTML = '<span>🟢 <b data-nn-stat="online">–</b></span>'
+        bar.innerHTML = '<span data-nn-open="online" role="button" tabindex="0" aria-label="Show online players">🟢 <b data-nn-stat="online">–</b></span>'
             + '<span>⚔ <b data-nn-stat="playing">–</b></span>'
             + '<span>⏳ <b data-nn-stat="waiting">–</b></span>'
             + '<span>♟ <b data-nn-stat="tables">–</b></span>';
         sideActions.insertAdjacentElement('afterend', bar);
 
+        const sheet = document.createElement('div');
+        sheet.className = 'nn-online-sheet';
+        sheet.hidden = true;
+        sheet.innerHTML = '<section class="nn-online-panel" role="dialog" aria-modal="true" aria-label="Online players">'
+            + '<div class="nn-online-head"><span>🟢 <b data-nn-online-title>Online Players</b></span><button class="nn-online-close" type="button" aria-label="Close">×</button></div>'
+            + '<div class="nn-online-list"></div></section>';
+        document.body.appendChild(sheet);
+
+        const list = sheet.querySelector('.nn-online-list');
+        const title = sheet.querySelector('[data-nn-online-title]');
+
+        function renderPlayers() {
+            const players = Array.isArray(liveData?.players) ? liveData.players : [];
+            title.textContent = `Online Players (${Number(liveData?.online) || players.length})`;
+            list.replaceChildren();
+            if (!players.length) {
+                const empty = document.createElement('div');
+                empty.className = 'nn-online-empty';
+                empty.textContent = 'No players online';
+                list.appendChild(empty);
+                return;
+            }
+            players.forEach(player => {
+                const row = document.createElement('div');
+                row.className = 'nn-online-row';
+                const avatar = document.createElement('span');
+                avatar.className = 'nn-online-avatar';
+                if (player.avatar) {
+                    const img = document.createElement('img');
+                    img.src = player.avatar;
+                    img.alt = '';
+                    avatar.appendChild(img);
+                } else {
+                    avatar.textContent = '♟';
+                }
+                const copy = document.createElement('span');
+                copy.className = 'nn-online-copy';
+                const name = document.createElement('strong');
+                name.textContent = player.name || 'Player';
+                const meta = document.createElement('small');
+                meta.textContent = `★ ${Number(player.rating) || 1200}`;
+                copy.append(name, meta);
+                const state = document.createElement('span');
+                state.className = 'nn-online-state';
+                state.textContent = player.state === 'playing' ? '⚔' : (player.state === 'waiting' ? '⏳' : '🟢');
+                row.append(avatar, copy, state);
+                list.appendChild(row);
+            });
+        }
+
+        function openOnlinePlayers() {
+            renderPlayers();
+            sheet.hidden = false;
+        }
+        function closeOnlinePlayers() { sheet.hidden = true; }
+
+        bar.querySelector('[data-nn-open="online"]')?.addEventListener('click', openOnlinePlayers);
+        bar.querySelector('[data-nn-open="online"]')?.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openOnlinePlayers(); }
+        });
+        sheet.querySelector('.nn-online-close')?.addEventListener('click', closeOnlinePlayers);
+        sheet.addEventListener('click', event => { if (event.target === sheet) closeOnlinePlayers(); });
+
         async function refreshStats() {
             try {
                 const response = await fetch('api/v1/arena-stats.php', {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    cache: 'no-store',
-                    headers: { Accept: 'application/json' }
+                    method: 'GET', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
                 });
                 if (!response.ok) return;
                 const payload = await response.json();
                 const data = payload?.data || payload;
+                liveData = data;
                 ['online', 'playing', 'waiting', 'tables'].forEach(key => {
                     const node = bar.querySelector(`[data-nn-stat="${key}"]`);
                     const value = Number(data?.[key]);
                     if (node && Number.isFinite(value)) node.textContent = String(Math.max(0, Math.trunc(value)));
                 });
-            } catch (error) {
-                // Keep the compact bar unobtrusive if live counts are unavailable.
-            }
+                if (!sheet.hidden) renderPlayers();
+            } catch (error) {}
         }
 
         refreshStats();
@@ -77,26 +144,14 @@
 
     if (isAndroidShell) return;
 
-    // The browser landing page should use Chrome/Safari's native pull-to-refresh.
-    // The custom gesture previously applied overscroll-behavior: contain, which
-    // blocked the browser refresh gesture on this fixed-height screen.
     if (isBrowserLanding) {
         document.documentElement.style.overscrollBehaviorY = 'auto';
         document.body.style.overscrollBehaviorY = 'auto';
 
-        // Keep a tiny real scroll range so mobile browsers consistently expose
-        // their native pull-to-refresh gesture without changing the visible UI.
         const nativeScrollShim = document.createElement('span');
         nativeScrollShim.setAttribute('aria-hidden', 'true');
         nativeScrollShim.style.cssText = [
-            'display:block',
-            'width:1px',
-            'height:2px',
-            'margin:0',
-            'padding:0',
-            'border:0',
-            'opacity:0',
-            'pointer-events:none'
+            'display:block','width:1px','height:2px','margin:0','padding:0','border:0','opacity:0','pointer-events:none'
         ].join(';');
         document.body.appendChild(nativeScrollShim);
         return;
@@ -118,58 +173,19 @@
     const style = document.createElement('style');
     style.textContent = `
         html.nn-pull-refresh-enabled,
-        html.nn-pull-refresh-enabled body {
-            overscroll-behavior-y: contain;
-        }
-        .nn-pull-refresh-scroll-shim {
-            display: block;
-            width: 1px;
-            height: 3px;
-            margin: 0;
-            padding: 0;
-            border: 0;
-            opacity: 0;
-            pointer-events: none;
-        }
+        html.nn-pull-refresh-enabled body { overscroll-behavior-y: contain; }
+        .nn-pull-refresh-scroll-shim { display:block;width:1px;height:3px;margin:0;padding:0;border:0;opacity:0;pointer-events:none; }
         .nn-pull-refresh {
-            position: fixed;
-            top: max(10px, env(safe-area-inset-top));
-            left: 50%;
-            z-index: 2147483646;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 38px;
-            padding: 8px 13px;
-            border: 1px solid rgba(255, 214, 132, .5);
-            border-radius: 999px;
-            background: rgba(35, 16, 10, .96);
-            color: #ffe0a3;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, .36);
-            font: 700 12px/1.2 system-ui, sans-serif;
-            pointer-events: none;
-            opacity: 0;
-            transform: translate(-50%, -64px) scale(.92);
-            transition: transform 160ms ease, opacity 160ms ease;
-            will-change: transform, opacity;
+            position:fixed;top:max(10px, env(safe-area-inset-top));left:50%;z-index:2147483646;display:flex;align-items:center;gap:8px;
+            min-height:38px;padding:8px 13px;border:1px solid rgba(255,214,132,.5);border-radius:999px;background:rgba(35,16,10,.96);
+            color:#ffe0a3;box-shadow:0 10px 30px rgba(0,0,0,.36);font:700 12px/1.2 system-ui,sans-serif;pointer-events:none;
+            opacity:0;transform:translate(-50%,-64px) scale(.92);transition:transform 160ms ease,opacity 160ms ease;will-change:transform,opacity;
         }
-        .nn-pull-refresh.visible { opacity: 1; }
-        .nn-pull-refresh-icon {
-            display: grid;
-            place-items: center;
-            width: 22px;
-            height: 22px;
-            border: 2px solid rgba(255, 224, 163, .34);
-            border-top-color: #ffe0a3;
-            border-radius: 50%;
-            font-size: 0;
-            transform: rotate(var(--nn-pull-rotation, 0deg));
-        }
-        .nn-pull-refresh.ready .nn-pull-refresh-icon { border-top-color: #7ef3a5; }
-        .nn-pull-refresh.refreshing .nn-pull-refresh-icon {
-            animation: nn-pull-spin .72s linear infinite;
-        }
-        @keyframes nn-pull-spin { to { transform: rotate(360deg); } }
+        .nn-pull-refresh.visible { opacity:1; }
+        .nn-pull-refresh-icon { display:grid;place-items:center;width:22px;height:22px;border:2px solid rgba(255,224,163,.34);border-top-color:#ffe0a3;border-radius:50%;font-size:0;transform:rotate(var(--nn-pull-rotation,0deg)); }
+        .nn-pull-refresh.ready .nn-pull-refresh-icon { border-top-color:#7ef3a5; }
+        .nn-pull-refresh.refreshing .nn-pull-refresh-icon { animation:nn-pull-spin .72s linear infinite; }
+        @keyframes nn-pull-spin { to { transform:rotate(360deg); } }
     `;
     document.head.appendChild(style);
     document.documentElement.classList.add('nn-pull-refresh-enabled');
@@ -192,19 +208,13 @@
     document.body.appendChild(indicator);
 
     function pageAtTop() {
-        return Math.max(
-            window.scrollY || 0,
-            document.documentElement?.scrollTop || 0,
-            document.body?.scrollTop || 0
-        ) <= START_TOLERANCE;
+        return Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0, document.body?.scrollTop || 0) <= START_TOLERANCE;
     }
 
     function interactionBlocked(target) {
         if (!(target instanceof Element)) return false;
         if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
-        return Boolean(document.querySelector(
-            '.arena-modal:not([hidden]), .friend-modal:not([hidden]), .modal.show, dialog[open], [aria-modal="true"]:not([hidden])'
-        ));
+        return Boolean(document.querySelector('.arena-modal:not([hidden]), .friend-modal:not([hidden]), .modal.show, dialog[open], [aria-modal="true"]:not([hidden])'));
     }
 
     function resetIndicator() {
@@ -217,33 +227,25 @@
     }
 
     window.addEventListener('touchstart', event => {
-        if (refreshing || event.touches.length !== 1 || !pageAtTop() || interactionBlocked(event.target)) {
-            tracking = false;
-            return;
-        }
-
+        if (refreshing || event.touches.length !== 1 || !pageAtTop() || interactionBlocked(event.target)) { tracking = false; return; }
         const touch = event.touches[0];
         startX = touch.clientX;
         startY = touch.clientY;
         distance = 0;
         tracking = true;
-    }, { passive: true, capture: true });
+    }, { passive:true, capture:true });
 
     window.addEventListener('touchmove', event => {
         if (!tracking || refreshing || event.touches.length !== 1) return;
-
         const touch = event.touches[0];
         const deltaX = touch.clientX - startX;
         const deltaY = touch.clientY - startY;
-
         if (deltaY <= 0 || Math.abs(deltaX) > deltaY * .8 || !pageAtTop()) {
             if (deltaY < -8 || Math.abs(deltaX) > 24) resetIndicator();
             return;
         }
-
         distance = Math.min(MAX_DISTANCE, deltaY * .72);
         if (distance < 5) return;
-
         if (event.cancelable) event.preventDefault();
         const progress = Math.min(1, distance / TRIGGER_DISTANCE);
         const y = -52 + (distance * .72);
@@ -252,26 +254,20 @@
         indicator.style.transform = `translate(-50%, ${y}px) scale(${.92 + progress * .08})`;
         indicator.style.setProperty('--nn-pull-rotation', `${Math.round(progress * 300)}deg`);
         label.textContent = progress >= 1 ? 'Release to refresh' : 'Pull to refresh';
-    }, { passive: false, capture: true });
+    }, { passive:false, capture:true });
 
     window.addEventListener('touchend', () => {
         if (!tracking || refreshing) return;
         const shouldRefresh = distance >= TRIGGER_DISTANCE;
         tracking = false;
-
-        if (!shouldRefresh) {
-            resetIndicator();
-            return;
-        }
-
+        if (!shouldRefresh) { resetIndicator(); return; }
         refreshing = true;
         indicator.classList.add('visible', 'refreshing');
         indicator.classList.remove('ready');
         indicator.style.transform = 'translate(-50%, 0) scale(1)';
         label.textContent = 'Refreshing…';
-
         window.setTimeout(() => window.location.reload(), 120);
-    }, { passive: true, capture: true });
+    }, { passive:true, capture:true });
 
-    window.addEventListener('touchcancel', resetIndicator, { passive: true, capture: true });
+    window.addEventListener('touchcancel', resetIndicator, { passive:true, capture:true });
 })();
