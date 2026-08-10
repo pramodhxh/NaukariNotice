@@ -25,7 +25,8 @@
             .nn-online-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(236,181,82,.22);font:800 14px/1.2 system-ui,sans-serif}
             .nn-online-close{border:0;background:transparent;color:#ffe8b5;font-size:22px;line-height:1;cursor:pointer}
             .nn-online-list{max-height:calc(72vh - 50px);overflow:auto;padding:7px 10px 12px}
-            .nn-online-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,226,164,.09)}
+            .nn-online-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid rgba(255,226,164,.09);cursor:pointer}
+            .nn-online-row:focus-visible{outline:1px solid rgba(255,220,145,.8);outline-offset:-1px;border-radius:6px}
             .nn-online-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;background:#5a321b;border:1px solid rgba(236,181,82,.42);display:grid;place-items:center;font-size:16px;overflow:hidden}
             .nn-online-avatar img{width:100%;height:100%;object-fit:cover}
             .nn-online-copy{min-width:0;flex:1;display:grid;gap:2px}
@@ -65,9 +66,20 @@
             tables: ['♟', 'Live Tables', 'tables']
         };
 
+        function openPlayerProfile(playerId) {
+            const id = String(playerId || '').trim();
+            if (!id || typeof window.NNOtherProfileCard?.open !== 'function') return;
+            sheet.hidden = true;
+            void window.NNOtherProfileCard.open(id);
+        }
+
         function playerRow(player) {
             const row = document.createElement('div');
             row.className = 'nn-online-row';
+            row.dataset.nnPlayerId = String(player.id || '');
+            row.tabIndex = 0;
+            row.setAttribute('role', 'button');
+            row.setAttribute('aria-label', 'Open ' + String(player.name || 'player') + ' profile');
             const avatar = document.createElement('span');
             avatar.className = 'nn-online-avatar';
             if (player.avatar) {
@@ -89,6 +101,13 @@
             state.className = 'nn-online-state';
             state.textContent = player.state === 'playing' ? '⚔' : (player.state === 'waiting' ? '⏳' : '🟢');
             row.append(avatar, copy, state);
+            row.addEventListener('click', () => openPlayerProfile(player.id));
+            row.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openPlayerProfile(player.id);
+                }
+            });
             return row;
         }
 
