@@ -2,7 +2,13 @@ DirectoryIndex index.php
 Options -Indexes
 
 <IfModule mod_headers.c>
-    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    # Keep all chess game/session/API pages out of search, but allow the stable
+    # public /chess/ landing page to be indexed. REQUEST_URI remains /chess/
+    # when the root rewrite internally serves chess/public-index.php.
+    SetEnvIf Request_URI "^/chess/?$" NN_CHESS_PUBLIC=1
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=!NN_CHESS_PUBLIC
+    Header always set X-Robots-Tag "index, follow" env=NN_CHESS_PUBLIC
+
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
