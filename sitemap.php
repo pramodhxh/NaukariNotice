@@ -100,7 +100,7 @@ $typeMap = [
     'important-links' => 'important_link',
 ];
 
-$sitemapTypes = ['static', 'jobs', 'mock-tests', 'nn-news', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links'];
+$sitemapTypes = ['static', 'jobs', 'mock-tests', 'nn-news', 'results', 'admit-cards', 'answer-keys', 'syllabus', 'admissions', 'scholarships', 'schemes', 'important-links', 'chess'];
 
 if ($type === 'index') {
     $staticFiles = [
