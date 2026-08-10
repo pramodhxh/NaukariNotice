@@ -57,12 +57,36 @@ try {
         ];
     }
 
+    $liveTables = [];
+    $gamesResult = $chessDb->query(
+        "SELECT g.public_id, wu.display_name AS white_name, wu.rating AS white_rating, "
+        . "bu.display_name AS black_name, bu.rating AS black_rating "
+        . "FROM chess_games g "
+        . "INNER JOIN chess_users wu ON wu.id = g.white_user_id "
+        . "INNER JOIN chess_users bu ON bu.id = g.black_user_id "
+        . "WHERE g.status = 'active' ORDER BY g.started_at DESC, g.id DESC LIMIT 50"
+    );
+    while ($row = $gamesResult->fetch_assoc()) {
+        $liveTables[] = [
+            'id' => (string) $row['public_id'],
+            'white' => [
+                'name' => (string) $row['white_name'],
+                'rating' => (int) $row['white_rating'],
+            ],
+            'black' => [
+                'name' => (string) $row['black_name'],
+                'rating' => (int) $row['black_rating'],
+            ],
+        ];
+    }
+
     chessApiSuccess([
         'online' => $online,
         'playing' => $playing,
         'waiting' => $waiting,
         'tables' => $tables,
         'players' => $players,
+        'liveTables' => $liveTables,
         'serverTime' => gmdate(DATE_ATOM),
     ]);
 } catch (Throwable $error) {
