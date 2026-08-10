@@ -21,6 +21,10 @@ Options -Indexes -MultiViews
 
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
 
+    # Public chess landing page is indexable; game/session pages keep their own rules.
+    RewriteRule ^chess/index\.php$ /chess/ [R=301,L,NC]
+    RewriteRule ^chess/?$ chess/public-index.php [L,QSA,NC]
+
     RewriteRule ^nn-news/?$ nn-news.php [L,QSA,NC]
     RewriteRule ^nn-news/([^/]+)/?$ nn-news-detail.php?slug=$1 [L,QSA,NC]
 
