@@ -34,7 +34,9 @@
             .nn-online-copy small{font:700 11px/1.2 system-ui,sans-serif;color:#c9a56f}
             .nn-online-state{font-size:15px}
             .nn-online-empty{padding:22px 8px;text-align:center;color:#c9a56f;font:700 12px/1.3 system-ui,sans-serif}
-            .nn-table-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid rgba(255,226,164,.09);font:800 12px/1.2 system-ui,sans-serif}
+            .nn-table-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid rgba(255,226,164,.09);font:800 12px/1.2 system-ui,sans-serif;cursor:pointer;border-radius:6px}
+            .nn-table-row:active{background:rgba(255,224,160,.07)}
+            .nn-table-row:focus-visible{outline:1px solid rgba(255,220,145,.8)}
             .nn-table-player{min-width:0;display:grid;gap:2px}.nn-table-player:last-child{text-align:right}.nn-table-player strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff0c7}.nn-table-player small{color:#c9a56f}.nn-table-vs{color:#d4a85d;font-size:11px}
             @media(max-width:360px){.nn-live-arena-stats{gap:9px;width:calc(100% - 28px);font-size:12px;padding-inline:9px}}
         `;
@@ -44,7 +46,7 @@
         bar.className = 'nn-live-arena-stats';
         bar.setAttribute('aria-label', 'Live arena statistics');
         bar.innerHTML = '<span data-nn-open="online" role="button" tabindex="0" aria-label="Show online players">🟢 <b data-nn-stat="online">–</b></span>'
-            + '<span data-nn-open="playing" role="button" tabindex="0" aria-label="Show playing players">⚔ <b data-nn-stat="playing">–</b></span>'
+            + '<span data-nn-open="playing" role="button" tabindex="0" aria-label="Show playing tables">⚔ <b data-nn-stat="playing">–</b></span>'
             + '<span data-nn-open="waiting" role="button" tabindex="0" aria-label="Show waiting players">⏳ <b data-nn-stat="waiting">–</b></span>'
             + '<span data-nn-open="tables" role="button" tabindex="0" aria-label="Show live tables">♟ <b data-nn-stat="tables">–</b></span>';
         sideActions.insertAdjacentElement('afterend', bar);
@@ -61,7 +63,7 @@
         const title = sheet.querySelector('[data-nn-sheet-title]');
         const labels = {
             online: ['🟢', 'Online Players', 'online'],
-            playing: ['⚔', 'Playing Now', 'playing'],
+            playing: ['⚔', 'Playing Now', 'tables'],
             waiting: ['⏳', 'Waiting', 'waiting'],
             tables: ['♟', 'Live Tables', 'tables']
         };
@@ -71,6 +73,15 @@
             if (!id || typeof window.NNOtherProfileCard?.open !== 'function') return;
             sheet.hidden = true;
             void window.NNOtherProfileCard.open(id);
+        }
+
+        function openLiveTable(gameId) {
+            const id = String(gameId || '').trim();
+            if (!id) return;
+            sheet.hidden = true;
+            const target = new URL('play-online.php', window.location.href);
+            target.searchParams.set('game', id);
+            window.location.assign(target.href);
         }
 
         function playerRow(player) {
@@ -111,14 +122,52 @@
             return row;
         }
 
+        function tableRow(table) {
+            const row = document.createElement('div');
+            row.className = 'nn-table-row';
+            row.tabIndex = 0;
+            row.setAttribute('role', 'button');
+            row.setAttribute('aria-label', 'Watch ' + String(table.white?.name || 'White') + ' versus ' + String(table.black?.name || 'Black'));
+
+            const white = document.createElement('span');
+            white.className = 'nn-table-player';
+            const whiteName = document.createElement('strong');
+            whiteName.textContent = '♙ ' + String(table.white?.name || 'White');
+            const whiteRating = document.createElement('small');
+            whiteRating.textContent = '★ ' + String(Number(table.white?.rating) || 1200);
+            white.append(whiteName, whiteRating);
+
+            const vs = document.createElement('span');
+            vs.className = 'nn-table-vs';
+            vs.textContent = '👁';
+
+            const black = document.createElement('span');
+            black.className = 'nn-table-player';
+            const blackName = document.createElement('strong');
+            blackName.textContent = String(table.black?.name || 'Black') + ' ♟';
+            const blackRating = document.createElement('small');
+            blackRating.textContent = '★ ' + String(Number(table.black?.rating) || 1200);
+            black.append(blackName, blackRating);
+
+            row.append(white, vs, black);
+            row.addEventListener('click', () => openLiveTable(table.id));
+            row.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openLiveTable(table.id);
+                }
+            });
+            return row;
+        }
+
         function renderSheet() {
             const info = labels[activeMode] || labels.online;
-            const count = Number(liveData?.[info[2]]) || 0;
+            const tables = Array.isArray(liveData?.liveTables) ? liveData.liveTables : [];
+            const count = (activeMode === 'playing' || activeMode === 'tables') ? tables.length : (Number(liveData?.[info[2]]) || 0);
             title.textContent = `${info[0]} ${info[1]} (${count})`;
             list.replaceChildren();
 
-            if (activeMode === 'tables') {
-                const tables = Array.isArray(liveData?.liveTables) ? liveData.liveTables : [];
+            if (activeMode === 'playing' || activeMode === 'tables') {
                 if (!tables.length) {
                     const empty = document.createElement('div');
                     empty.className = 'nn-online-empty';
@@ -126,39 +175,20 @@
                     list.appendChild(empty);
                     return;
                 }
-                tables.forEach(table => {
-                    const row = document.createElement('div');
-                    row.className = 'nn-table-row';
-                    const white = document.createElement('span');
-                    white.className = 'nn-table-player';
-                    white.innerHTML = `<strong>♙ ${escapeHtml(table.white?.name || 'White')}</strong><small>★ ${Number(table.white?.rating) || 1200}</small>`;
-                    const vs = document.createElement('span');
-                    vs.className = 'nn-table-vs';
-                    vs.textContent = 'VS';
-                    const black = document.createElement('span');
-                    black.className = 'nn-table-player';
-                    black.innerHTML = `<strong>${escapeHtml(table.black?.name || 'Black')} ♟</strong><small>★ ${Number(table.black?.rating) || 1200}</small>`;
-                    row.append(white, vs, black);
-                    list.appendChild(row);
-                });
+                tables.forEach(table => list.appendChild(tableRow(table)));
                 return;
             }
 
             let players = Array.isArray(liveData?.players) ? liveData.players : [];
-            if (activeMode === 'playing') players = players.filter(player => player.state === 'playing');
             if (activeMode === 'waiting') players = players.filter(player => player.state === 'waiting');
             if (!players.length) {
                 const empty = document.createElement('div');
                 empty.className = 'nn-online-empty';
-                empty.textContent = activeMode === 'playing' ? 'No players playing' : (activeMode === 'waiting' ? 'No players waiting' : 'No players online');
+                empty.textContent = activeMode === 'waiting' ? 'No players waiting' : 'No players online';
                 list.appendChild(empty);
                 return;
             }
             players.forEach(player => list.appendChild(playerRow(player)));
-        }
-
-        function escapeHtml(value) {
-            return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
         }
 
         function openSheet(mode) {
