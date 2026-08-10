@@ -18,6 +18,7 @@ include 'includes/header.php';
 <?php include 'includes/breaking-news.php'; ?>
 <?php include 'includes/nn-news-home.php'; ?>
 <?php include 'includes/home-discovery.php'; ?>
+<?php include 'includes/home-tools-links.php'; ?>
 <?php include 'includes/home-boxes.php'; ?>
 <?php include 'includes/statistics.php'; ?>
 <?php include 'includes/featured.php'; ?>
