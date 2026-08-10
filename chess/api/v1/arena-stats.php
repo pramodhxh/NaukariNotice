@@ -10,6 +10,12 @@ try {
 
     chessApiRequireMethod('GET');
 
+    // Keep landing-page live counts aligned with the existing abandoned-handoff rule:
+    // a zero-move game older than 5 minutes is not a genuine live table.
+    $liveGameCondition = "g.status = 'active' AND ("
+        . "g.started_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 300 SECOND) "
+        . "OR EXISTS(SELECT 1 FROM chess_moves lm WHERE lm.game_id = g.id LIMIT 1))";
+
     $onlineResult = $chessDb->query(
         "SELECT COUNT(*) AS total FROM chess_users "
         . "WHERE status = 'active' AND last_seen_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 120 SECOND)"
@@ -18,9 +24,9 @@ try {
 
     $playingResult = $chessDb->query(
         "SELECT COUNT(DISTINCT player_id) AS total FROM ("
-        . "SELECT white_user_id AS player_id FROM chess_games WHERE status = 'active' "
+        . "SELECT g.white_user_id AS player_id FROM chess_games g WHERE " . $liveGameCondition . " "
         . "UNION ALL "
-        . "SELECT black_user_id AS player_id FROM chess_games WHERE status = 'active'"
+        . "SELECT g.black_user_id AS player_id FROM chess_games g WHERE " . $liveGameCondition
         . ") active_players WHERE player_id IS NOT NULL"
     );
     $playing = (int) ($playingResult->fetch_assoc()['total'] ?? 0);
@@ -31,14 +37,14 @@ try {
     $waiting = (int) ($waitingResult->fetch_assoc()['total'] ?? 0);
 
     $tablesResult = $chessDb->query(
-        "SELECT COUNT(*) AS total FROM chess_games WHERE status = 'active'"
+        "SELECT COUNT(*) AS total FROM chess_games g WHERE " . $liveGameCondition
     );
     $tables = (int) ($tablesResult->fetch_assoc()['total'] ?? 0);
 
     $players = [];
     $playersResult = $chessDb->query(
         "SELECT u.public_id, u.display_name, u.rating, u.avatar_url, u.account_type, "
-        . "EXISTS(SELECT 1 FROM chess_games g WHERE g.status = 'active' "
+        . "EXISTS(SELECT 1 FROM chess_games g WHERE " . $liveGameCondition . " "
         . "AND (g.white_user_id = u.id OR g.black_user_id = u.id)) AS is_playing, "
         . "EXISTS(SELECT 1 FROM chess_rooms r WHERE r.status = 'waiting' AND r.created_by = u.id) AS is_waiting, "
         . "(SELECT r.public_id FROM chess_rooms r WHERE r.status = 'waiting' AND r.created_by = u.id ORDER BY r.id DESC LIMIT 1) AS waiting_room_id "
@@ -66,7 +72,7 @@ try {
         . "FROM chess_games g "
         . "INNER JOIN chess_users wu ON wu.id = g.white_user_id "
         . "INNER JOIN chess_users bu ON bu.id = g.black_user_id "
-        . "WHERE g.status = 'active' ORDER BY g.started_at DESC, g.id DESC LIMIT 50"
+        . "WHERE " . $liveGameCondition . " ORDER BY g.started_at DESC, g.id DESC LIMIT 50"
     );
     while ($row = $gamesResult->fetch_assoc()) {
         $liveTables[] = [
