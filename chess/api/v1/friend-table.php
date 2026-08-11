@@ -157,7 +157,7 @@ try {
             $insert = $chessDb->prepare(
                 'INSERT INTO chess_room_join_requests '
                 . '(public_id, room_id, owner_id, joiner_id, countdown_started_at, countdown_ends_at) '
-                . 'VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 5 SECOND))'
+                . 'VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3), DATE_ADD(UTC_TIMESTAMP(3), INTERVAL 120 SECOND))'
             );
             $insert->bind_param('siii', $requestPublicId, $internalRoomId, $roomOwnerId, $userId);
             $insert->execute();
