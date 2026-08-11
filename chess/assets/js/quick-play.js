@@ -173,59 +173,10 @@
         const board = byId('quickPlayBoard');
         const theme = String(document.body.dataset.boardTheme || 'royal-wooden-3d');
         if (!board || (!force && board.childElementCount === 64 && state.renderedBoardTheme === theme)) return;
+        const renderer = window.NNChessPieces;
+        if (!renderer?.renderStartingBoard) return;
         state.renderedBoardTheme = theme;
-        board.replaceChildren();
-
-        const expanded = startingRanks.map(rankText => {
-            const pieces = [];
-            for (const token of rankText) {
-                if (/\d/.test(token)) {
-                    for (let count = 0; count < Number(token); count += 1) pieces.push('');
-                } else {
-                    pieces.push(token);
-                }
-            }
-            return pieces;
-        });
-
-        expanded.forEach((rankPieces, rankIndex) => {
-            const rank = 8 - rankIndex;
-            rankPieces.forEach((token, fileIndex) => {
-                const squareName = files[fileIndex] + rank;
-                const square = document.createElement('div');
-                square.className = 'square ' + ((fileIndex + rank) % 2 === 0 ? 'dark' : 'light');
-                square.dataset.square = squareName;
-                square.setAttribute('role', 'gridcell');
-
-                if (token) {
-                    const visual = pieceRenderer?.create
-                        ? pieceRenderer.create(token, { extraClass:'quick-play-piece' })
-                        : (() => {
-                            const piece = document.createElement('span');
-                            const color = token === token.toUpperCase() ? 'white' : 'black';
-                            piece.className = 'quick-play-piece ' + color;
-                            piece.textContent = glyphs[token];
-                            piece.setAttribute('aria-hidden', 'true');
-                            return piece;
-                        })();
-                    square.appendChild(visual);
-                }
-
-                if (fileIndex === 0) {
-                    const rankLabel = document.createElement('span');
-                    rankLabel.className = 'coord rank';
-                    rankLabel.textContent = String(rank);
-                    square.appendChild(rankLabel);
-                }
-                if (rankIndex === 7) {
-                    const fileLabel = document.createElement('span');
-                    fileLabel.className = 'coord file';
-                    fileLabel.textContent = files[fileIndex];
-                    square.appendChild(fileLabel);
-                }
-                board.appendChild(square);
-            });
-        });
+        renderer.renderStartingBoard(board, {pieceClass:'quick-play-piece'});
     }
 
     function renderMe() {
