@@ -1204,20 +1204,20 @@ function renderBoard() {
     document.querySelectorAll('[data-spectator-quick-close]').forEach(button => {
         button.addEventListener('click', () => closeModal(elements.spectatorQuickPlayModal));
     });
-    elements.flipBoard.addEventListener('click', () => {
+    elements.flipBoard?.addEventListener('click', () => {
         runtime.flipped = !runtime.flipped;
         runtime.selected = '';
         renderBoard();
     });
-    elements.showMoves.addEventListener('click', () => {
+    elements.showMoves?.addEventListener('click', () => {
         elements.historyPanel.hidden = !elements.historyPanel.hidden;
         if (!elements.historyPanel.hidden) elements.historyPanel.scrollIntoView({ behavior:'smooth', block:'nearest' });
     });
-    elements.offerDraw.addEventListener('click', () => {
+    elements.offerDraw?.addEventListener('click', () => {
         const action = runtime.data?.drawOffer?.status === 'offered' ? 'cancel_draw' : 'offer_draw';
         performAction(action, action === 'offer_draw' ? 'Sending draw offer…' : 'Cancelling draw offer…');
     });
-    elements.resignGame.addEventListener('click', () => showModal(elements.resignModal));
+    elements.resignGame?.addEventListener('click', () => showModal(elements.resignModal));
     document.querySelectorAll('[data-resign-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.resignModal)));
     elements.onlineBackButton?.addEventListener('click', event => {
         event.preventDefault();
@@ -1226,21 +1226,21 @@ function renderBoard() {
     elements.cancelLeave?.addEventListener('click', () => closeModal(elements.leaveModal));
     document.querySelectorAll('[data-leave-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.leaveModal)));
     elements.confirmLeave?.addEventListener('click', forfeitAndLeave);
-    elements.confirmResign.addEventListener('click', () => {
+    elements.confirmResign?.addEventListener('click', () => {
         closeModal(elements.resignModal);
         performAction('resign', 'Resigning match…');
     });
-    elements.acceptDraw.addEventListener('click', () => {
+    elements.acceptDraw?.addEventListener('click', () => {
         closeModal(elements.drawResponseModal);
         performAction('accept_draw', 'Accepting draw…');
     });
-    elements.declineDraw.addEventListener('click', () => {
+    elements.declineDraw?.addEventListener('click', () => {
         closeModal(elements.drawResponseModal);
         performAction('decline_draw', 'Declining draw…');
     });
-    elements.claimDisconnect.addEventListener('click', () => performAction('claim_disconnect', 'Resolving disconnect…'));
-    elements.retryConnection.addEventListener('click', fetchState);
-    elements.onlineRefresh.addEventListener('click', fetchState);
+    elements.claimDisconnect?.addEventListener('click', () => performAction('claim_disconnect', 'Resolving disconnect…'));
+    elements.retryConnection?.addEventListener('click', fetchState);
+    elements.onlineRefresh?.addEventListener('click', fetchState);
     document.querySelectorAll('[data-notice-close]').forEach(button => button.addEventListener('click', () => closeModal(elements.onlineNoticeModal)));
     document.querySelectorAll('[data-promotion]').forEach(button => button.addEventListener('click', () => {
         const pending = runtime.pendingPromotion;
