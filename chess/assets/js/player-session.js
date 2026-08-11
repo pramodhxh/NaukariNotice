@@ -97,13 +97,13 @@
         if (quickPlayLoadPromise) return quickPlayLoadPromise;
 
         quickPlayLoadPromise = ensureScript({
-            src:'assets/js/piece-assets.js?v=20260804-3',
+            src:'assets/js/piece-assets.js?v=20260811-shared-wait-1',
             selector:'script[data-nn-piece-assets]',
             datasetKey:'nnPieceAssets',
             pathname:'/chess/assets/js/piece-assets.js',
             ready:() => Boolean(window.NNChessPieces)
         }).then(() => ensureScript({
-            src:'assets/js/quick-play.js?v=20260809-3',
+            src:'assets/js/quick-play.js?v=20260811-shared-wait-1',
             selector:'script[data-nn-quick-play]',
             datasetKey:'nnQuickPlay',
             pathname:'/chess/assets/js/quick-play.js',
