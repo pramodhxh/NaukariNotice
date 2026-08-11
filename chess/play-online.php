@@ -65,7 +65,7 @@ try {
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-2">
-    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260811-captured-top-1">
+    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260811-captured-align-2">
     <style id="nnSpectatorTableStyles">
         .online-presence-panel,.online-table-chat{position:fixed;z-index:10200}
         .online-presence-panel{top:66px;right:12px;width:min(280px,calc(100vw - 24px))}
