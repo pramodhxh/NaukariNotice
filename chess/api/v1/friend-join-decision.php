@@ -71,6 +71,9 @@ try {
     if ($userId < 1 || $player === null) chessApiError('authentication_required', 'Please open NN Chess first.', 401);
 
     if ($method === 'GET') {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $requestIdValue = trim((string) ($_GET['requestId'] ?? ''));
         $roomIdValue = trim((string) ($_GET['roomId'] ?? ''));
         $request = null;
@@ -123,6 +126,9 @@ try {
     }
 
     chessApiRequireCsrf();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
     $payload = chessApiJsonBody();
     $requestId = chessRoomValidatePublicId($payload['requestId'] ?? '');
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
