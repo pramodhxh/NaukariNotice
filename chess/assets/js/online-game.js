@@ -132,25 +132,51 @@
         headers['Content-Type'] = 'application/json';
         headers['X-CSRF-Token'] = runtime.csrfToken;
     }
-    const response = await fetch(url, {
-        method,
-        credentials:'same-origin',
-        cache:'no-store',
-        headers,
-        signal:options.signal || undefined,
-        body:body === null ? null : JSON.stringify({ gameId, ...body })
-    });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok || !payload?.ok) {
-        const error = new Error(apiErrorMessage(payload));
-        error.code = String(payload?.error?.code || 'game_request_failed');
-        error.details = payload?.error?.details || {};
-        error.serial = serial;
-        throw error;
+
+    const controller = new AbortController();
+    const externalSignal = options.signal || null;
+    let timedOut = false;
+    const timeoutMs = Math.max(3000, Number(options.timeoutMs || (body?.action === 'move' ? 12000 : 9000)));
+    const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+    }, timeoutMs);
+    if (externalSignal) {
+        if (externalSignal.aborted) controller.abort();
+        else externalSignal.addEventListener('abort', () => controller.abort(), { once:true });
     }
-    const data = payload.data || {};
-    if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
-    return data;
+
+    try {
+        const response = await fetch(url, {
+            method,
+            credentials:'same-origin',
+            cache:'no-store',
+            headers,
+            signal:controller.signal,
+            body:body === null ? null : JSON.stringify({ gameId, ...body })
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.ok) {
+            const error = new Error(apiErrorMessage(payload));
+            error.code = String(payload?.error?.code || 'game_request_failed');
+            error.details = payload?.error?.details || {};
+            error.serial = serial;
+            throw error;
+        }
+        const data = payload.data || {};
+        if (data.csrfToken) runtime.csrfToken = String(data.csrfToken);
+        return data;
+    } catch (error) {
+        if (timedOut && error?.name === 'AbortError') {
+            const timeoutError = new Error('The server response took too long. Restoring the latest board…');
+            timeoutError.code = 'request_timeout';
+            timeoutError.serial = serial;
+            throw timeoutError;
+        }
+        throw error;
+    } finally {
+        window.clearTimeout(timeoutId);
+    }
 }
 
 function serverTimeMilliseconds(value) {
@@ -995,20 +1021,27 @@ function renderBoard() {
 
     function handleRequestError(error) {
         if (error?.name === 'AbortError') return;
-        runtime.connected = false;
         runtime.consecutiveErrors += 1;
-        renderConnection();
-        renderActions();
-        if (!runtime.data) setBoardLock('Waiting for server…');
-        if (error.code === 'game_finished' || error.code === 'stale_game_state' || error.code === 'not_your_turn') {
+        const softConflict = error.code === 'game_finished'
+            || error.code === 'stale_game_state'
+            || error.code === 'not_your_turn';
+        if (softConflict) {
             schedulePoll(100);
             return;
         }
+
+        // Keep the last confirmed board usable through one transient sync failure.
+        // A second consecutive failure or an unavailable initial state shows recovery UI.
+        if (!runtime.data || runtime.consecutiveErrors >= 2) {
+            runtime.connected = false;
+            renderConnection();
+            renderActions();
+        }
+        if (!runtime.data) setBoardLock('Waiting for server…');
         if (runtime.consecutiveErrors === 1 && error.code !== 'game_request_failed') {
             showNotice('⚠️', 'Match Update', error.message);
         }
     }
-
     function nextPollDelay(data = runtime.data) {
         // Android WebViews can incorrectly expose visibilityState='hidden' while the
         // match is on screen. Keep a low-frequency heartbeat alive in that mode.
