@@ -30,7 +30,6 @@ try {
             chessApiError('game_not_found', 'This online match does not exist.', 404);
         }
         $isPlayer = chessGamePresenceIsPlayer($game, $userId);
-        chessGameplayRepairTerminalState($chessDb, $gameId, $userId, !$isPlayer);
         chessApiSuccess(
             $isPlayer
                 ? chessGameplayReadState($chessDb, $gameId, $userId)
@@ -51,7 +50,6 @@ try {
             chessApiError('game_not_found', 'This online match does not exist.', 404);
         }
         $isPlayer = chessGamePresenceIsPlayer($game, $userId);
-        chessGameplayRepairTerminalState($chessDb, $gameId, $userId, !$isPlayer);
         chessApiSuccess(
             $isPlayer
                 ? chessGameplayReadState($chessDb, $gameId, $userId)
