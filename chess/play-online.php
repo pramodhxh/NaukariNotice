@@ -65,7 +65,7 @@ try {
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
     <link rel="stylesheet" href="assets/css/board-themes.css?v=20260801-4">
     <link rel="stylesheet" href="assets/css/online-game.css?v=20260804-2">
-    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260804-3">
+    <link rel="stylesheet" href="assets/css/online-compact.css?v=20260811-captured-top-1">
     <style id="nnSpectatorTableStyles">
         .online-presence-panel,.online-table-chat{position:fixed;z-index:10200}
         .online-presence-panel{top:66px;right:12px;width:min(280px,calc(100vw - 24px))}
@@ -164,14 +164,13 @@ try {
         </aside>
 
         <div id="whiteCaptured" class="captured-piece-tray online-captured-row online-captured-white" aria-label="Pieces captured by White"></div>
+        <div id="blackCaptured" class="captured-piece-tray online-captured-row online-captured-black" aria-label="Pieces captured by Black"></div>
 
         <section class="royal-board-frame online-board-frame">
             <div class="board-coins"><span>♜</span><b>NN</b><span>♖</span></div>
             <div id="chessboard" class="chessboard online-chessboard" role="grid" aria-label="Live online chessboard"></div>
             <div class="online-board-lock" id="boardLock"><span class="online-loader"></span><strong>Synchronizing…</strong></div>
         </section>
-
-        <div id="blackCaptured" class="captured-piece-tray online-captured-row online-captured-black" aria-label="Pieces captured by Black"></div>
 
         <section class="battle-tools online-tools">
             <button id="flipBoard" class="round-wood" type="button" title="Flip board">⟳</button>
