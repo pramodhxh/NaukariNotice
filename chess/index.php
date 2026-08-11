@@ -412,7 +412,7 @@ header('Expires: 0');
 <script src="assets/js/lobby.js?v=20260809-2"></script>
 <script src="assets/js/pull-to-refresh.js?v=20260803-3"></script>
 <script src="assets/js/chrome-landing-refresh.js?v=20260803-3"></script>
-<script src="assets/js/player-session.js?v=20260809-3"></script>
+<script src="assets/js/player-session.js?v=20260811-recovery-1"></script>
 <script src="assets/js/public-chat.js?v=20260809-chat-5"></script>
 <script src="assets/js/other-profile-card.js?v=20260809-spectator-chat-3"></script>
 <script src="assets/js/player-profile.js?v=20260809-active-match-1"></script>
