@@ -141,9 +141,9 @@
 body.online-game-body[data-viewer-color="white"] .online-captured-black,
 body.online-game-body:not([data-viewer-color="black"]) .online-captured-black { order:4; }
 body.online-game-body[data-viewer-color="white"] .online-captured-white,
-body.online-game-body:not([data-viewer-color="black"]) .online-captured-white { order:6; }
+body.online-game-body:not([data-viewer-color="black"]) .online-captured-white { order:4; }
 body.online-game-body[data-viewer-color="black"] .online-captured-white { order:4; }
-body.online-game-body[data-viewer-color="black"] .online-captured-black { order:6; }
+body.online-game-body[data-viewer-color="black"] .online-captured-black { order:4; }
 
 .online-main-compact .online-board-lock {
     inset:6px;
