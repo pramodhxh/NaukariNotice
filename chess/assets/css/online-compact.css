@@ -114,36 +114,45 @@
     font-size:9px;
 }
 
+/* Keep both captured-piece trays on one clean line above the board. */
 .online-captured-row {
     display:flex !important;
     align-items:center;
-    flex:0 0 17px;
-    min-height:17px;
-    max-height:17px;
-    padding:0 9px;
+    flex:0 0 22px;
+    width:50%;
+    min-height:22px;
+    max-height:22px;
+    padding:1px 10px;
     overflow:hidden;
-    gap:1px;
+    gap:3px;
     border:0;
     background:transparent;
+    box-sizing:border-box;
 }
 .online-captured-row .captured-piece-glyph {
-    width:13px;
-    flex-basis:13px;
-    font-size:14px;
+    display:grid;
+    place-items:center;
+    width:15px;
+    height:18px;
+    flex:0 0 15px;
+    font-size:15px;
+    line-height:1;
 }
-.online-captured-white { justify-content:flex-start; }
-.online-captured-black { justify-content:flex-end; }
+.online-captured-white {
+    order:4 !important;
+    align-self:flex-start;
+    justify-content:flex-start;
+}
+.online-captured-black {
+    order:4 !important;
+    align-self:flex-end;
+    justify-content:flex-end;
+    margin-top:-22px;
+}
 
 .online-main-compact .online-board-frame { order:5; }
 .online-main-compact .online-tools { order:7; }
 .online-main-compact .online-history { order:8; }
-
-body.online-game-body[data-viewer-color="white"] .online-captured-black,
-body.online-game-body:not([data-viewer-color="black"]) .online-captured-black { order:4; }
-body.online-game-body[data-viewer-color="white"] .online-captured-white,
-body.online-game-body:not([data-viewer-color="black"]) .online-captured-white { order:4; }
-body.online-game-body[data-viewer-color="black"] .online-captured-white { order:4; }
-body.online-game-body[data-viewer-color="black"] .online-captured-black { order:4; }
 
 .online-main-compact .online-board-lock {
     inset:6px;
@@ -192,6 +201,19 @@ body.online-game-body[data-viewer-color="black"] .online-captured-black { order:
         width:8px;
         height:8px;
     }
+    .online-captured-row {
+        flex-basis:20px;
+        min-height:20px;
+        max-height:20px;
+        padding:1px 6px;
+        gap:2px;
+    }
+    .online-captured-black { margin-top:-20px; }
+    .online-captured-row .captured-piece-image {
+        width:14px;
+        height:17px;
+        flex-basis:14px;
+    }
 }
 @media (max-width:699.98px) and (max-height:700px) {
     .online-main-compact .online-player-strip {
@@ -208,10 +230,11 @@ body.online-game-body[data-viewer-color="black"] .online-captured-black { order:
         min-height:25px;
     }
     .online-captured-row {
-        flex-basis:13px;
-        min-height:13px;
-        max-height:13px;
+        flex-basis:18px;
+        min-height:18px;
+        max-height:18px;
     }
+    .online-captured-black { margin-top:-18px; }
     .online-main-compact .online-tools {
         flex-basis:35px;
         grid-template-columns:repeat(4,32px);
@@ -268,7 +291,6 @@ body.online-game-body[data-board-theme="modern-glass-3d"] .online-board-frame .o
 body.online-game-body[data-board-theme="modern-glass-3d"] .online-chessboard .piece-glyph {
     filter:drop-shadow(0 0 6px rgba(128,225,255,.95)) drop-shadow(0 7px 3px rgba(0,0,0,.7)) !important;
 }
-
 
 /* Live piece sets: the selected board changes the pieces as well as the squares. */
 .online-chessboard .piece-glyph,
@@ -354,7 +376,6 @@ body.online-game-body[data-board-theme="modern-glass-3d"] .online-captured-row .
     box-shadow:inset 0 0 0 999px rgba(88,211,130,.28) !important;
 }
 
-
 /* Exact approved transparent WebP pieces shared with the original local game. */
 .online-chessboard .piece-image {
     position:relative; z-index:2; display:block; width:96%; height:96%;
@@ -369,8 +390,13 @@ body.online-game-body[data-board-theme="modern-glass-3d"] .online-captured-row .
     filter:drop-shadow(0 .34rem .2rem rgba(0,0,0,.58));
 }
 .online-captured-row .captured-piece-image {
-    display:block; width:15px; height:16px; flex:0 0 15px;
-    object-fit:contain; object-position:center bottom; pointer-events:none;
+    display:block;
+    width:15px;
+    height:18px;
+    flex:0 0 15px;
+    object-fit:contain;
+    object-position:center;
+    pointer-events:none;
     filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));
 }
 .online-opponent-alert-compact[hidden] { display:none !important; }
