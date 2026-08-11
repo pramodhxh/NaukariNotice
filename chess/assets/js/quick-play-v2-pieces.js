@@ -53,10 +53,47 @@
     return image;
   }
 
+  function renderStartingBoard(board, options = {}) {
+    if (!board) return 0;
+    const files = ['a','b','c','d','e','f','g','h'];
+    const ranks = ['rnbqkbnr','pppppppp','8','8','8','8','PPPPPPPP','RNBQKBNR'];
+    board.replaceChildren();
+    ranks.forEach((rankText, rankIndex) => {
+      const rank = 8 - rankIndex;
+      const tokens = [];
+      for (const token of rankText) {
+        if (/\d/.test(token)) for (let count = 0; count < Number(token); count += 1) tokens.push('');
+        else tokens.push(token);
+      }
+      tokens.forEach((token, fileIndex) => {
+        const square = document.createElement('div');
+        square.className = 'square ' + ((fileIndex + rank) % 2 === 0 ? 'dark' : 'light');
+        square.dataset.square = files[fileIndex] + rank;
+        square.setAttribute('role','gridcell');
+        if (token) square.appendChild(create(token,{extraClass:String(options.pieceClass || 'quick-play-piece')}));
+        if (fileIndex === 0) {
+          const label = document.createElement('span');
+          label.className = 'coord rank';
+          label.textContent = String(rank);
+          square.appendChild(label);
+        }
+        if (rankIndex === 7) {
+          const label = document.createElement('span');
+          label.className = 'coord file';
+          label.textContent = files[fileIndex];
+          square.appendChild(label);
+        }
+        board.appendChild(square);
+      });
+    });
+    return board.querySelectorAll('.nnqp-piece-asset').length;
+  }
+
   const renderer = Object.freeze({
     version: VERSION,
     create,
     pieceKey,
+    renderStartingBoard,
     ready: Promise.allSettled([...preload.values()].map((image) => image.decode?.() || Promise.resolve())),
     currentTheme: () => 'glassy-walnut-staunton'
   });
