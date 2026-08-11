@@ -88,47 +88,6 @@
         return glyph;
     }
 
-    function renderStartingBoard(board, options = {}) {
-        if (!board) return 0;
-        const files = ['a','b','c','d','e','f','g','h'];
-        const startingRanks = ['rnbqkbnr','pppppppp','8','8','8','8','PPPPPPPP','RNBQKBNR'];
-        const pieceClass = String(options.pieceClass || 'quick-play-piece');
-        board.replaceChildren();
-
-        startingRanks.forEach((rankText, rankIndex) => {
-            const rank = 8 - rankIndex;
-            const rankPieces = [];
-            for (const token of rankText) {
-                if (/\d/.test(token)) {
-                    for (let count = 0; count < Number(token); count += 1) rankPieces.push('');
-                } else {
-                    rankPieces.push(token);
-                }
-            }
-            rankPieces.forEach((token, fileIndex) => {
-                const square = document.createElement('div');
-                square.className = 'square ' + ((fileIndex + rank) % 2 === 0 ? 'dark' : 'light');
-                square.dataset.square = files[fileIndex] + rank;
-                square.setAttribute('role', 'gridcell');
-                if (token) square.appendChild(create(token, {extraClass:pieceClass}));
-                if (fileIndex === 0) {
-                    const label = document.createElement('span');
-                    label.className = 'coord rank';
-                    label.textContent = String(rank);
-                    square.appendChild(label);
-                }
-                if (rankIndex === 7) {
-                    const label = document.createElement('span');
-                    label.className = 'coord file';
-                    label.textContent = files[fileIndex];
-                    square.appendChild(label);
-                }
-                board.appendChild(square);
-            });
-        });
-        return board.querySelectorAll('.piece-image,.piece-glyph').length;
-    }
-
     const renderer = Object.freeze({
         version:'20260804-reference-sprite-1',
         sprite:SPRITE,
@@ -136,8 +95,7 @@
         pieceKey,
         currentTheme,
         isPremiumTheme,
-        create,
-        renderStartingBoard
+        create
     });
 
     window.NNChessPieces = renderer;
