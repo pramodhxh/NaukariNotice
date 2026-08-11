@@ -17,20 +17,48 @@ try {
     if ($userId < 1 || $player === null) chessApiError('authentication_required', 'Please open NN Chess first.', 401);
 
     if ($method === 'GET') {
-        $roomId = chessRoomValidatePublicId($_GET['roomId'] ?? '');
-        $room = chessFriendTableFind($chessDb, $roomId);
-        if ($room === null) chessApiError('room_not_found', 'Table not found.', 404);
-        $request = chessFriendActiveJoinForRoom($chessDb, (int) $room['id']);
+        $requestIdValue = trim((string) ($_GET['requestId'] ?? ''));
+        $roomIdValue = trim((string) ($_GET['roomId'] ?? ''));
+        $request = null;
+
+        if ($requestIdValue !== '') {
+            $requestId = chessRoomValidatePublicId($requestIdValue);
+            $request = chessFriendRequestWithRoom($chessDb, $requestId);
+            if ($request === null) {
+                chessApiError('join_request_not_found', 'Join request expired.', 404);
+            }
+            if ($userId !== (int) $request['owner_id'] && $userId !== (int) $request['joiner_id']) {
+                chessApiError('join_request_forbidden', 'You are not part of this match countdown.', 403);
+            }
+        } elseif ($roomIdValue !== '') {
+            $roomId = chessRoomValidatePublicId($roomIdValue);
+            $room = chessFriendTableFind($chessDb, $roomId);
+            if ($room === null) chessApiError('room_not_found', 'Table not found.', 404);
+            $request = chessFriendActiveJoinForRoom($chessDb, (int) $room['id']);
+            if ($request !== null) {
+                $request = chessFriendRequestWithRoom($chessDb, (string) $request['public_id']);
+            }
+        } else {
+            chessApiError('missing_identifier', 'A table or countdown identifier is required.', 422);
+        }
+
         if ($request !== null) {
             $ends = strtotime((string) $request['countdown_ends_at'] . ' UTC');
             if ((string) $request['status'] === 'countdown' && $ends !== false && time() >= $ends) {
                 $stmt = $chessDb->prepare("UPDATE chess_room_join_requests SET status='expired', resolved_at=UTC_TIMESTAMP(3) WHERE id=? AND status='countdown'");
                 $id = (int) $request['id'];
-                $stmt->bind_param('i', $id); $stmt->execute(); $stmt->close();
+                $stmt->bind_param('i', $id);
+                $stmt->execute();
+                $stmt->close();
                 $request = chessFriendRequestWithRoom($chessDb, (string) $request['public_id']);
             }
         }
-        chessApiSuccess(['joinRequest' => $request ? chessFriendJoinSerialize($request, $userId) : null, 'serverTime' => gmdate(DATE_ATOM), 'csrfToken' => chessApiCsrfToken()]);
+
+        chessApiSuccess([
+            'joinRequest' => $request ? chessFriendJoinSerialize($request, $userId) : null,
+            'serverTime' => gmdate(DATE_ATOM),
+            'csrfToken' => chessApiCsrfToken(),
+        ]);
     }
 
     chessApiRequireCsrf();
