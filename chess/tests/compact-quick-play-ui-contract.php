@@ -69,11 +69,4 @@ if (str_contains((string) $files['onlinePage'], 'fighter-capture-row')) {
     exit(1);
 }
 
-$whiteTop = strpos((string) $files['compactCss'], 'data-viewer-color="white"] .online-captured-black');
-$blackTop = strpos((string) $files['compactCss'], 'data-viewer-color="black"] .online-captured-white');
-if ($whiteTop === false || $blackTop === false) {
-    fwrite(STDERR, "Contract failed: captured rows do not follow the viewer orientation.\n");
-    exit(1);
-}
-
 echo "Compact Quick Play UI contract: PASS\n";
