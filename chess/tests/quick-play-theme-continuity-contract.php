@@ -12,8 +12,8 @@ $session = file_get_contents($root . '/assets/js/player-session.js');
 $checks = [
     [$quick, "target.searchParams.set('theme', boardTheme)", 'waiting-to-live theme URL'],
     [$quick, 'window.NNBoardPreference?.get?.()', 'saved waiting theme source'],
-    [$page, '$allowedBoardThemes', 'server theme allow-list'],
-    [$page, 'data-board-theme="<?php echo htmlspecialchars($initialBoardTheme', 'first-paint live theme'],
+    [$page, "\$initialBoardTheme = 'royal-wooden-3d';", 'server theme default'],
+    [$page, 'data-board-theme="royal-wooden-3d"', 'first-paint live theme'],
     [$preference, "const THEME = 'royal-wooden-3d';", 'active Royal Wooden theme priority'],
     [$preference, 'persistRoyalTheme()', 'theme persistence'],
     [$preference, 'board-transition-fix.css?v=20260804-1', 'board parity stylesheet loader'],
