@@ -22,8 +22,8 @@ $checks = [
     [$transitionCss, 'width:min(calc(100vw - 10px),480px) !important', 'mobile width-driven live board'],
     [$transitionCss, 'height:auto !important', 'mobile page scrolling instead of board shrinking'],
     [$index, 'board-preferences.js?v=20260804-1', 'lobby preference cache key'],
-    [$page, 'board-preferences.js?v=20260804-1', 'live preference cache key'],
-    [$session, 'quick-play.js?v=20260809-3', 'Quick Play cache key'],
+    [$page, 'board-preferences.js?v=20260811-shared-board-1', 'live preference cache key'],
+    [$session, 'quick-play.js?v=20260811-recovery-1', 'Quick Play cache key'],
 ];
 foreach ($checks as [$source, $needle, $label]) {
     if (!str_contains((string) $source, $needle)) {

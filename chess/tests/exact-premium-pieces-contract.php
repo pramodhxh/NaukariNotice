@@ -28,8 +28,8 @@ $checks = [
     [$online, 'boardThemeObserver', 'live theme switch'],
     [$quick, "pieceRenderer.create(token, { extraClass:'quick-play-piece' })", 'waiting pieces'],
     [$quick, 'quickPlayThemeObserver', 'waiting theme switch'],
-    [$page, 'piece-assets.js?v=20260804-3', 'online base renderer loader'],
-    [$session, 'piece-assets.js?v=20260804-3', 'waiting base renderer loader'],
+    [$page, 'piece-assets.js?v=20260811-recovery-1', 'online base renderer loader'],
+    [$session, 'piece-assets.js?v=20260811-recovery-1', 'waiting base renderer loader'],
     [$settings, 'quick-play-v2-pieces.js?v=20260808-contained-1', 'Quick Play v2 renderer loader'],
     [$compact, '.online-opponent-alert-compact[hidden]', 'hidden reconnect banner'],
 ];

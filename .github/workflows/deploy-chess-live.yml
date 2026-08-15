@@ -74,17 +74,18 @@ jobs:
           php chess/tests/live-move-preview-test.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
-          grep -Fq 'player-session.js?v=20260804-2' chess/index.php
-          grep -Fq 'quick-play-stability.js?v=20260804-2' chess/includes/board-settings.php
-          grep -Fq 'piece-theme-bridge.js?v=20260804-8' chess/includes/board-settings.php
-          grep -Fq "NNChessPieceThemeBridge?.version === '20260804-2'" chess/assets/js/piece-theme-bridge.js
-          grep -Fq "pieceAsset = 'approved-3d-svg'" chess/assets/js/piece-theme-bridge.js
-          grep -Fq "viewBox:'0 0 100 116'" chess/assets/js/piece-theme-bridge.js
-          grep -Fq "svg.style.display = 'block'" chess/assets/js/piece-theme-bridge.js
-          grep -Fq "svg.style.width = '92%'" chess/assets/js/piece-theme-bridge.js
-          grep -Fq "svg.style.height = '92%'" chess/assets/js/piece-theme-bridge.js
-          ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-theme-bridge.js
-          ! grep -Fq 'clipped-reference-sprite' chess/assets/js/piece-theme-bridge.js
+          grep -Fq 'player-session.js?v=20260811-recovery-1' chess/index.php
+          grep -Fq 'quick-play-v2-pieces.js?v=20260808-contained-1' chess/includes/board-settings.php
+          grep -Fq 'quick-play-v2.js?v=20260805-1' chess/includes/board-settings.php
+          grep -Fq 'piece-assets.js?v=20260811-recovery-1' chess/assets/js/player-session.js
+          grep -Fq 'quick-play.js?v=20260811-recovery-1' chess/assets/js/player-session.js
+          grep -Fq 'piece-assets.js?v=20260811-recovery-1' chess/play-online.php
+          grep -Fq "version:'20260804-reference-sprite-1'" chess/assets/js/piece-assets.js
+          grep -Fq "visual.dataset.pieceAsset = 'approved-reference-sprite'" chess/assets/js/piece-assets.js
+          grep -Fq "visual.style.backgroundSize = '600% 200%'" chess/assets/js/piece-assets.js
+          grep -Fq 'window.NNChessPieces' chess/assets/js/piece-assets.js
+          ! grep -Fq 'approved-piece-sprite-source' chess/assets/js/piece-assets.js
+          ! grep -Fq 'clipped-reference-sprite' chess/assets/js/piece-assets.js
           grep -Fq 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
           grep -Fq 'CHESS_FRIEND_STALE_WAITING_SECONDS = 120' chess/includes/friend-tables.php
           grep -Fq 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
@@ -169,18 +170,16 @@ jobs:
             return 1
           }
 
-          verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260804-2'
-          verify_url 'https://naukarinotice.in/chess/' 'piece-theme-bridge.js?v=20260804-8'
-          verify_url 'https://naukarinotice.in/chess/assets/js/quick-play-stability.js' "NNQuickPlayStability?.version === '20260804-2'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "NNChessPieceThemeBridge?.version === '20260804-2'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "pieceAsset = 'approved-3d-svg'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "viewBox:'0 0 100 116'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "svg.style.display = 'block'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260804-6'
+          verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260811-recovery-1'
+          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'piece-assets.js?v=20260811-recovery-1'
+          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260811-recovery-1'
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "version:'20260804-reference-sprite-1'"
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "visual.dataset.pieceAsset = 'approved-reference-sprite'"
+          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "visual.style.backgroundSize = '600% 200%'"
           verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function previewByFrom()'
           verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function viewerCanSubmitMove'
 
-          renderer="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?deploy=${GITHUB_SHA}-final")"
+          renderer="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/chess/assets/js/piece-assets.js?deploy=${GITHUB_SHA}-final")"
           if printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
             echo '::error::Live renderer contains the old blank-prone clipped image path.'
             exit 1

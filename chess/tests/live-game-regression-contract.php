@@ -31,7 +31,7 @@ $checks = [
     ['gameplay', "'previewMoves' =>", 'serialized live move previews'],
     ['gameplay', 'INTERVAL 3 SECOND', 'throttled game presence writes'],
     ['page', 'online-game.js?v=20260815-move-preview-1', 'JavaScript cache bump'],
-    ['page', 'online-compact.css?v=20260804-3', 'CSS cache bump'],
+    ['page', 'online-compact.css?v=20260811-captured-align-2', 'CSS cache bump'],
 ];
 
 foreach ($checks as [$file, $needle, $label]) {
