@@ -162,7 +162,8 @@ jobs:
             local url="$1"
             local marker="$2"
             for attempt in $(seq 1 12); do
-              if curl -sSL --connect-timeout 12 --max-time 35 "${url}?deploy=${GITHUB_SHA}-${attempt}" | grep -Fq "$marker"; then
+              if curl -sSL --connect-timeout 12 --max-time 35 -o /tmp/nn-chess-live-marker.txt "${url}?deploy=${GITHUB_SHA}-${attempt}" \
+                && grep -Fq "$marker" /tmp/nn-chess-live-marker.txt; then
                 echo "Verified live marker: $url"
                 return 0
               fi
