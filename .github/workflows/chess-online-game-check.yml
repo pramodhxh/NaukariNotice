@@ -55,7 +55,7 @@ jobs:
           node --check chess/assets/js/quick-play-stability.js
           node --check chess/assets/js/piece-theme-bridge.js
           node --check chess/assets/js/piece-assets.js
-          node --check chess/assets/js/online-game.js
+          node --check chess/assets/js/online-game-20260815-preview-2.js
           node --check chess/assets/js/quick-play.js
           node --check chess/assets/js/player-session.js
           node --check chess/tests/compact-quick-play-ui-test.js
@@ -82,7 +82,7 @@ jobs:
           NODE_PATH=/tmp/nn-quick-play-test/node_modules node chess/tests/quick-play-stability-ui-test.js
           grep -q 'CREATE TABLE IF NOT EXISTS chess_game_runtime' chess/migrations/007_complete_online_gameplay.sql
           grep -q 'Quick Play Again' chess/play-online.php
-          grep -q "action:'move'" chess/assets/js/online-game.js
+          grep -q "action:'move'" chess/assets/js/online-game-20260815-preview-2.js
           grep -q 'quick-play-v2-pieces.js?v=20260808-contained-1' chess/includes/board-settings.php
           grep -q 'quick-play-v2.js?v=20260805-1' chess/includes/board-settings.php
           grep -q 'connectLifecycleObservers' chess/assets/js/quick-play-stability.js
@@ -116,6 +116,7 @@ jobs:
           cp chess/assets/js/piece-theme-bridge.js package/chess/assets/js/
           cp chess/assets/js/piece-assets.js package/chess/assets/js/
           cp chess/assets/js/online-game.js package/chess/assets/js/
+          cp chess/assets/js/online-game-20260815-preview-2.js package/chess/assets/js/
           cp chess/assets/js/quick-play.js package/chess/assets/js/
           cp chess/assets/js/player-session.js package/chess/assets/js/
           cp chess/includes/board-settings.php package/chess/includes/

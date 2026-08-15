@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $files = [
-    'js' => file_get_contents($root . '/assets/js/online-game.js'),
+    'js' => file_get_contents($root . '/assets/js/online-game-20260815-preview-2.js'),
     'css' => file_get_contents($root . '/assets/css/online-compact.css'),
     'gameplay' => file_get_contents($root . '/includes/gameplay.php'),
     'page' => file_get_contents($root . '/play-online.php'),
@@ -30,7 +30,7 @@ $checks = [
     ['gameplay', 'chessGameplayPreviewMoves', 'both-color live move previews'],
     ['gameplay', "'previewMoves' =>", 'serialized live move previews'],
     ['gameplay', 'INTERVAL 3 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260815-move-preview-2', 'JavaScript cache bump'],
+    ['page', 'online-game-20260815-preview-2.js', 'cache-safe JavaScript asset'],
     ['page', 'online-compact.css?v=20260811-captured-align-2', 'CSS cache bump'],
 ];
 

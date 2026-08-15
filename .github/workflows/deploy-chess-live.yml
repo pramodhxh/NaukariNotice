@@ -15,6 +15,7 @@ on:
       - 'chess/assets/js/player-session.js'
       - 'chess/assets/js/quick-play.js'
       - 'chess/assets/js/online-game.js'
+      - 'chess/assets/js/online-game-20260815-preview-2.js'
       - 'chess/includes/board-settings.php'
       - 'chess/includes/friend-tables.php'
       - 'chess/includes/gameplay.php'
@@ -68,7 +69,7 @@ jobs:
           node --check chess/assets/js/piece-assets.js
           node --check chess/assets/js/player-session.js
           node --check chess/assets/js/quick-play.js
-          node --check chess/assets/js/online-game.js
+          node --check chess/assets/js/online-game-20260815-preview-2.js
           php chess/tests/presence-stabilization-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
@@ -93,9 +94,9 @@ jobs:
           grep -Fq "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -Fq 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
           grep -Fq 'chessGameplayPreviewMoves' chess/includes/gameplay.php
-          grep -Fq 'function previewByFrom()' chess/assets/js/online-game.js
-          grep -Fq 'function viewerCanSubmitMove' chess/assets/js/online-game.js
-          grep -Fq 'online-game.js?v=20260815-move-preview-2' chess/play-online.php
+          grep -Fq 'function previewByFrom()' chess/assets/js/online-game-20260815-preview-2.js
+          grep -Fq 'function viewerCanSubmitMove' chess/assets/js/online-game-20260815-preview-2.js
+          grep -Fq 'online-game-20260815-preview-2.js' chess/play-online.php
           npm install --prefix /tmp/nn-live-preview-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-live-preview-test/node_modules node chess/tests/live-game-interaction-ui-test.js
 
@@ -146,6 +147,7 @@ jobs:
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/player-session.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/quick-play.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/online-game.js
+          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/online-game-20260815-preview-2.js
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/board-settings.php
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/friend-tables.php
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/gameplay.php
@@ -172,8 +174,8 @@ jobs:
           }
 
           verify_url 'https://naukarinotice.in/chess/play-online.php' 'content="20260815-move-preview-2"'
-          verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function previewByFrom()'
-          verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function viewerCanSubmitMove'
+          verify_url 'https://naukarinotice.in/chess/assets/js/online-game-20260815-preview-2.js' 'function previewByFrom()'
+          verify_url 'https://naukarinotice.in/chess/assets/js/online-game-20260815-preview-2.js' 'function viewerCanSubmitMove'
 
           status="$(curl -sS --connect-timeout 15 --max-time 45 -o /tmp/quick-play-live.json -w '%{http_code}' 'https://naukarinotice.in/chess/api/v1/quick-play.php?deploy='"$GITHUB_SHA")"
           if [ "$status" -ge 500 ] || [ "$status" = '000' ]; then

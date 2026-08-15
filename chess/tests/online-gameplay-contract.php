@@ -7,7 +7,7 @@ $files = [
     'gameplay' => $root . '/includes/gameplay.php',
     'api' => $root . '/api/v1/game.php',
     'page' => $root . '/play-online.php',
-    'client' => $root . '/assets/js/online-game.js',
+    'client' => $root . '/assets/js/online-game-20260815-preview-2.js',
     'style' => $root . '/assets/css/online-game.css',
     'migration' => $root . '/migrations/007_complete_online_gameplay.sql',
     'rooms' => $root . '/includes/rooms.php',
@@ -50,7 +50,7 @@ $requirements = [
         'chessApiRequireCsrf' => 'CSRF protection',
     ],
     'page' => [
-        'online-game.js' => 'online board controller',
+        'online-game-20260815-preview-2.js' => 'online board controller',
         'promotionModal' => 'promotion choice',
         'resultModal' => 'match result screen',
         'claimDisconnect' => 'disconnect result UI',

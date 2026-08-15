@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
 const pieceAssetsScript = fs.readFileSync(path.join(root, 'assets/js/piece-assets.js'), 'utf8');
-const script = fs.readFileSync(path.join(root, 'assets/js/online-game.js'), 'utf8');
+const script = fs.readFileSync(path.join(root, 'assets/js/online-game-20260815-preview-2.js'), 'utf8');
 
 const html = `<!doctype html><html><body class="online-game-body" data-board-theme="royal-wooden-3d">
 <div class="online-main" style="width:390px;height:720px">
