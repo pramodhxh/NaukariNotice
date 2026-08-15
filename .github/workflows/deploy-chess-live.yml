@@ -18,6 +18,7 @@ on:
       - 'chess/includes/board-settings.php'
       - 'chess/includes/friend-tables.php'
       - 'chess/includes/gameplay.php'
+      - 'chess/tests/**'
       - '.github/workflows/deploy-chess-live.yml'
 
 permissions:
