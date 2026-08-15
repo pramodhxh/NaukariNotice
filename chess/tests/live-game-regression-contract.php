@@ -30,7 +30,7 @@ $checks = [
     ['gameplay', 'chessGameplayPreviewMoves', 'both-color live move previews'],
     ['gameplay', "'previewMoves' =>", 'serialized live move previews'],
     ['gameplay', 'INTERVAL 3 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260815-move-preview-1', 'JavaScript cache bump'],
+    ['page', 'online-game.js?v=20260815-move-preview-2', 'JavaScript cache bump'],
     ['page', 'online-compact.css?v=20260811-captured-align-2', 'CSS cache bump'],
 ];
 

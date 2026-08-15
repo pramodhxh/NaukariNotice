@@ -1142,6 +1142,7 @@ function renderBoard() {
         } finally {
             runtime.busy = false;
             boardElement.classList.remove('is-submitting');
+            renderBoard();
             renderActions();
             if (runtime.connected) setBoardLock('');
             if (needsResync) await fetchState(true);

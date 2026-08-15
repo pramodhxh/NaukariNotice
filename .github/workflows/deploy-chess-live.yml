@@ -95,7 +95,7 @@ jobs:
           grep -Fq 'chessGameplayPreviewMoves' chess/includes/gameplay.php
           grep -Fq 'function previewByFrom()' chess/assets/js/online-game.js
           grep -Fq 'function viewerCanSubmitMove' chess/assets/js/online-game.js
-          grep -Fq 'online-game.js?v=20260815-move-preview-1' chess/play-online.php
+          grep -Fq 'online-game.js?v=20260815-move-preview-2' chess/play-online.php
           npm install --prefix /tmp/nn-live-preview-test jsdom@24 --no-save --no-package-lock
           NODE_PATH=/tmp/nn-live-preview-test/node_modules node chess/tests/live-game-interaction-ui-test.js
 
