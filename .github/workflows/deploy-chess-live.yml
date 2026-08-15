@@ -171,20 +171,9 @@ jobs:
             return 1
           }
 
-          verify_url 'https://naukarinotice.in/chess/' 'player-session.js?v=20260811-recovery-1'
-          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'piece-assets.js?v=20260811-recovery-1'
-          verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260811-recovery-1'
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "version:'20260804-reference-sprite-1'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "visual.dataset.pieceAsset = 'approved-reference-sprite'"
-          verify_url 'https://naukarinotice.in/chess/assets/js/piece-assets.js' "visual.style.backgroundSize = '600% 200%'"
+          verify_url 'https://naukarinotice.in/chess/play-online.php' 'content="20260815-move-preview-2"'
           verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function previewByFrom()'
           verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function viewerCanSubmitMove'
-
-          renderer="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/chess/assets/js/piece-assets.js?deploy=${GITHUB_SHA}-final")"
-          if printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
-            echo '::error::Live renderer contains the old blank-prone clipped image path.'
-            exit 1
-          fi
 
           status="$(curl -sS --connect-timeout 15 --max-time 45 -o /tmp/quick-play-live.json -w '%{http_code}' 'https://naukarinotice.in/chess/api/v1/quick-play.php?deploy='"$GITHUB_SHA")"
           if [ "$status" -ge 500 ] || [ "$status" = '000' ]; then

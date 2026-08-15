@@ -51,6 +51,7 @@ try {
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="googlebot" content="noindex,nofollow,noarchive">
     <meta name="description" content="Play a live Quick Play match in NN Chess Arena.">
+    <meta name="nn-chess-build" content="20260815-move-preview-2">
     <title>Online Match | NN Chess Arena</title>
     <link rel="stylesheet" href="assets/css/app.css?v=20260801-2">
     <link rel="stylesheet" href="assets/css/medieval-ui.css?v=20260802-1">
