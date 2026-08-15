@@ -253,8 +253,8 @@ function abortSyncRequest() {
     }
 
     function selectionIsLegal(selection, data) {
-        if (!selection || !data || data.status !== 'active' || data.viewerColor !== data.turn) return false;
-        return (data.legalMoves || []).some(move => move.from === selection);
+        if (!selection || !data || data.status !== 'active') return false;
+        return previewMoves(data).some(move => move.from === selection);
     }
 
     function positionChanged(previous, next) {
@@ -305,14 +305,38 @@ function abortSyncRequest() {
         return ranks.flatMap(rank => displayFiles.map(file => file + rank));
     }
 
-    function legalByFrom() {
+    function previewMoves(data = runtime.data) {
+        const grouped = data?.previewMoves;
+        if (Array.isArray(grouped)) return grouped;
+        if (grouped && typeof grouped === 'object') {
+            return ['white','black'].flatMap(color => Array.isArray(grouped[color]) ? grouped[color] : []);
+        }
+        return Array.isArray(data?.legalMoves) ? data.legalMoves : [];
+    }
+
+    function movesByFrom(moves) {
         const map = new Map();
-        for (const move of runtime.data?.legalMoves || []) {
+        for (const move of moves || []) {
             const list = map.get(move.from) || [];
             list.push(move);
             map.set(move.from, list);
         }
         return map;
+    }
+
+    function previewByFrom() {
+        return movesByFrom(previewMoves());
+    }
+
+    function legalByFrom() {
+        return movesByFrom(runtime.data?.legalMoves || []);
+    }
+
+    function viewerCanSubmitMove(data = runtime.data) {
+        return Boolean(data
+            && data.viewerRole !== 'spectator'
+            && data.canMove === true
+            && data.viewerColor === data.turn);
     }
 
     function findKingSquare(board, color) {
@@ -347,8 +371,9 @@ function renderBoard() {
         const data = runtime.data;
         if (!data) return;
         const board = runtime.optimisticBoard || parseFen(data.fen);
-        const byFrom = legalByFrom();
-        const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
+        const previewMap = previewByFrom();
+        const legalMap = legalByFrom();
+        const selectedMoves = runtime.selected ? previewMap.get(runtime.selected) || [] : [];
         const legalTargets = new Set(selectedMoves.map(move => move.to));
         const captureTargets = new Set(selectedMoves.filter(move => move.capture).map(move => move.to));
         // Last-move state is server-authoritative. Optimistic board movement may render
@@ -356,8 +381,8 @@ function renderBoard() {
         const lastFrom = data.lastMove?.from || '';
         const lastTo = data.lastMove?.to || '';
         const checkedKing = data.inCheck ? findKingSquare(board, data.turn) : '';
-        const canInteract = data.status === 'active' && runtime.connected && !runtime.busy
-            && data.viewerColor === data.turn && (data.legalMoves || []).length > 0;
+        const canPreview = data.status === 'active' && runtime.connected && !runtime.busy
+            && previewMoves(data).length > 0;
 
         boardElement.replaceChildren();
         displaySquares().forEach((squareName, index) => {
@@ -406,21 +431,19 @@ function renderBoard() {
                 label.textContent = squareName[0];
                 square.appendChild(label);
             }
-            square.disabled = !canInteract;
-            square.addEventListener('click', () => handleSquare(squareName, piece, byFrom));
+            square.disabled = !canPreview;
+            square.addEventListener('click', () => handleSquare(squareName, piece, previewMap, legalMap));
             boardElement.appendChild(square);
         });
     }
 
-    function handleSquare(squareName, piece, byFrom) {
+    function handleSquare(squareName, piece, previewMap, legalMap) {
         const data = runtime.data;
         if (!data || runtime.busy || !runtime.connected || data.status !== 'active') return;
-        if (data.viewerColor !== data.turn) {
-            showNotice('⏳', 'Opponent Turn', 'Wait for your opponent to make a move.');
-            return;
-        }
-        const selectedMoves = runtime.selected ? byFrom.get(runtime.selected) || [] : [];
-        const destinationMoves = selectedMoves.filter(move => move.to === squareName);
+        const selectedLegalMoves = viewerCanSubmitMove(data) && runtime.selected
+            ? legalMap.get(runtime.selected) || []
+            : [];
+        const destinationMoves = selectedLegalMoves.filter(move => move.to === squareName);
         if (destinationMoves.length) {
             const promotions = destinationMoves.filter(move => move.promotion);
             if (promotions.length > 1) {
@@ -431,13 +454,14 @@ function renderBoard() {
             submitMove(runtime.selected, squareName, destinationMoves[0].promotion || null);
             return;
         }
-        const ownPiece = piece && pieceColor(piece) === data.viewerColor;
-        if (ownPiece && byFrom.has(squareName)) {
+        if (piece && previewMap.has(squareName)) {
             runtime.selected = squareName;
             renderBoard();
             window.NNSound?.play?.('click');
             return;
         }
+        const selectedPreviewMoves = runtime.selected ? previewMap.get(runtime.selected) || [] : [];
+        if (selectedPreviewMoves.some(move => move.to === squareName)) return;
         runtime.selected = '';
         renderBoard();
     }
@@ -1086,6 +1110,12 @@ function renderBoard() {
 
     async function submitMove(from, to, promotion = null) {
         if (runtime.busy || !runtime.data) return;
+        const legalMove = (runtime.data.legalMoves || []).find(move =>
+            move.from === from
+            && move.to === to
+            && String(move.promotion || '') === String(promotion || '')
+        );
+        if (!viewerCanSubmitMove(runtime.data) || !legalMove) return;
         abortSyncRequest();
         runtime.busy = true;
         runtime.optimisticBoard = optimisticBoardForMove(from, to, promotion);

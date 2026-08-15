@@ -44,6 +44,7 @@ jobs:
           php -l chess/tests/online-gameplay-contract.php
           php -l chess/tests/compact-quick-play-ui-contract.php
           php -l chess/tests/live-game-regression-contract.php
+          php -l chess/tests/live-move-preview-test.php
           php -l chess/tests/exact-premium-pieces-contract.php
           php -l chess/tests/quick-play-theme-continuity-contract.php
           php -l chess/tests/presence-stabilization-contract.php
@@ -69,6 +70,7 @@ jobs:
           php chess/tests/online-gameplay-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
+          php chess/tests/live-move-preview-test.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
           php chess/tests/presence-stabilization-contract.php

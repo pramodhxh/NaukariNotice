@@ -46,7 +46,7 @@ window.NNOnlineGameConfig = { gameId: '11111111-1111-4111-8111-111111111111', cs
 const baseState = {
   gameId: window.NNOnlineGameConfig.gameId,
   status: 'active', result: 'none', termination: '', outcome: 'active',
-  viewerColor: 'white', turn: 'white',
+  viewerRole: 'player', viewerColor: 'white', canMove: true, turn: 'white',
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   version: 1, serverTime: '2026-08-04 00:00:00.000', baseMinutes: 10,
   incrementSeconds: 0, moveTimeSeconds: 90, coinStake: 100,
@@ -61,15 +61,27 @@ const baseState = {
     { from: 'e2', to: 'e3', promotion: null, capture: false, castle: null },
     { from: 'e2', to: 'e4', promotion: null, capture: false, castle: null }
   ],
+  previewMoves: {
+    white: [
+      { from: 'e2', to: 'e3', promotion: null, capture: false, castle: null },
+      { from: 'e2', to: 'e4', promotion: null, capture: false, castle: null }
+    ],
+    black: [
+      { from: 'e7', to: 'e6', promotion: null, capture: false, castle: null },
+      { from: 'e7', to: 'e5', promotion: null, capture: false, castle: null }
+    ]
+  },
   drawOffer: null, opponentOnline: true, opponentPresenceAgeSeconds: 0,
   disconnectGraceSeconds: 60, csrfToken: 'csrf'
 };
 
 let currentState = structuredClone(baseState);
 let pendingMoveResolve = null;
+let moveRequestCount = 0;
 window.fetch = async (_url, options = {}) => {
   const body = options.body ? JSON.parse(options.body) : {};
   if (body.action === 'move') {
+    moveRequestCount += 1;
     return await new Promise(resolve => {
       pendingMoveResolve = () => resolve({
         ok: true,
@@ -115,6 +127,13 @@ function isVisiblePremiumPiece(piece, key) {
   const pawn = square('e2').querySelector('[data-piece-key="wp"]');
   assert(isVisiblePremiumPiece(pawn, 'wp'), 'approved premium pawn was not rendered');
 
+  square('e7').click();
+  assert(square('e7').classList.contains('selected'), 'current player could not preview the opposite color');
+  assert(square('e6').classList.contains('legal') && square('e5').classList.contains('legal'), 'opposite-color preview targets were not shown');
+  square('e5').click();
+  await wait(5);
+  assert(moveRequestCount === 0, 'read-only opposite-color preview submitted a move');
+
   square('e2').click();
   assert(square('e2').classList.contains('selected'), 'piece selection was not immediate');
   assert(square('e3').classList.contains('legal') && square('e4').classList.contains('legal'), 'legal targets were not shown immediately');
@@ -131,19 +150,35 @@ function isVisiblePremiumPiece(piece, key) {
   assert(!optimisticOrigin, 'optimistic move left the pawn on e2');
   assert(isVisiblePremiumPiece(optimisticPawn, 'wp'), 'optimistic move did not place the premium pawn on e4');
   assert(window.document.getElementById('chessboard').classList.contains('is-submitting'), 'move pending indicator missing');
+  assert(moveRequestCount === 1, 'the current-turn player move was not submitted exactly once');
 
   currentState = {
     ...structuredClone(baseState),
-    turn: 'black', version: 2,
+    turn: 'black', canMove: false, version: 2,
     fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
     serverTime: '2026-08-04 00:00:01.000',
     moves: [{ from: 'e2', to: 'e4', san: 'e4' }],
     lastMove: { from: 'e2', to: 'e4', san: 'e4' },
-    legalMoves: [], opponentOnline: false, opponentPresenceAgeSeconds: 22
+    legalMoves: [],
+    previewMoves: {
+      white: [{ from: 'e4', to: 'e5', promotion: null, capture: false, castle: null }],
+      black: [
+        { from: 'e7', to: 'e6', promotion: null, capture: false, castle: null },
+        { from: 'e7', to: 'e5', promotion: null, capture: false, castle: null }
+      ]
+    },
+    opponentOnline: false, opponentPresenceAgeSeconds: 22
   };
   pendingMoveResolve();
   await wait(35);
   assert(window.document.getElementById('opponentAlert').hidden, 'one stale presence sample should not show reconnecting');
+
+  square('e7').click();
+  assert(square('e7').classList.contains('selected'), 'waiting opponent could not inspect the current player piece');
+  assert(square('e5').classList.contains('legal'), 'waiting-opponent preview target was not shown');
+  square('e5').click();
+  await wait(5);
+  assert(moveRequestCount === 1, 'waiting-opponent preview submitted an unauthorized move');
 
   window.document.getElementById('onlineRefresh').click();
   await wait(30);
@@ -153,6 +188,21 @@ function isVisiblePremiumPiece(piece, key) {
   window.document.getElementById('onlineRefresh').click();
   await wait(30);
   assert(window.document.getElementById('opponentAlert').hidden, 'fresh opponent heartbeat did not clear reconnecting');
+
+  currentState = {
+    ...currentState,
+    viewerRole: 'spectator', viewerColor: null, canMove: false,
+    version: 3, serverTime: '2026-08-04 00:00:03.000'
+  };
+  window.document.getElementById('onlineRefresh').click();
+  await wait(30);
+  square('e4').click();
+  assert(square('e4').classList.contains('selected') && square('e5').classList.contains('legal'), 'spectator could not preview White moves');
+  square('e7').click();
+  assert(square('e7').classList.contains('selected') && square('e6').classList.contains('legal'), 'spectator could not preview Black moves');
+  square('e5').click();
+  await wait(5);
+  assert(moveRequestCount === 1, 'spectator preview submitted an unauthorized move');
 
   dom.window.close();
   console.log('Live game interaction UI test: PASS');

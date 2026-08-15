@@ -13,6 +13,8 @@ $files = [
 $checks = [
     ['js', 'optimisticBoardForMove', 'optimistic move rendering'],
     ['js', 'selectionIsLegal', 'selection persistence'],
+    ['js', 'previewByFrom', 'read-only move preview map'],
+    ['js', 'viewerCanSubmitMove', 'client move-permission boundary'],
     ['js', 'opponentOfflineSamples', 'presence hysteresis'],
     ['js', "boardElement.classList.add('is-submitting')", 'instant move pending state'],
     ['js', 'piece-${pieceNames', 'theme-ready piece classes'],
@@ -25,8 +27,10 @@ $checks = [
     ['js', 'schedulePoll(5000)', 'hidden WebView visibility recovery'],
     ['db', "SET time_zone = '+00:00'", 'UTC database session'],
     ['gameplay', 'Normal syncs are read-mostly and must not lock the game row', 'non-blocking sync'],
+    ['gameplay', 'chessGameplayPreviewMoves', 'both-color live move previews'],
+    ['gameplay', "'previewMoves' =>", 'serialized live move previews'],
     ['gameplay', 'INTERVAL 3 SECOND', 'throttled game presence writes'],
-    ['page', 'online-game.js?v=20260809-lifecycle-1', 'JavaScript cache bump'],
+    ['page', 'online-game.js?v=20260815-move-preview-1', 'JavaScript cache bump'],
     ['page', 'online-compact.css?v=20260804-3', 'CSS cache bump'],
 ];
 

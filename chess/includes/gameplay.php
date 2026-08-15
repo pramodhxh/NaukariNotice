@@ -652,6 +652,43 @@ function chessGameplayLegalMoves(array $game, int $userId): array
     );
 }
 
+/**
+ * Read-only move exploration for live-match players and spectators.
+ *
+ * Each side is evaluated as if it were to move from the displayed position.
+ * En-passant belongs only to the real side to move, and hypothetical previews
+ * must never expose an invalid king-capture target.
+ *
+ * @return array{white:list<array<string,mixed>>,black:list<array<string,mixed>>}
+ */
+function chessGameplayPreviewMoves(array $game): array
+{
+    $preview = ['white' => [], 'black' => []];
+    if ((string) $game['status'] !== 'active') {
+        return $preview;
+    }
+
+    $position = chessEngineParseFen((string) $game['current_fen']);
+    $realTurn = (string) $position['turn'];
+    foreach (['white' => 'w', 'black' => 'b'] as $color => $engineColor) {
+        $previewPosition = $position;
+        $previewPosition['turn'] = $engineColor;
+        if ($engineColor !== $realTurn) {
+            $previewPosition['enPassant'] = null;
+        }
+        $moves = array_filter(
+            chessEngineLegalMoves($previewPosition),
+            static fn(array $move): bool => strtolower((string) ($move['captured'] ?? '')) !== 'k'
+        );
+        $preview[$color] = array_map(
+            static fn(array $move): array => chessEngineSerializeMove($move),
+            array_values($moves)
+        );
+    }
+
+    return $preview;
+}
+
 function chessGameplayOutcome(array $game, int $userId): string
 {
     if ((string) $game['status'] === 'active') {
@@ -692,6 +729,12 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId, ?str
         $statusDetails = chessEngineStatus(chessEngineParseFen((string) $game['current_fen']));
     } catch (Throwable) {
     }
+    $previewMoves = chessGameplayPreviewMoves($game);
+    $legalMoves = !$isSpectator
+        && (string) $game['status'] === 'active'
+        && $viewerColor === (string) $game['turn']
+        ? $previewMoves[$viewerColor]
+        : [];
     $drawOfferBy = (int) ($game['draw_offer_by'] ?? 0);
     $drawOffer = null;
     if (!$isSpectator && $drawOfferBy > 0 && (string) $game['status'] === 'active') {
@@ -763,7 +806,8 @@ function chessGameplaySerialize(mysqli $database, array $game, int $userId, ?str
         'moves' => $moves,
         'lastMove' => $lastMove,
         'capturedPieces' => chessGameplayCapturedPieces($database, $game),
-        'legalMoves' => $isSpectator ? [] : chessGameplayLegalMoves($game, $userId),
+        'legalMoves' => $legalMoves,
+        'previewMoves' => $previewMoves,
         'drawOffer' => $drawOffer,
         'presence' => chessGamePresenceList($database, (int) $game['id']),
         'chatEnabled' => chessGamePresenceSchemaReady($database)

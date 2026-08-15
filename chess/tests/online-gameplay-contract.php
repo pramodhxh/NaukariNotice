@@ -38,6 +38,8 @@ $requirements = [
         'claim_disconnect' => 'disconnect result claim',
         'draw_agreement' => 'draw agreement',
         'state_version' => 'concurrent move protection',
+        'chessGameplayPreviewMoves' => 'read-only move previews for both colors',
+        "'previewMoves' =>" => 'preview moves in the live state response',
         'SELECT game_id FROM chess_game_runtime LIMIT 0' => 'migration-only runtime schema validation',
     ],
     'api' => [
@@ -59,6 +61,8 @@ $requirements = [
         'moveTimeRemainingMs' => 'per-move clock',
         'drawResponseModal' => 'draw response workflow',
         "performAction('resign'" => 'resign workflow',
+        'previewByFrom' => 'spectator and opponent move previews',
+        'viewerCanSubmitMove' => 'client move submission boundary',
     ],
     'rooms' => [
         'CHESS_UNTOUCHED_HANDOFF_STALE_SECONDS' => 'stale placeholder grace period',

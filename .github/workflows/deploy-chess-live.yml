@@ -7,12 +7,14 @@ on:
       - main
     paths:
       - 'chess/index.php'
+      - 'chess/play-online.php'
       - 'chess/api/v1/quick-play.php'
       - 'chess/assets/js/quick-play-stability.js'
       - 'chess/assets/js/piece-assets.js'
       - 'chess/assets/js/piece-theme-bridge.js'
       - 'chess/assets/js/player-session.js'
       - 'chess/assets/js/quick-play.js'
+      - 'chess/assets/js/online-game.js'
       - 'chess/includes/board-settings.php'
       - 'chess/includes/friend-tables.php'
       - 'chess/includes/gameplay.php'
@@ -54,18 +56,22 @@ jobs:
         run: |
           set -euo pipefail
           php -l chess/index.php
+          php -l chess/play-online.php
           php -l chess/api/v1/quick-play.php
           php -l chess/includes/board-settings.php
           php -l chess/includes/friend-tables.php
           php -l chess/includes/gameplay.php
+          php -l chess/tests/live-move-preview-test.php
           node --check chess/assets/js/quick-play-stability.js
           node --check chess/assets/js/piece-theme-bridge.js
           node --check chess/assets/js/piece-assets.js
           node --check chess/assets/js/player-session.js
           node --check chess/assets/js/quick-play.js
+          node --check chess/assets/js/online-game.js
           php chess/tests/presence-stabilization-contract.php
           php chess/tests/compact-quick-play-ui-contract.php
           php chess/tests/live-game-regression-contract.php
+          php chess/tests/live-move-preview-test.php
           php chess/tests/exact-premium-pieces-contract.php
           php chess/tests/quick-play-theme-continuity-contract.php
           grep -Fq 'player-session.js?v=20260804-2' chess/index.php
@@ -84,6 +90,12 @@ jobs:
           grep -Fq 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
           grep -Fq "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -Fq 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php
+          grep -Fq 'chessGameplayPreviewMoves' chess/includes/gameplay.php
+          grep -Fq 'function previewByFrom()' chess/assets/js/online-game.js
+          grep -Fq 'function viewerCanSubmitMove' chess/assets/js/online-game.js
+          grep -Fq 'online-game.js?v=20260815-move-preview-1' chess/play-online.php
+          npm install --prefix /tmp/nn-live-preview-test jsdom@24 --no-save --no-package-lock
+          NODE_PATH=/tmp/nn-live-preview-test/node_modules node chess/tests/live-game-interaction-ui-test.js
 
       - name: Detect optional FTP credentials
         id: ftp
@@ -124,12 +136,14 @@ jobs:
           mkdir -p "$REMOTE_CHESS_DIR/assets/js"
           mkdir -p "$REMOTE_CHESS_DIR/includes"
           put -O "$REMOTE_CHESS_DIR" chess/index.php
+          put -O "$REMOTE_CHESS_DIR" chess/play-online.php
           put -O "$REMOTE_CHESS_DIR/api/v1" chess/api/v1/quick-play.php
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/quick-play-stability.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-assets.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/piece-theme-bridge.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/player-session.js
           put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/quick-play.js
+          put -O "$REMOTE_CHESS_DIR/assets/js" chess/assets/js/online-game.js
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/board-settings.php
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/friend-tables.php
           put -O "$REMOTE_CHESS_DIR/includes" chess/includes/gameplay.php
@@ -163,6 +177,8 @@ jobs:
           verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "viewBox:'0 0 100 116'"
           verify_url 'https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js' "svg.style.display = 'block'"
           verify_url 'https://naukarinotice.in/chess/assets/js/player-session.js' 'quick-play.js?v=20260804-6'
+          verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function previewByFrom()'
+          verify_url 'https://naukarinotice.in/chess/assets/js/online-game.js' 'function viewerCanSubmitMove'
 
           renderer="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/chess/assets/js/piece-theme-bridge.js?deploy=${GITHUB_SHA}-final")"
           if printf '%s' "$renderer" | grep -Fq 'approved-piece-sprite-source'; then
