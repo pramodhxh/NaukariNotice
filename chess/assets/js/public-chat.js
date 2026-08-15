@@ -1,10 +1,12 @@
 (() => {
     'use strict';
 
-    if (window.NNPublicChat?.__version === '20260809-chat-3') return;
+    const version = '20260815-chat-unread-1';
+    if (window.NNPublicChat?.__version === version) return;
 
     const endpoint = 'api/v1/public-chat.php';
     const pollIntervalMs = 3000;
+    const triggerSelector = '[data-feature-label="Messages"], [aria-label="Messages"], [data-nn-public-chat-trigger]';
     let panel = null;
     let list = null;
     let form = null;
@@ -19,8 +21,14 @@
     let hasOlderMessages = true;
     let isLoadingOlder = false;
     let pollTimer = 0;
+    let notificationTimer = 0;
+    let notificationBusy = false;
+    let notificationReady = false;
+    let notificationCursor = 0;
+    let unreadCount = 0;
     const messagePageSize = 10;
     const seenIds = new Set();
+    const notificationSeenIds = new Set();
 
     function addStyles() {
         if (document.getElementById('nnPublicChatStyles')) return;
@@ -45,10 +53,74 @@
             .nn-public-chat__input{width:100%;min-width:0;height:44px;border:1px solid rgba(255,219,132,.22);border-radius:13px;background:#0e0a07;color:#fff7e7;padding:0 13px;outline:none}.nn-public-chat__input:focus{border-color:#d6a640;box-shadow:0 0 0 3px rgba(214,166,64,.12)}
             .nn-public-chat__send{min-width:70px;border:0;border-radius:13px;padding:0 15px;background:linear-gradient(180deg,#d9ab43,#9b691c);color:#1a1005;font-weight:900;cursor:pointer}.nn-public-chat__send:disabled{opacity:.5;cursor:not-allowed}
             .nn-public-chat__login{margin:0 12px 12px;padding:10px 12px;border:1px solid rgba(255,219,132,.18);border-radius:12px;background:rgba(255,199,70,.07);color:#d7c5a4;font-size:11px;text-align:center}.nn-public-chat__login button{border:0;background:none;color:#ffd66d;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+            .nn-public-chat-trigger{position:relative!important;overflow:visible!important}
+            .nn-public-chat-trigger--unread{border-color:#ff5b5b!important;color:#fff!important;box-shadow:0 0 0 2px rgba(255,54,54,.3),0 0 18px rgba(255,38,38,.75)!important;animation:nn-public-chat-alert 1.15s ease-in-out infinite}
+            .nn-public-chat-unread{position:absolute;top:-7px;right:-7px;z-index:4;display:grid;min-width:19px;height:19px;padding:0 5px;place-items:center;border:2px solid #fff2e3;border-radius:999px;background:#d51f2b;color:#fff;font:800 10px/1 Arial,sans-serif;box-shadow:0 2px 7px rgba(0,0,0,.55);pointer-events:none}
+            .nn-public-chat-unread[hidden]{display:none!important}
+            @keyframes nn-public-chat-alert{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+            @media (prefers-reduced-motion:reduce){.nn-public-chat-trigger--unread{animation:none}}
             @media (min-width:700px){.nn-public-chat{place-items:center;padding:24px}.nn-public-chat__panel{height:min(680px,82vh)}}
             @media (max-width:699.98px){.nn-public-chat{place-items:start center;padding:8px 0 12px;background:rgba(8,7,5,.38);backdrop-filter:blur(1px)}.nn-public-chat__panel{width:92vw;max-width:460px;height:min(48dvh,520px);max-height:48dvh;border-radius:18px;border-left:1px solid rgba(255,219,132,.4);border-right:1px solid rgba(255,219,132,.4);border-bottom:1px solid rgba(255,219,132,.4)}.nn-public-chat__head{gap:8px;padding:10px 12px 8px}.nn-public-chat__head-icon{width:34px;height:34px;border-radius:10px;font-size:18px}.nn-public-chat__head-copy strong{font-size:15px}.nn-public-chat__list{padding:8px 10px}.nn-public-chat__message{grid-template-columns:32px minmax(0,1fr);gap:7px;margin-bottom:8px}.nn-public-chat__avatar{width:32px;height:32px}.nn-public-chat__bubble{padding:7px 9px}.nn-public-chat__meta{gap:5px;margin-bottom:3px}.nn-public-chat__status{min-height:20px;padding:4px 10px 0}.nn-public-chat__form{gap:6px;padding:6px 8px max(8px,env(safe-area-inset-bottom))}.nn-public-chat__input{height:38px;padding:0 10px}.nn-public-chat__send{min-width:62px;padding:0 11px}}
         `;
         document.head.appendChild(style);
+    }
+
+    function chatTriggers() {
+        return [...document.querySelectorAll(triggerSelector)].filter(button => {
+            if (!(button instanceof HTMLElement)) return false;
+            if (button.hasAttribute('data-nn-public-chat-trigger')) return true;
+            return button.dataset.featureLabel === 'Messages' || button.getAttribute('aria-label') === 'Messages';
+        });
+    }
+
+    function renderUnread() {
+        addStyles();
+        chatTriggers().forEach(button => {
+            button.setAttribute('data-nn-public-chat-trigger', 'true');
+            button.classList.add('nn-public-chat-trigger');
+            if (!button.dataset.nnPublicChatLabel) {
+                button.dataset.nnPublicChatLabel = button.getAttribute('aria-label') || 'Messages';
+            }
+            let badge = button.querySelector(':scope > .nn-public-chat-unread');
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'nn-public-chat-unread';
+                badge.setAttribute('aria-hidden', 'true');
+                button.appendChild(badge);
+            }
+            const hasUnread = unreadCount > 0;
+            badge.hidden = !hasUnread;
+            badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+            button.classList.toggle('nn-public-chat-trigger--unread', hasUnread);
+            const baseLabel = button.dataset.nnPublicChatLabel || 'Messages';
+            button.setAttribute('aria-label', hasUnread
+                ? `${baseLabel}, ${unreadCount} unread public chat ${unreadCount === 1 ? 'message' : 'messages'}`
+                : baseLabel);
+        });
+    }
+
+    function setUnread(count) {
+        unreadCount = Math.max(0, Number(count) || 0);
+        renderUnread();
+    }
+
+    function syncNotificationMessages(messages) {
+        if (!Array.isArray(messages)) return [];
+        const fresh = [];
+        messages.forEach(message => {
+            const id = Number(message?.id || 0);
+            if (!id) return;
+            notificationCursor = Math.max(notificationCursor, id);
+            if (notificationSeenIds.has(id)) return;
+            notificationSeenIds.add(id);
+            fresh.push(message);
+        });
+        return fresh;
+    }
+
+    function isOwnMessage(message) {
+        const playerId = String(window.NNChessSession?.getPlayer?.()?.id || '');
+        return Boolean(playerId && String(message?.player?.id || '') === playerId);
     }
 
     function initials(name) {
@@ -200,6 +272,37 @@
         return payload.data || {};
     }
 
+    async function pollNotifications() {
+        if (isOpen || notificationBusy || document.visibilityState === 'hidden' || !navigator.onLine) return;
+        notificationBusy = true;
+        try {
+            const data = await request('GET', null, notificationReady ? notificationCursor : 0);
+            const messages = Array.isArray(data.messages) ? data.messages : [];
+            const fresh = syncNotificationMessages(messages);
+            if (!notificationReady) {
+                // Existing messages form the landing-page baseline and are not unread.
+                notificationReady = true;
+                return;
+            }
+            if (isOpen) return;
+            const incoming = fresh.filter(message => !isOwnMessage(message)).length;
+            if (incoming > 0) setUnread(unreadCount + incoming);
+        } catch (_) {
+            // Keep the lobby usable if chat is temporarily unavailable.
+        } finally {
+            notificationBusy = false;
+        }
+    }
+
+    function scheduleNotifications(delay = pollIntervalMs) {
+        window.clearTimeout(notificationTimer);
+        if (isOpen) return;
+        notificationTimer = window.setTimeout(async () => {
+            await pollNotifications();
+            scheduleNotifications();
+        }, delay);
+    }
+
     async function loadMessages(initial = false) {
         if (!isOpen || isLoading) return;
         isLoading = true;
@@ -212,6 +315,8 @@
             canSend = data.canSend === true;
             renderPermission();
             const messages = Array.isArray(data.messages) ? data.messages : [];
+            syncNotificationMessages(messages);
+            notificationReady = true;
             if (initial) hasOlderMessages = messages.length >= messagePageSize;
             appendMessages(messages, initial);
             if (status) status.textContent = '';
@@ -264,7 +369,10 @@
         try {
             const data = await request('POST', { message });
             if (input) input.value = '';
-            appendMessages(data.message ? [data.message] : [], true);
+            const createdMessages = data.message ? [data.message] : [];
+            syncNotificationMessages(createdMessages);
+            notificationReady = true;
+            appendMessages(createdMessages, true);
             if (status) status.textContent = '';
         } catch (error) {
             if (status) {
@@ -281,6 +389,8 @@
         buildPanel();
         if (!panel) return;
         isOpen = true;
+        window.clearTimeout(notificationTimer);
+        setUnread(0);
         panel.hidden = false;
         document.body.style.overflow = 'hidden';
         seenIds.clear();
@@ -301,10 +411,11 @@
         panel.hidden = true;
         window.clearTimeout(pollTimer);
         document.body.style.overflow = '';
+        scheduleNotifications(0);
     }
 
     document.addEventListener('click', event => {
-        const button = event.target.closest('[data-feature-label="Messages"], [aria-label="Messages"]');
+        const button = event.target.closest(triggerSelector);
         if (!button) return;
         event.preventDefault();
         event.stopPropagation();
@@ -316,5 +427,37 @@
         if (isOpen) void loadMessages(false);
     });
 
-    window.NNPublicChat = Object.freeze({ open, close, refresh:() => loadMessages(false), __version:'20260809-chat-3' });
+    window.addEventListener('focus', () => {
+        if (!isOpen) {
+            void pollNotifications();
+            scheduleNotifications();
+        }
+    }, { passive:true });
+
+    window.addEventListener('online', () => {
+        if (!isOpen) {
+            void pollNotifications();
+            scheduleNotifications();
+        }
+    }, { passive:true });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && !isOpen) {
+            void pollNotifications();
+            scheduleNotifications();
+        }
+    });
+
+    addStyles();
+    renderUnread();
+    void pollNotifications();
+    scheduleNotifications();
+
+    window.NNPublicChat = Object.freeze({
+        open,
+        close,
+        refresh:() => isOpen ? loadMessages(false) : pollNotifications(),
+        getUnreadCount:() => unreadCount,
+        __version:version
+    });
 })();
