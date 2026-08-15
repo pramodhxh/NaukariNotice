@@ -93,7 +93,7 @@ jobs:
           grep -q "'forfeit'" chess/api/v1/game.php
           grep -q 'capturedPieces' chess/includes/gameplay.php
           grep -q 'CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8' chess/includes/friend-tables.php
-          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 30' chess/includes/friend-tables.php
+          grep -q 'CHESS_FRIEND_STALE_WAITING_SECONDS = 120' chess/includes/friend-tables.php
           grep -q 'CHESS_FRIEND_PRUNE_LOCK_NAME' chess/includes/friend-tables.php
           grep -q "define('CHESS_FRIEND_AUTO_PRESENCE', false)" chess/api/v1/quick-play.php
           grep -q 'Disconnect decisions are based only on the game runtime heartbeat' chess/includes/gameplay.php

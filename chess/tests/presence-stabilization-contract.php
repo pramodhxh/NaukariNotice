@@ -5,7 +5,7 @@ $friend = file_get_contents($root . '/includes/friend-tables.php');
 $quick = file_get_contents($root . '/api/v1/quick-play.php');
 $gameplay = file_get_contents($root . '/includes/gameplay.php');
 $checks = [
-    [$friend, "CHESS_FRIEND_STALE_WAITING_SECONDS = 30", 'shared freshness window'],
+    [$friend, "CHESS_FRIEND_STALE_WAITING_SECONDS = 120", 'shared freshness window'],
     [$friend, "CHESS_FRIEND_PRESENCE_WRITE_SECONDS = 8", 'throttled lobby writes'],
     [$friend, "CHESS_FRIEND_PRUNE_INTERVAL_SECONDS = 30", 'reduced prune cadence'],
     [$friend, "GET_LOCK(?, 0)", 'non-blocking prune lock'],
