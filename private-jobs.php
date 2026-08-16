@@ -3,27 +3,9 @@ include 'includes/db.php';
 require_once 'includes/url-helper.php';
 require_once 'includes/job-type.php';
 
-$page = max(1, (int) ($_GET['page'] ?? 1));
-$pageTitle = 'Latest Private Jobs | Naukari Notice';
-$seoTitle = $page > 1
-    ? 'Latest Private Jobs – Page ' . $page . ' | NaukariNotice'
-    : $pageTitle;
-$seoDescription = 'Browse the latest private-sector job openings, company vacancies, eligibility details, application deadlines and apply-online links.';
-$seoCanonical = rtrim(SITE_URL, '/') . '/private-jobs.php' . ($page > 1 ? '?page=' . $page : '');
-$seoBreadcrumbs = [
-    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
-    ['name' => 'Private Jobs', 'url' => $seoCanonical],
-];
-
-include 'includes/header.php';
-?>
-<div class="site-shell">
-<?php
-include 'includes/navbar.php';
-include 'includes/breaking-news.php';
-
+$rawPage = isset($_GET['page']) && is_scalar($_GET['page']) ? trim((string) $_GET['page']) : '';
+$page = max(1, (int) ($rawPage !== '' ? $rawPage : 1));
 $limit = 20;
-$offset = ($page - 1) * $limit;
 $typeCondition = jobTypeSqlCondition($conn, 'jobs', 'private');
 
 $totalQuery = $conn->query("
@@ -36,6 +18,34 @@ $totalQuery = $conn->query("
 $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
 $totalPages = max(1, (int) ceil($totalRecords / $limit));
+$normalizedPage = min($page, $totalPages);
+$normalizedPageUrl = publicPageUrl('/private-jobs.php', $normalizedPage);
+$pageNeedsRedirect = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)
+    !== (string) parse_url($normalizedPageUrl, PHP_URL_QUERY);
+if ($pageNeedsRedirect) {
+    header('Location: ' . $normalizedPageUrl, true, 301);
+    exit;
+}
+$page = $normalizedPage;
+$offset = ($page - 1) * $limit;
+
+$pageTitle = 'Latest Private Jobs | Naukari Notice';
+$seoTitle = $page > 1
+    ? 'Latest Private Jobs – Page ' . $page . ' | NaukariNotice'
+    : $pageTitle;
+$seoDescription = 'Browse the latest private-sector job openings, company vacancies, eligibility details, application deadlines and apply-online links.';
+$seoCanonical = publicPageUrl('/private-jobs.php', $page);
+$seoBreadcrumbs = [
+    ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Private Jobs', 'url' => $seoCanonical],
+];
+
+include 'includes/header.php';
+?>
+<div class="site-shell">
+<?php
+include 'includes/navbar.php';
+include 'includes/breaking-news.php';
 
 $stmt = $conn->prepare("
     SELECT id, title, slug, department, last_date
@@ -84,12 +94,12 @@ $result = $stmt->get_result();
     <?php if ($totalPages > 1): ?>
     <div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa;">
         <?php if ($page > 1): ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/private-jobs.php?page=<?php echo $page - 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/private-jobs.php', $page - 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">Prev</a>
         <?php endif; ?>
 
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/private-jobs.php?page=<?php echo $i; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/private-jobs.php', $i), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php
                     echo $i === $page
                         ? 'background:#f2a100;color:#000;font-weight:bold;'
@@ -98,7 +108,7 @@ $result = $stmt->get_result();
         <?php endfor; ?>
 
         <?php if ($page < $totalPages): ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/private-jobs.php?page=<?php echo $page + 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/private-jobs.php', $page + 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">Next</a>
         <?php endif; ?>
     </div>

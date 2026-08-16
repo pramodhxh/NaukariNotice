@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $seoTitle = 'Latest Scholarships 2026 in India | NaukariNotice';
 $seoDescription = 'Find current scholarships in India, including eligibility, award details, deadlines and official application links.';
@@ -30,10 +31,7 @@ $cmsResult = $conn->query("
 
 if ($cmsResult) {
     while ($row = $cmsResult->fetch_assoc()) {
-        $slug = trim((string) ($row['slug'] ?? ''));
-        $row['scholarship_link'] = $slug !== ''
-            ? 'scholarship/' . rawurlencode($slug)
-            : 'content-details.php?id=' . (int) $row['id'];
+        $row['scholarship_link'] = contentRelativeUrl($row, 'scholarship');
         $row['source_type'] = 'cms';
         $scholarships[] = $row;
     }

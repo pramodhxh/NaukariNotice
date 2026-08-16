@@ -137,15 +137,7 @@ $queryError = $conn->error;
                 $linkAttributes = '';
 
                 if (($row['source_type'] ?? '') === 'cms') {
-                    if (!empty($row['slug'])) {
-                        $syllabusUrl = rtrim(SITE_URL, '/')
-                            . '/syllabus/'
-                            . rawurlencode((string) $row['slug']);
-                    } else {
-                        $syllabusUrl = rtrim(SITE_URL, '/')
-                            . '/content-details.php?id='
-                            . (int) $row['id'];
-                    }
+                    $syllabusUrl = contentPublicUrl($row, 'syllabus');
                 } elseif (($row['source_type'] ?? '') === 'job') {
                     $syllabusUrl = jobPublicUrl($row, 'syllabus');
                 } elseif (!empty($row['final_link'])) {

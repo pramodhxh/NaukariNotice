@@ -35,7 +35,7 @@ if ($newsCacheFresh) {
 $nnNewsBadgeIsRecent = $nnNewsLatestPublishedTimestamp > 0 && $nnNewsLatestPublishedTimestamp >= time() - (7 * 24 * 60 * 60);
 $mockMenuActive = in_array($current_page, ['mock-tests.php', 'private-mock-tests.php', 'mock-test.php', 'public-mock-test.php', 'private-mock-test.php'], true);
 $navigationItems = [
-    ['href'=>'index.php','label'=>'Home','icon'=>'bi-house-door-fill'],
+    ['href'=>'/','page'=>'index.php','label'=>'Home','icon'=>'bi-house-door-fill'],
     ['href'=>'jobs.php','label'=>'Latest Jobs','icon'=>'bi-briefcase-fill'],
     ['href'=>'results.php','label'=>'Results','icon'=>'bi-trophy-fill'],
     ['href'=>'admit-card.php','label'=>'Admit Card','icon'=>'bi-person-vcard-fill'],
@@ -53,7 +53,7 @@ function nnNavH($value): string { return htmlspecialchars((string) $value, ENT_Q
 <div class="top-banner"><img src="assets/images/top-banner.png" alt="NaukariNotice - Government Jobs, Results and Admit Cards" width="1200" height="50" loading="eager" decoding="async" fetchpriority="high"></div>
 <nav class="main-navbar" aria-label="Main navigation">
     <div class="container"><div class="nav-inner">
-        <a href="index.php" class="brand" aria-label="NaukariNotice home">
+        <a href="/" class="brand" aria-label="NaukariNotice home">
             <img src="assets/images/logo.png" class="navbar-logo" alt="NaukariNotice Logo" width="180" height="117" loading="eager" decoding="async">
             <span class="brand-text"><strong><span class="brand-white">Naukari</span><span class="brand-red">Notice</span></strong><small>Government Job Portal</small></span>
         </a>

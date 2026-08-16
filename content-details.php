@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 $slug = isset($_GET['slug']) ? trim((string) $_GET['slug']) : '';
@@ -24,6 +25,18 @@ if ($slug !== '') {
 }
 $stmt->execute();
 $result = $stmt->get_result();
+
+/* Resolve the stable content-{id} fallback only after a real slug lookup misses. */
+if ($result->num_rows === 0
+    && $slug !== ''
+    && preg_match('/^content-([1-9][0-9]*)$/', $slug, $syntheticSlugMatch)) {
+    $syntheticId = (int) $syntheticSlugMatch[1];
+    $stmt = $conn->prepare("SELECT * FROM manual_contents WHERE id=? LIMIT 1");
+    $stmt->bind_param('i', $syntheticId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+}
+
 if ($result->num_rows === 0) {
     http_response_code(404);
     die('Content not found.');
@@ -50,14 +63,21 @@ $typeRoutes = [
     'scheme' => 'scheme', 'important_link' => 'important-link',
 ];
 
-$storedSlug = trim((string) ($content['slug'] ?? ''));
 $contentType = (string) ($content['content_type'] ?? '');
-if ($slug === '' && !$preview && $storedSlug !== '' && isset($typeRoutes[$contentType])) {
-    header(
-        'Location: ' . rtrim(SITE_URL, '/') . '/' . $typeRoutes[$contentType] . '/' . rawurlencode($storedSlug),
-        true,
-        301
-    );
+$generatedCanonical = contentPublicUrl($content, $contentType);
+$requestPath = rawurldecode((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH));
+$canonicalPath = rawurldecode((string) parse_url($generatedCanonical, PHP_URL_PATH));
+$isLegacyContentEntry = (bool) preg_match('~/content-details\.php$~i', $requestPath);
+$isFriendlyContentEntry = isset($typeRoutes[$contentType])
+    && (bool) preg_match('~/' . preg_quote($typeRoutes[$contentType], '~') . '/[^/]+/?$~i', $requestPath);
+$friendlyPathMismatch = $isFriendlyContentEntry
+    && rtrim($requestPath, '/') !== rtrim($canonicalPath, '/');
+$hasPublicQueryString = trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)) !== '';
+
+if (!$preview
+    && !headers_sent()
+    && ($slug === '' || $isLegacyContentEntry || $friendlyPathMismatch || $hasPublicQueryString)) {
+    header('Location: ' . $generatedCanonical, true, 301);
     exit;
 }
 
@@ -77,11 +97,10 @@ $typeIndexes = [
     'syllabus' => '/syllabus.php', 'admission' => '/admissions.php', 'scholarship' => '/scholarships.php',
     'scheme' => '/schemes.php', 'important_link' => '/important-links.php',
 ];
-$preferredPath = '/' . $typeRoutes[$contentType] . '/' . rawurlencode($storedSlug);
 $seoTitle = trim((string) ($content['seo_title'] ?? '')) ?: (string) $content['title'] . ' | NaukariNotice';
 $seoDescription = trim((string) ($content['meta_description'] ?? ''))
     ?: (trim((string) ($content['short_info'] ?? '')) ?: trim((string) ($content['description'] ?? '')));
-$seoCanonical = trim((string) ($content['canonical_url'] ?? '')) ?: rtrim(SITE_URL, '/') . $preferredPath;
+$seoCanonical = $generatedCanonical;
 $seoImage = !empty($content['featured_image'])
     ? rtrim(SITE_URL, '/') . '/uploads/images/manual-content/' . rawurlencode((string) $content['featured_image']) : null;
 $seoType = 'article';

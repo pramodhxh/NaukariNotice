@@ -14,6 +14,8 @@ if ($tableCheck && $tableCheck->num_rows > 0) {
             LEFT JOIN mock_test_categories c ON c.id=t.category_id
             WHERE t.publication_status='published'
               AND (t.visibility='public' OR t.visibility IS NULL OR t.visibility='')
+              AND (t.start_at IS NULL OR t.start_at<=NOW())
+              AND (t.expire_at IS NULL OR t.expire_at>=NOW())
             ORDER BY COALESCE(t.updated_at,t.created_at) DESC, t.id DESC";
     if ($queryResult = $conn->query($sql)) $publicTests = $queryResult->fetch_all(MYSQLI_ASSOC);
 }

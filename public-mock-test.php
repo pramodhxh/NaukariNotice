@@ -29,6 +29,8 @@ $previewStmt = $conn->prepare("SELECT t.id,t.title,t.slug,t.description,t.durati
     FROM mock_tests t
     WHERE t.slug=? AND t.publication_status='published'
       AND (t.visibility='public' OR t.visibility IS NULL OR t.visibility='')
+      AND (t.start_at IS NULL OR t.start_at<=NOW())
+      AND (t.expire_at IS NULL OR t.expire_at>=NOW())
     LIMIT 1");
 $previewStmt->bind_param('s', $examSlug);
 $previewStmt->execute();
@@ -36,6 +38,23 @@ $publicTest = $previewStmt->get_result()->fetch_assoc();
 if (!$publicTest) {
     http_response_code(404);
     exit('Public mock test not found.');
+}
+
+$examSlug = trim((string) $publicTest['slug']);
+$publicTestCanonical = rtrim(SITE_URL, '/') . '/public-test/' . rawurlencode($examSlug);
+$requestPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+$canonicalPath = (string) parse_url($publicTestCanonical, PHP_URL_PATH);
+$isFriendlyPublicTestEntry = (bool) preg_match('~/public-test/[^/]+/?$~i', $requestPath);
+$friendlyPathMismatch = $isFriendlyPublicTestEntry
+    && rtrim(rawurldecode($requestPath), '/') !== rtrim(rawurldecode($canonicalPath), '/');
+$hasPublicQueryString = trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)) !== '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+    && (preg_match('~/public-mock-test\.php$~i', $requestPath)
+        || $friendlyPathMismatch
+        || $hasPublicQueryString)
+    && !headers_sent()) {
+    header('Location: ' . $publicTestCanonical, true, 301);
+    exit;
 }
 
 $sessionKey = 'public_mock_candidate';
@@ -87,15 +106,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['public_candidate_regi
     } else {
         $candidate = ['name' => $name, 'mobile' => $mobile, 'email' => $email, 'state' => $state];
         $_SESSION[$sessionKey][$examSlug] = $candidate;
-        header('Location: ' . rtrim(SITE_URL, '/') . '/public-test/' . rawurlencode($examSlug));
+        header('Location: ' . $publicTestCanonical);
         exit;
     }
 }
 
 if (!$candidate && !$isExamSubmission) {
-    $pageTitle = $publicTest['title'] . ' - Candidate Details';
-    $metaDescription = 'Enter basic candidate details before starting the public mock test.';
-    $canonicalUrl = rtrim(SITE_URL, '/') . '/public-test/' . rawurlencode($examSlug);
+    $pageTitle = $publicTest['title'] . ' | Free Online Mock Test - Naukari Notice';
+    $testDescription = trim((string) ($publicTest['description'] ?? ''));
+    $metaDescription = $testDescription !== ''
+        ? $testDescription
+        : 'Practice ' . $publicTest['title'] . ' online with ' . (int) $publicTest['question_count']
+            . ' questions, a ' . (int) $publicTest['duration_minutes'] . '-minute timer and an instant result.';
+    $canonicalUrl = $publicTestCanonical;
+    $seoBreadcrumbs = [
+        ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
+        ['name' => 'Mock Tests', 'url' => rtrim(SITE_URL, '/') . '/mock-tests'],
+        ['name' => (string) $publicTest['title'], 'url' => $publicTestCanonical],
+    ];
     include __DIR__ . '/includes/header.php';
     include __DIR__ . '/includes/navbar.php';
     ?>
@@ -117,6 +145,12 @@ if (!$candidate && !$isExamSubmission) {
                     <span class="candidate-chip"><i class="bi bi-award text-success"></i><?=nnPublicCandidateH($publicTest['passing_percentage'])?>% Passing</span>
                     <span class="candidate-chip"><i class="bi bi-translate text-info"></i><?=nnPublicCandidateH($publicTest['language'])?></span>
                 </div>
+                <?php if ($testDescription !== ''): ?>
+                <section class="alert alert-light border mb-4" aria-label="About this mock test">
+                    <strong class="d-block mb-1">About this mock test</strong>
+                    <p class="mb-0 small text-muted"><?=nl2br(nnPublicCandidateH($testDescription))?></p>
+                </section>
+                <?php endif; ?>
                 <?php if ($formError !== ''): ?><div class="alert alert-danger"><?=nnPublicCandidateH($formError)?></div><?php endif; ?>
                 <form method="post" class="candidate-form" novalidate>
                     <input type="hidden" name="public_candidate_register" value="1">

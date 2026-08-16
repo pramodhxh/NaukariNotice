@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 $q = trim((string) ($_GET['q'] ?? ''));
 $seoTitle = $q !== ''
     ? 'Search results for ' . $q . ' | NaukariNotice'
@@ -14,9 +15,11 @@ include 'includes/navbar.php';
 $searchTerm = "%" . $q . "%";
 
 $stmt = $conn->prepare("
-    SELECT *
+    SELECT id,title,slug,department,qualification,vacancies,last_date
     FROM jobs
     WHERE status='Active'
+    AND publication_status='published'
+    AND deleted_at IS NULL
     AND (
         title LIKE ?
         OR department LIKE ?
@@ -88,22 +91,23 @@ $result = $stmt->get_result();
 
                             <hr>
 
-                            <p><strong>Department:</strong> <?php echo htmlspecialchars($job['department']); ?></p>
+                            <?php if (!empty($job['department'])): ?>
+                                <p><strong>Department:</strong> <?php echo htmlspecialchars($job['department']); ?></p>
+                            <?php endif; ?>
 
-                            <p><strong>Qualification:</strong> <?php echo htmlspecialchars($job['qualification']); ?></p>
+                            <?php if (!empty($job['qualification'])): ?>
+                                <p><strong>Qualification:</strong> <?php echo htmlspecialchars($job['qualification']); ?></p>
+                            <?php endif; ?>
 
-                            <p><strong>Vacancies:</strong> <?php echo htmlspecialchars($job['vacancies']); ?></p>
+                            <?php if (!empty($job['vacancies'])): ?>
+                                <p><strong>Vacancies:</strong> <?php echo htmlspecialchars($job['vacancies']); ?></p>
+                            <?php endif; ?>
 
-                            <p>
-                                <strong>Last Date:</strong>
-                                <?php
-                                echo (!empty($job['last_date']) && $job['last_date'] != '0000-00-00')
-                                    ? date("d M Y", strtotime($job['last_date']))
-                                    : "Not Available";
-                                ?>
-                            </p>
+                            <?php if (!empty($job['last_date']) && $job['last_date'] !== '0000-00-00'): ?>
+                                <p><strong>Last Date:</strong> <?php echo date('d M Y', strtotime($job['last_date'])); ?></p>
+                            <?php endif; ?>
 
-                            <a href="job-details.php?id=<?php echo $job['id']; ?>"
+                            <a href="<?php echo htmlspecialchars(jobPublicUrl($job, 'jobs'), ENT_QUOTES, 'UTF-8'); ?>"
                                class="btn btn-primary">
                                 Read More
                             </a>

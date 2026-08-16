@@ -69,7 +69,7 @@ if (imTableExists($conn, 'jobs')) {
         if (imColumnExists($conn, 'jobs', $candidate)) { $imageColumn = $candidate; break; }
     }
     if ($imageColumn !== '') {
-        $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''", "`{$imageColumn}` IS NOT NULL", "TRIM(`{$imageColumn}`) <> ''"];
+        $conditions = ["`{$imageColumn}` IS NOT NULL", "TRIM(`{$imageColumn}`) <> ''"];
         if (imColumnExists($conn, 'jobs', 'publication_status')) $conditions[] = "publication_status = 'published'";
         if (imColumnExists($conn, 'jobs', 'deleted_at')) $conditions[] = 'deleted_at IS NULL';
         $sql = "SELECT id, title, slug, `{$imageColumn}` AS image_path FROM jobs WHERE " . implode(' AND ', $conditions) . ' ORDER BY id DESC LIMIT 5000';

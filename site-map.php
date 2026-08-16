@@ -27,7 +27,7 @@ $sections = [
 ];
 
 $recentJobs = [];
-$jobResult = $conn->query("SELECT id, title, slug FROM jobs WHERE slug IS NOT NULL AND TRIM(slug) <> '' AND publication_status = 'published' AND deleted_at IS NULL ORDER BY id DESC LIMIT 30");
+$jobResult = $conn->query("SELECT id, title, slug FROM jobs WHERE publication_status = 'published' AND deleted_at IS NULL ORDER BY id DESC LIMIT 30");
 if ($jobResult instanceof mysqli_result) while ($row = $jobResult->fetch_assoc()) $recentJobs[] = $row;
 
 $recentNews = [];

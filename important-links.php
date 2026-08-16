@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $seoTitle = 'Important Government & Education Links | NaukariNotice';
 $seoDescription = 'Access useful official government, recruitment, education and public-service websites from one directory.';
@@ -101,15 +102,7 @@ $queryError = $conn->error;
         $linkAttributes = '';
 
         if (($row['source_type'] ?? '') === 'cms') {
-            if (!empty($row['slug'])) {
-                $importantLinkUrl = rtrim(SITE_URL, '/')
-                    . '/important-link/'
-                    . rawurlencode((string)$row['slug']);
-            } else {
-                $importantLinkUrl = rtrim(SITE_URL, '/')
-                    . '/content-details.php?id='
-                    . (int)$row['id'];
-            }
+            $importantLinkUrl = contentPublicUrl($row, 'important_link');
         } elseif (!empty($row['link_url'])) {
             $importantLinkUrl = $row['link_url'];
             $linkAttributes = ' target="_blank" rel="noopener noreferrer"';

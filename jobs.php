@@ -5,7 +5,8 @@ require_once 'includes/job-type.php';
 
 $governmentJobCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
 
-$page = max(1, (int) ($_GET['page'] ?? 1));
+$rawPage = isset($_GET['page']) && is_scalar($_GET['page']) ? trim((string) $_GET['page']) : '';
+$page = max(1, (int) ($rawPage !== '' ? $rawPage : 1));
 $limit = 20;
 
 $totalQuery = $conn->query("
@@ -19,15 +20,20 @@ $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
 $totalPages = max(1, (int) ceil($totalRecords / $limit));
 
-if ($page > $totalPages) {
-    header('Location: ' . rtrim(SITE_URL, '/') . '/jobs.php' . ($totalPages > 1 ? '?page=' . $totalPages : ''), true, 301);
+$normalizedPage = min($page, $totalPages);
+$normalizedPageUrl = publicPageUrl('/jobs.php', $normalizedPage);
+$pageNeedsRedirect = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)
+    !== (string) parse_url($normalizedPageUrl, PHP_URL_QUERY);
+if ($pageNeedsRedirect) {
+    header('Location: ' . $normalizedPageUrl, true, 301);
     exit;
 }
+$page = $normalizedPage;
 
 $pageTitle = 'Latest Government Jobs | Naukari Notice';
 $seoTitle = $page > 1 ? 'Latest Government Jobs – Page ' . $page . ' | NaukariNotice' : $pageTitle;
 $seoDescription = 'Browse the latest government job notifications, vacancies, eligibility, important dates, official notifications and apply online links.';
-$seoCanonical = rtrim(SITE_URL, '/') . '/jobs.php' . ($page > 1 ? '?page=' . $page : '');
+$seoCanonical = publicPageUrl('/jobs.php', $page);
 
 include 'includes/header.php';
 ?>
@@ -81,15 +87,16 @@ $result = $stmt->get_result();
 
                     <br>
 
-                    <small style="color:#555;">
-                        <?php echo htmlspecialchars($row['department']); ?> |
-                        Last Date:
-                        <?php
-                        echo (!empty($row['last_date']) && $row['last_date'] !== '0000-00-00')
-                            ? date("d M Y", strtotime($row['last_date']))
-                            : "Not Available";
-                        ?>
-                    </small>
+                    <?php
+                    $jobMeta = [];
+                    if (!empty($row['department'])) $jobMeta[] = htmlspecialchars($row['department']);
+                    if (!empty($row['last_date']) && $row['last_date'] !== '0000-00-00') {
+                        $jobMeta[] = 'Last Date: ' . date('d M Y', strtotime($row['last_date']));
+                    }
+                    ?>
+                    <?php if ($jobMeta !== []): ?>
+                        <small style="color:#555;"><?php echo implode(' | ', $jobMeta); ?></small>
+                    <?php endif; ?>
                 </li>
 
             <?php } ?>
@@ -107,14 +114,14 @@ $result = $stmt->get_result();
     <div style="text-align:center;padding:15px;border-top:1px solid #ddd;background:#fafafa;">
 
         <?php if ($page > 1) { ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $page - 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/jobs.php', $page - 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Prev
             </a>
         <?php } ?>
 
         <?php for ($i = 1; $i <= $totalPages; $i++) { ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $i; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/jobs.php', $i), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;text-decoration:none;border-radius:3px;<?php
                     echo ($i === $page)
                         ? 'background:#f2a100;color:#000;font-weight:bold;'
@@ -125,7 +132,7 @@ $result = $stmt->get_result();
         <?php } ?>
 
         <?php if ($page < $totalPages) { ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/jobs.php?page=<?php echo $page + 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/jobs.php', $page + 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="padding:8px 12px;margin:3px;background:#a0003d;color:white;text-decoration:none;border-radius:3px;">
                 Next
             </a>
@@ -141,4 +148,3 @@ $result = $stmt->get_result();
 </div>
 </section>
 </div>
-

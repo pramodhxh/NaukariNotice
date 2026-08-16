@@ -3,13 +3,54 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/nn-news-functions.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $baseUrl = nnNewsBaseUrl();
-$categorySlug = trim((string) ($_GET['category'] ?? ''));
+$categorySlug = isset($_GET['category']) && is_scalar($_GET['category'])
+    ? trim((string) $_GET['category'])
+    : '';
+$rawNewsPage = isset($_GET['page']) && is_scalar($_GET['page']) ? trim((string) $_GET['page']) : '';
+$newsPage = max(1, (int) ($rawNewsPage !== '' ? $rawNewsPage : 1));
+$newsPerPage = 9;
+$newsTotalPages = 1;
+$categories = [];
+$selectedCategory = null;
+
+if (nnNewsReady($conn)) {
+    $categoryResult = $conn->query("SELECT id, name, slug, icon, color FROM nn_news_categories WHERE is_active = 1 ORDER BY sort_order, name");
+    while ($categoryResult && $row = $categoryResult->fetch_assoc()) $categories[] = $row;
+
+    foreach ($categories as $category) {
+        if ($category['slug'] === $categorySlug) $selectedCategory = $category;
+    }
+
+    if ($categorySlug !== '' && $selectedCategory === null && !headers_sent()) {
+        header('Location: ' . $baseUrl . '/nn-news', true, 301);
+        exit;
+    }
+
+    $countSql = "SELECT COUNT(*) AS total FROM nn_news_posts p WHERE p.publication_status='published' AND p.published_at IS NOT NULL AND p.published_at<=NOW()";
+    if ($selectedCategory) $countSql .= ' AND p.category_id=' . (int) $selectedCategory['id'];
+    $countResult = $conn->query($countSql);
+    $publishedNewsCount = (int) (($countResult ? $countResult->fetch_assoc()['total'] : 0) ?? 0);
+    $archiveNewsCount = max(0, $publishedNewsCount - ($publishedNewsCount > 0 ? 1 : 0));
+    $newsTotalPages = max(1, (int) ceil($archiveNewsCount / $newsPerPage));
+    $normalizedNewsPage = min($newsPage, $newsTotalPages);
+    $normalizedNewsUrl = publicPageUrl('/nn-news', $normalizedNewsPage, ['category' => $categorySlug]);
+    $newsPageNeedsRedirect = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)
+        !== (string) parse_url($normalizedNewsUrl, PHP_URL_QUERY);
+
+    if ($newsPageNeedsRedirect && !headers_sent()) {
+        header('Location: ' . $normalizedNewsUrl, true, 301);
+        exit;
+    }
+    $newsPage = $normalizedNewsPage;
+}
+
 $pageTitle = 'NN News - Career News, Hot Topics & Emerging Technology';
-$seoTitle = $pageTitle . ' | NaukariNotice';
+$seoTitle = ($newsPage > 1 ? $pageTitle . ' – Page ' . $newsPage : $pageTitle) . ' | NaukariNotice';
 $seoDescription = 'Read trusted career news, education updates, hot topics, government developments and evolving technology stories from NN News.';
-$seoCanonical = $baseUrl . '/nn-news' . ($categorySlug !== '' ? '?category=' . rawurlencode($categorySlug) : '');
+$seoCanonical = publicPageUrl('/nn-news', $newsPage, ['category' => $categorySlug]);
 $seoType = 'website';
 
 include __DIR__ . '/includes/visitor-counter.php';
@@ -27,15 +68,6 @@ include __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <?php
-            $categories = [];
-            $categoryResult = $conn->query("SELECT id, name, slug, icon, color FROM nn_news_categories WHERE is_active = 1 ORDER BY sort_order, name");
-            while ($categoryResult && $row = $categoryResult->fetch_assoc()) $categories[] = $row;
-
-            $selectedCategory = null;
-            foreach ($categories as $category) {
-                if ($category['slug'] === $categorySlug) $selectedCategory = $category;
-            }
-
             $postSelect = "
                 SELECT p.*, c.name AS category_name, c.slug AS category_slug,
                        c.icon AS category_icon, c.color AS category_color,
@@ -61,7 +93,9 @@ include __DIR__ . '/includes/header.php';
             $latestSql = $postSelect . " WHERE {$publicWhere}";
             if ($selectedCategory) $latestSql .= ' AND p.category_id = ' . (int) $selectedCategory['id'];
             if ($featuredId > 0) $latestSql .= ' AND p.id <> ' . $featuredId;
-            $latestSql .= ' ORDER BY p.published_at DESC, p.id DESC LIMIT 9';
+            $newsOffset = ($newsPage - 1) * $newsPerPage;
+            $latestSql .= ' ORDER BY p.published_at DESC, p.id DESC LIMIT '
+                . $newsPerPage . ' OFFSET ' . $newsOffset;
             $latest = $conn->query($latestSql);
             ?>
 
@@ -84,7 +118,7 @@ include __DIR__ . '/includes/header.php';
                 <?php endforeach; ?>
             </nav>
 
-            <?php if ($featured): ?>
+            <?php if ($featured && $newsPage === 1): ?>
                 <section class="nn-news-lead-grid">
                     <article class="nn-news-featured">
                         <a class="nn-news-featured-media" href="<?= nnNewsEscape(nnNewsPostUrl($featured)) ?>">
@@ -139,7 +173,7 @@ include __DIR__ . '/includes/header.php';
             <div class="nn-news-content-grid"<?= $hasLatestNews ? '' : ' style="grid-template-columns:1fr"' ?>>
                 <?php if ($hasLatestNews): ?>
                 <section>
-                    <div class="nn-news-section-title"><h2>Latest News</h2></div>
+                    <div class="nn-news-section-title"><h2><?= $newsPage > 1 ? 'News Archive – Page ' . $newsPage : 'Latest News' ?></h2></div>
                     <div class="nn-news-card-grid">
                             <?php while ($post = $latest->fetch_assoc()): ?>
                                 <article class="nn-news-card">
@@ -188,6 +222,21 @@ include __DIR__ . '/includes/header.php';
                     </section>
                 </aside>
             </div>
+            <?php if ($newsTotalPages > 1): ?>
+            <nav class="d-flex flex-wrap justify-content-center gap-2 mt-4" aria-label="NN News pagination">
+                <?php if ($newsPage > 1): ?>
+                    <a class="btn btn-outline-primary btn-sm" rel="prev" href="<?= nnNewsEscape(publicPageUrl('/nn-news', $newsPage - 1, ['category' => $categorySlug])) ?>">Previous</a>
+                <?php endif; ?>
+                <?php for ($pageNumber = 1; $pageNumber <= $newsTotalPages; $pageNumber++): ?>
+                    <a class="btn btn-sm <?= $pageNumber === $newsPage ? 'btn-primary' : 'btn-outline-primary' ?>"
+                       href="<?= nnNewsEscape(publicPageUrl('/nn-news', $pageNumber, ['category' => $categorySlug])) ?>"
+                       <?= $pageNumber === $newsPage ? 'aria-current="page"' : '' ?>><?= $pageNumber ?></a>
+                <?php endfor; ?>
+                <?php if ($newsPage < $newsTotalPages): ?>
+                    <a class="btn btn-outline-primary btn-sm" rel="next" href="<?= nnNewsEscape(publicPageUrl('/nn-news', $newsPage + 1, ['category' => $categorySlug])) ?>">Next</a>
+                <?php endif; ?>
+            </nav>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </main>

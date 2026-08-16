@@ -8,6 +8,7 @@ $slug = nnNewsRequestSlug();
 if ($slug === '' || !nnNewsReady($conn)) {
     http_response_code(404);
     $pageTitle = 'News not found';
+    $seoRobots = 'noindex,nofollow,noarchive';
     include __DIR__ . '/includes/header.php';
     echo '<div class="container py-5"><div class="alert alert-warning">This news article is not available.</div></div>';
     include __DIR__ . '/includes/footer.php';
@@ -30,9 +31,25 @@ $post = $stmt->get_result()->fetch_assoc();
 if (!$post) {
     http_response_code(404);
     $pageTitle = 'News not found';
+    $seoRobots = 'noindex,nofollow,noarchive';
     include __DIR__ . '/includes/header.php';
     echo '<div class="container py-5"><div class="alert alert-warning">This news article is not available.</div></div>';
     include __DIR__ . '/includes/footer.php';
+    exit;
+}
+
+$requestPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+$canonicalPath = (string) parse_url(nnNewsPostUrl($post), PHP_URL_PATH);
+$isFriendlyNewsEntry = (bool) preg_match('~/nn-news/[^/]+/?$~i', $requestPath);
+$friendlyPathMismatch = $isFriendlyNewsEntry
+    && rtrim(rawurldecode($requestPath), '/') !== rtrim(rawurldecode($canonicalPath), '/');
+$hasPublicQueryString = trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)) !== '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+    && (preg_match('~/nn-news-detail\.php$~i', $requestPath)
+        || $friendlyPathMismatch
+        || $hasPublicQueryString)
+    && !headers_sent()) {
+    header('Location: ' . nnNewsPostUrl($post), true, 301);
     exit;
 }
 

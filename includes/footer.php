@@ -677,7 +677,7 @@ $socialItems = [
 </style>
 
 <nav class="nn-mobile-bottom-nav" aria-label="Mobile navigation">
-    <a href="<?php echo $baseUrl; ?>/index.php">
+    <a href="<?php echo $baseUrl; ?>/">
         <i class="bi bi-house-door-fill"></i>
         <span>Home</span>
     </a>

@@ -18,6 +18,19 @@ Options -Indexes -MultiViews
     RewriteCond %{HTTP_HOST} !^www\.naukarinotice\.in$ [NC]
     RewriteRule ^ https://www.naukarinotice.in%{REQUEST_URI} [R=301,L,NE]
 
+    # Remove crawlable aliases for the homepage and friendly public listings.
+    RewriteCond %{THE_REQUEST} \s/+index\.php(?:[?\s]) [NC]
+    RewriteRule ^index\.php$ / [R=301,L,NE]
+    RewriteCond %{THE_REQUEST} \s/+nn-news\.php(?:[?\s]) [NC]
+    RewriteRule ^nn-news\.php$ /nn-news [R=301,L,NE]
+    RewriteCond %{THE_REQUEST} \s/+site-map\.php(?:[?\s]) [NC]
+    RewriteRule ^site-map\.php$ /site-map [R=301,L,NE]
+
+    # Friendly public URLs use no trailing slash (the chess landing page is the
+    # intentional exception and remains /chess/).
+    RewriteRule ^((?:job|result|admit-card|answer-key|syllabus|admission|scholarship|scheme|important-link|nn-news|public-test|private-test|mock-test)/[^/]+)/$ /$1 [R=301,L,NE,NC]
+    RewriteRule ^(nn-news|mock-tests|tools/image-resizer|site-map)/$ /$1 [R=301,L,NE,NC]
+
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^mock-tests-sitemap\.xml$ public-mock-sitemap.php [L,NC]
     RewriteRule ^(static|jobs|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]

@@ -29,6 +29,8 @@ $examStmt = $conn->prepare("SELECT t.*, c.name AS category_name, i.name AS insti
     LEFT JOIN mock_test_categories c ON c.id=t.category_id
     LEFT JOIN mock_test_institutes i ON i.id=t.institute_id
     WHERE t.slug=? AND t.publication_status='published' AND {$visibilitySql}
+      AND (t.start_at IS NULL OR t.start_at<=NOW())
+      AND (t.expire_at IS NULL OR t.expire_at>=NOW())
     LIMIT 1");
 $examStmt->bind_param('s', $examSlug);
 $examStmt->execute();
@@ -104,6 +106,7 @@ if($isExamSubmission && $examQuestions){
 $pageTitle=$examRecord['title'].' - '.ucfirst($examMode).' Mock Test';
 $metaDescription='Online mock test with timer and detailed marksheet.';
 $canonicalUrl=rtrim(SITE_URL,'/').'/'.($examMode==='public'?'public-test':'private-test').'/'.$examRecord['slug'];
+$seoRobots=$examMode==='private'?'noindex,nofollow,noarchive':'index,follow';
 include __DIR__.'/header.php'; include __DIR__.'/navbar.php';
 $brandName=$examMode==='public'?'NaukariNotice':((string)$examRecord['institute_name']?:'Institute');
 $passed=$examResultData ? $examResultData['percentage'] >= (float)$examRecord['passing_percentage'] : false;

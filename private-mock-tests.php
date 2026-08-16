@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['private_test_login'])
                 'email' => $email,
                 'logged_in_at' => time(),
             ];
-            header('Location:' . rtrim(SITE_URL, '/') . '/mock-test/' . rawurlencode((string)$selectedTest['slug']));
+            header('Location: ' . rtrim(SITE_URL, '/') . '/private-test/' . rawurlencode((string)$selectedTest['slug']));
             exit;
         } catch (Throwable $e) {
             $error = 'Student details could not be saved. Please try again.';
@@ -83,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['private_test_login'])
 
 $pageTitle = $selectedTest ? $selectedTest['title'] . ' - Private Mock Test' : 'Private Mock Tests by Institute - Naukari Notice';
 $metaDescription = 'Browse private mock tests institute-wise and verify the test-specific access code to begin.';
-$canonicalUrl = rtrim(SITE_URL, '/') . '/private-mock-tests.php' . ($selectedTest ? '?test=' . rawurlencode((string)$selectedTest['slug']) : '');
+$canonicalUrl = rtrim(SITE_URL, '/') . '/private-mock-tests.php';
+$seoRobots = 'noindex,follow,noarchive';
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>

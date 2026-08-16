@@ -2,6 +2,7 @@
 include_once __DIR__ . '/db.php';
 include_once __DIR__ . '/functions.php';
 include_once __DIR__ . '/job-type.php';
+require_once __DIR__ . '/url-helper.php';
 
 $governmentJobCondition = jobTypeSqlCondition($conn, 'jobs', 'government');
 ?>
@@ -21,6 +22,7 @@ Latest Government Jobs
 $sql = "SELECT
             id,
             title,
+            slug,
             department,
             qualification,
             vacancies,
@@ -28,6 +30,8 @@ $sql = "SELECT
             status
         FROM jobs
         WHERE status='Active'
+          AND publication_status='published'
+          AND deleted_at IS NULL
           AND {$governmentJobCondition}
         ORDER BY id DESC
         LIMIT 6";
@@ -54,41 +58,21 @@ while($job = $result->fetch_assoc()){
 
 <hr>
 
-<p>
+<?php if (!empty($job['department'])): ?>
+<p><strong>Department:</strong> <?php echo htmlspecialchars($job['department']); ?></p>
+<?php endif; ?>
 
-<strong>Department:</strong>
+<?php if (!empty($job['qualification'])): ?>
+<p><strong>Qualification:</strong> <?php echo htmlspecialchars($job['qualification']); ?></p>
+<?php endif; ?>
 
-<?php echo htmlspecialchars($job['department']); ?>
+<?php if (!empty($job['vacancies'])): ?>
+<p><strong>Vacancies:</strong> <?php echo htmlspecialchars($job['vacancies']); ?></p>
+<?php endif; ?>
 
-</p>
-
-<p>
-
-<strong>Qualification:</strong>
-
-<?php echo htmlspecialchars($job['qualification']); ?>
-
-</p>
-
-<p>
-
-<strong>Vacancies:</strong>
-
-<?php echo htmlspecialchars($job['vacancies']); ?>
-
-</p>
-
-<p>
-
-<strong>Last Date:</strong>
-
-<?php
-echo ($job['last_date'] != "0000-00-00" && !empty($job['last_date']))
-        ? date("d M Y", strtotime($job['last_date']))
-        : "Not Available";
-?>
-
-</p>
+<?php if (!empty($job['last_date']) && $job['last_date'] !== '0000-00-00'): ?>
+<p><strong>Last Date:</strong> <?php echo date('d M Y', strtotime($job['last_date'])); ?></p>
+<?php endif; ?>
 
 <span class="badge bg-success">
 
@@ -97,7 +81,7 @@ echo ($job['last_date'] != "0000-00-00" && !empty($job['last_date']))
 </span>
 
 <a
-href="job-details.php?id=<?php echo $job['id']; ?>"
+href="<?php echo htmlspecialchars(jobPublicUrl($job, 'jobs'), ENT_QUOTES, 'UTF-8'); ?>"
 class="btn btn-primary float-end">
 
 Read More

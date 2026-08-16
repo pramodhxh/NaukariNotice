@@ -1,6 +1,17 @@
 <?php
+require_once __DIR__ . '/includes/config.php';
+
 $examMode = 'private';
 $examSlug = trim((string)($_GET['slug'] ?? ''));
+
+$requestPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+if ($examSlug !== ''
+    && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+    && preg_match('~/private-mock-test\.php$~i', $requestPath)
+    && !headers_sent()) {
+    header('Location: ' . rtrim(SITE_URL, '/') . '/private-test/' . rawurlencode($examSlug), true, 301);
+    exit;
+}
 
 ob_start();
 require __DIR__ . '/includes/mock-exam-engine.php';

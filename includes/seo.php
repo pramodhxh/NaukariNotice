@@ -54,6 +54,39 @@ if (!function_exists('seoAbsoluteUrl')) {
     }
 }
 
+if (!function_exists('seoCanonicalOrigin')) {
+    function seoCanonicalOrigin(): string
+    {
+        $configured = defined('SEO_CANONICAL_ORIGIN')
+            ? trim((string) SEO_CANONICAL_ORIGIN)
+            : '';
+
+        return $configured !== ''
+            ? rtrim($configured, '/')
+            : 'https://www.naukarinotice.in';
+    }
+}
+
+if (!function_exists('seoCanonicalUrl')) {
+    function seoCanonicalUrl($url): string
+    {
+        $absoluteUrl = seoAbsoluteUrl($url);
+        if ($absoluteUrl === '') return '';
+
+        $parts = parse_url($absoluteUrl);
+        if ($parts === false) return '';
+
+        $path = (string) ($parts['path'] ?? '/');
+        if ($path === '') $path = '/';
+
+        $canonical = seoCanonicalOrigin() . '/' . ltrim($path, '/');
+        if ($path === '/') $canonical = seoCanonicalOrigin() . '/';
+        if (!empty($parts['query'])) $canonical .= '?' . $parts['query'];
+
+        return $canonical;
+    }
+}
+
 if (!function_exists('seoCurrentUrl')) {
     function seoCurrentUrl(): string
     {
@@ -93,7 +126,7 @@ $seoDefaultImage = $seoDefaultImage
 
 $seoTitle = seoNormalizeText($seoTitle ?? $seoDefaultTitle);
 $seoDescription = seoLimitText($seoDescription ?? $seoDefaultDescription, 160);
-$seoCanonical = seoAbsoluteUrl($seoCanonical ?? seoCurrentUrl());
+$seoCanonical = seoCanonicalUrl($seoCanonical ?? seoCurrentUrl());
 $seoImage = seoAbsoluteUrl($seoImage ?? $seoDefaultImage);
 $seoRobots = trim((string) ($seoRobots ?? 'index,follow'));
 
@@ -137,7 +170,7 @@ if ($seoImage === '') $seoImage = seoAbsoluteUrl($seoDefaultImage);
 <meta name="twitter:image" content="<?php echo seoEscape($seoImage); ?>">
 
 <?php
-$siteRoot = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : '';
+$siteRoot = seoCanonicalOrigin();
 $seoSchemaGraph = [];
 
 $verifiedSocialProfiles = [
@@ -160,8 +193,8 @@ $organizationSchema = [
     'logo' => [
         '@type' => 'ImageObject',
         '@id' => $siteRoot . '/#logo',
-        'url' => seoAbsoluteUrl($seoDefaultImage),
-        'contentUrl' => seoAbsoluteUrl($seoDefaultImage)
+        'url' => seoCanonicalUrl($seoDefaultImage),
+        'contentUrl' => seoCanonicalUrl($seoDefaultImage)
     ]
 ];
 if ($verifiedSocialProfiles !== []) $organizationSchema['sameAs'] = $verifiedSocialProfiles;
@@ -194,7 +227,7 @@ if (isset($seoBreadcrumbs) && is_array($seoBreadcrumbs) && count($seoBreadcrumbs
 
     foreach ($seoBreadcrumbs as $breadcrumb) {
         $name = trim((string) ($breadcrumb['name'] ?? ''));
-        $url = seoAbsoluteUrl((string) ($breadcrumb['url'] ?? ''));
+        $url = seoCanonicalUrl((string) ($breadcrumb['url'] ?? ''));
         if ($name === '' || $url === '') continue;
 
         $breadcrumbItems[] = [

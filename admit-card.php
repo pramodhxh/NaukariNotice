@@ -1,7 +1,9 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
-$page = max(1, (int) ($_GET['page'] ?? 1));
+$rawPage = isset($_GET['page']) && is_scalar($_GET['page']) ? trim((string) $_GET['page']) : '';
+$page = max(1, (int) ($rawPage !== '' ? $rawPage : 1));
 $limit = 20;
 
 /*
@@ -44,16 +46,21 @@ $totalRow = $totalQuery ? $totalQuery->fetch_assoc() : ['total' => 0];
 $totalRecords = (int) ($totalRow['total'] ?? 0);
 $totalPages = max(1, (int) ceil($totalRecords / $limit));
 
-if ($page > $totalPages) {
-    header('Location: ' . rtrim(SITE_URL, '/') . '/admit-card.php' . ($totalPages > 1 ? '?page=' . $totalPages : ''), true, 301);
+$normalizedPage = min($page, $totalPages);
+$normalizedPageUrl = publicPageUrl('/admit-card.php', $normalizedPage);
+$pageNeedsRedirect = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)
+    !== (string) parse_url($normalizedPageUrl, PHP_URL_QUERY);
+if ($pageNeedsRedirect) {
+    header('Location: ' . $normalizedPageUrl, true, 301);
     exit;
 }
+$page = $normalizedPage;
 
 $seoTitle = $page > 1
     ? 'Government Exam Admit Cards – Page ' . $page . ' | NaukariNotice'
     : 'Government Exam Admit Cards 2026 | NaukariNotice';
 $seoDescription = 'Download the latest government exam admit cards and hall tickets, with exam dates and official download links.';
-$seoCanonical = rtrim(SITE_URL, '/') . '/admit-card.php' . ($page > 1 ? '?page=' . $page : '');
+$seoCanonical = publicPageUrl('/admit-card.php', $page);
 $seoBreadcrumbs = [
     ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
     ['name' => 'Government Exam Admit Cards', 'url' => $seoCanonical],
@@ -90,7 +97,7 @@ $stmt = $conn->prepare("
                 CASE
                     WHEN mc.slug IS NOT NULL AND mc.slug <> ''
                     THEN CONCAT('admit-card/', mc.slug)
-                    ELSE CONCAT('content-details.php?id=', mc.id)
+                    ELSE CONCAT('admit-card/content-', mc.id)
                 END
                 USING utf8mb4
             ) COLLATE utf8mb4_unicode_ci AS final_link,
@@ -138,7 +145,7 @@ $stmt = $conn->prepare("
                 0
             ) AS sort_key,
             CONVERT(
-                CONCAT('job-details.php?id=', j.id)
+                CONCAT('job/', COALESCE(NULLIF(j.slug, ''), CONCAT('job-', j.id)), '#important-links-admit-card')
                 USING utf8mb4
             ) COLLATE utf8mb4_unicode_ci AS final_link,
             CONVERT('job' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS source_type
@@ -203,26 +210,20 @@ $result = $stmt->get_result();
 
                     <br>
 
-                    <small style="color:#555;">
-
-                        <?php
-                        if (!empty($row['department'])) {
-                            echo htmlspecialchars($row['department']) . " | ";
-                        }
-                        ?>
-
-                        Published:
-                        <?php
-                        if (!empty($row['display_date']) && strtotime($row['display_date']) !== false) {
-                            echo date("d M Y", strtotime($row['display_date']));
-                        } elseif (!empty($row['display_date'])) {
-                            echo htmlspecialchars($row['display_date']);
-                        } else {
-                            echo "Not Available";
-                        }
-                        ?>
-
-                    </small>
+                    <?php
+                    $admitMeta = [];
+                    if (!empty($row['department'])) {
+                        $admitMeta[] = htmlspecialchars($row['department']);
+                    }
+                    if (!empty($row['display_date']) && strtotime($row['display_date']) !== false) {
+                        $admitMeta[] = 'Published: ' . date('d M Y', strtotime($row['display_date']));
+                    } elseif (!empty($row['display_date'])) {
+                        $admitMeta[] = 'Published: ' . htmlspecialchars($row['display_date']);
+                    }
+                    ?>
+                    <?php if ($admitMeta !== []): ?>
+                        <small style="color:#555;"><?php echo implode(' | ', $admitMeta); ?></small>
+                    <?php endif; ?>
 
                 </li>
 
@@ -246,7 +247,7 @@ $result = $stmt->get_result();
     ">
 
         <?php if ($page > 1): ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $page - 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/admit-card.php', $page - 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
@@ -261,7 +262,7 @@ $result = $stmt->get_result();
 
         <?php for ($i = 1; $i <= $totalPages; $i++): ?>
 
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $i; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/admit-card.php', $i), ENT_QUOTES, 'UTF-8'); ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
@@ -277,7 +278,7 @@ $result = $stmt->get_result();
         <?php endfor; ?>
 
         <?php if ($page < $totalPages): ?>
-            <a href="<?php echo rtrim(SITE_URL, '/'); ?>/admit-card.php?page=<?php echo $page + 1; ?>"
+            <a href="<?php echo htmlspecialchars(publicPageUrl('/admit-card.php', $page + 1), ENT_QUOTES, 'UTF-8'); ?>"
                style="
                     padding:8px 12px;
                     margin:3px;
@@ -301,4 +302,3 @@ $result = $stmt->get_result();
 </section>
 
 </div>
-

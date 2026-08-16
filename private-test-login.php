@@ -80,7 +80,7 @@ try {
     unset($_SESSION['private_test_login_error']);
     session_write_close();
 
-    header('Location: ' . rtrim(SITE_URL, '/') . '/mock-test.php?slug=' . rawurlencode((string) $test['slug']), true, 303);
+    header('Location: ' . rtrim(SITE_URL, '/') . '/private-test/' . rawurlencode((string) $test['slug']), true, 303);
     exit;
 } catch (Throwable $e) {
     error_log('Private test login failed: ' . $e->getMessage());

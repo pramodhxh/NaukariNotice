@@ -134,15 +134,7 @@ $queryError = $conn->error;
                 $linkAttributes = '';
 
                 if (($row['source_type'] ?? '') === 'cms') {
-                    if (!empty($row['slug'])) {
-                        $answerKeyUrl = rtrim(SITE_URL, '/')
-                            . '/answer-key/'
-                            . rawurlencode((string) $row['slug']);
-                    } else {
-                        $answerKeyUrl = rtrim(SITE_URL, '/')
-                            . '/content-details.php?id='
-                            . (int) $row['id'];
-                    }
+                    $answerKeyUrl = contentPublicUrl($row, 'answer_key');
                 } elseif (($row['source_type'] ?? '') === 'job') {
                     $answerKeyUrl = jobPublicUrl($row, 'answer_key');
                 } elseif (!empty($row['final_link'])) {

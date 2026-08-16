@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/db.php';
 
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: public, max-age=300, stale-while-revalidate=600');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 function mockMenuH($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -52,7 +53,7 @@ try {
                 <summary><span><i class="bi bi-folder2-open"></i><?= mockMenuH($category) ?></span><span class="mock-count"><?= count($tests) ?></span><i class="bi bi-chevron-right"></i></summary>
                 <div class="mock-test-links">
                     <?php foreach ($tests as $test): ?>
-                        <a href="<?= mockMenuH(rtrim((string) SITE_URL, '/') . '/mock-test/' . $test['slug']) ?>"><i class="bi bi-play-circle"></i><span><?= mockMenuH($test['title']) ?></span></a>
+                        <a href="<?= mockMenuH(rtrim((string) SITE_URL, '/') . '/public-test/' . rawurlencode((string) $test['slug'])) ?>"><i class="bi bi-play-circle"></i><span><?= mockMenuH($test['title']) ?></span></a>
                     <?php endforeach; ?>
                 </div>
             </details>

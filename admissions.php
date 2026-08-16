@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $seoTitle = 'Latest Admissions 2026, Forms & Dates | NaukariNotice';
 $seoDescription = 'Explore current admission notices, eligibility, important dates, application forms and official notification links.';
@@ -42,7 +43,7 @@ $result = $conn->query("
                 CASE
                     WHEN mc.slug IS NOT NULL AND mc.slug <> ''
                     THEN CONCAT('admission/', mc.slug)
-                    ELSE CONCAT('content-details.php?id=', mc.id)
+                    ELSE CONCAT('admission/content-', mc.id)
                 END
                 USING utf8mb4
             ) COLLATE utf8mb4_unicode_ci AS application_link,

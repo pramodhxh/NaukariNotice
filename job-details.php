@@ -27,6 +27,7 @@ $slug = trim((string) ($_GET['slug'] ?? ''));
 $id = isset($_GET['id']) && is_numeric($_GET['id'])
     ? (int) $_GET['id']
     : 0;
+$requestedId = $id;
 
 if ($slug === '' && $id < 1) {
     http_response_code(404);
@@ -80,8 +81,29 @@ if ($slug !== '') {
 $stmt->execute();
 $result = $stmt->get_result();
 
+/* Support the existing job-{id} fallback without allowing it to shadow a real slug. */
+if ((!$result || $result->num_rows === 0)
+    && $slug !== ''
+    && preg_match('/^job-([1-9][0-9]*)$/', $slug, $syntheticSlugMatch)) {
+    $syntheticId = (int) $syntheticSlugMatch[1];
+    $stmt = $conn->prepare("
+        SELECT jobs.*, categories.name AS category_name
+        FROM jobs
+        LEFT JOIN categories ON jobs.category_id = categories.id
+        WHERE jobs.id = ?
+        LIMIT 1
+    ");
+
+    if ($stmt) {
+        $stmt->bind_param('i', $syntheticId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+    }
+}
+
 if (!$result || $result->num_rows === 0) {
-    die('Job not found');
+    http_response_code(404);
+    exit('Job not found');
 }
 
 $job = $result->fetch_assoc();
@@ -102,10 +124,26 @@ if (!$isPreviewMode && ($publicationStatus !== 'published' || $isDeleted)) {
 $canonicalJobUrl = jobPublicUrl($job, 'jobs');
 
 /*
- * Permanently redirect legacy ID-based URLs to the final slug URL.
- * Query parameter "from" is preserved only for module button ordering.
+ * Permanently consolidate legacy PHP/ID URLs, synthetic fallbacks that now
+ * have a real slug, case variants and the retired ?from= UI parameter.
+ * Hash navigation preserves the relevant module destination without creating
+ * another server-visible/indexable URL.
  */
-if (!$isPreviewMode && $slug === '' && $id > 0 && !headers_sent()) {
+$requestPath = rawurldecode((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH));
+$canonicalPath = rawurldecode((string) parse_url($canonicalJobUrl, PHP_URL_PATH));
+$isLegacyJobEntry = (bool) preg_match('~/job-details\.php$~i', $requestPath);
+$isFriendlyJobEntry = (bool) preg_match('~/job/[^/]+/?$~i', $requestPath);
+$friendlyPathMismatch = $isFriendlyJobEntry && rtrim($requestPath, '/') !== rtrim($canonicalPath, '/');
+$hasRetiredSourceParameter = array_key_exists('from', $_GET);
+$hasPublicQueryString = trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY)) !== '';
+
+if (!$isPreviewMode
+    && !headers_sent()
+    && ($requestedId > 0
+        || $isLegacyJobEntry
+        || $friendlyPathMismatch
+        || $hasRetiredSourceParameter
+        || $hasPublicQueryString)) {
     $redirectUrl = jobPublicUrl($job, $from);
     header('Location: ' . $redirectUrl, true, 301);
     exit;
@@ -464,12 +502,11 @@ function hasDisplayValue($value): bool {
 function formatBulletText($text): void {
     $text = trim((string) ($text ?? ''));
 
-    echo '<ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">';
-
     if ($text === '') {
-        echo '<li>Not Available</li></ul>';
         return;
     }
+
+    echo '<ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">';
 
     $lines = preg_split('/\r\n|\r|\n/', $text);
 
@@ -541,17 +578,20 @@ function renderImportantDatesTable($text): void {
             || stripos($label, 'closing date') !== false;
 
         echo '<tr>';
+
+        if ($value === '') {
+            echo '<td class="important-date-label" colspan="2">' . e($label) . '</td>';
+            echo '</tr>';
+            continue;
+        }
+
         echo '<td class="important-date-label">' . e($label) . '</td>';
         echo '<td class="important-date-value">';
 
-        if ($value !== '') {
-            if ($isLastDate) {
-                echo '<strong class="last-date-highlight">' . e($value) . '</strong>';
-            } else {
-                echo '<strong>' . e($value) . '</strong>';
-            }
+        if ($isLastDate) {
+            echo '<strong class="last-date-highlight">' . e($value) . '</strong>';
         } else {
-            echo '<span class="text-muted">Not Available</span>';
+            echo '<strong>' . e($value) . '</strong>';
         }
 
         echo '</td>';
@@ -1264,16 +1304,18 @@ if (hasValue($job['short_info'])) {
 }
 ?>
 
-<div class="job-section-title"><?php echo e(trim((string)($job['age_eligibility_heading'] ?? '')) ?: '🎓 Age Limit & Eligibility'); ?></div>
-<div class="job-section-body">
-    <?php formatBulletText($job['age_limit']); ?>
+<?php if (hasValue($job['age_limit']) || hasValue($job['qualification'])) { ?>
+    <div class="job-section-title"><?php echo e(trim((string)($job['age_eligibility_heading'] ?? '')) ?: '🎓 Age Limit & Eligibility'); ?></div>
+    <div class="job-section-body">
+        <?php formatBulletText($job['age_limit']); ?>
 
-    <?php if (hasValue($job['qualification'])) { ?>
-    <ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
-        <li>Qualification : <strong><?php echo e($job['qualification']); ?></strong></li>
-    </ul>
-    <?php } ?>
-</div>
+        <?php if (hasValue($job['qualification'])) { ?>
+        <ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
+            <li>Qualification : <strong><?php echo e($job['qualification']); ?></strong></li>
+        </ul>
+        <?php } ?>
+    </div>
+<?php } ?>
 
 <?php sectionBox(trim((string)($job['application_fee_heading'] ?? '')) ?: '💰 Application Fee', $job['application_fee']); ?>
 
@@ -1289,6 +1331,23 @@ if ($importantDatesContent !== '') {
 </div>
 <?php
 } else {
+$legacyImportantDates = [
+    'start_date',
+    'last_date',
+    'exam_date',
+    'admit_card_date',
+    'result_date',
+    'interview_date',
+];
+$hasLegacyImportantDates = false;
+foreach ($legacyImportantDates as $dateField) {
+    if (hasValue($job[$dateField] ?? '')) {
+        $hasLegacyImportantDates = true;
+        break;
+    }
+}
+
+if ($hasLegacyImportantDates) {
 ?>
 <div class="job-section-title">Important Dates</div><div class="job-section-body"><ul style="margin:0;padding-left:25px;line-height:2;font-size:16px;">
 <?php if (hasValue($job['start_date'])) { ?><li>Application Begin : <strong><?php echo e($job['start_date']); ?></strong></li><?php } ?>
@@ -1298,7 +1357,10 @@ if ($importantDatesContent !== '') {
 <?php if (hasValue($job['result_date'])) { ?><li>Result Available : <strong><?php echo e($job['result_date']); ?></strong></li><?php } ?>
 <?php if (hasValue($job['interview_date'])) { ?><li>Interview Date : <strong><?php echo e($job['interview_date']); ?></strong></li><?php } ?>
 </ul></div>
-<?php } ?>
+<?php
+}
+}
+?>
 <?php
 /*
  * Show Vacancy Details only when useful vacancy information exists.
@@ -1962,7 +2024,7 @@ foreach ($linkOrder as $linkType) {
             $buttonText = 'Download Syllabus';
         }
 ?>
-<tr>
+<tr id="important-links-syllabus">
     <td class="link-label">Syllabus</td>
     <td class="link-action">
         <a href="<?php echo e($syllabusUrl); ?>"
@@ -1983,7 +2045,7 @@ foreach ($linkOrder as $linkType) {
             $buttonText = 'Download Admit Card';
         }
 ?>
-<tr>
+<tr id="important-links-admit-card">
     <td class="link-label">Admit Card</td>
     <td class="link-action">
         <a href="<?php echo e($admitCardLink); ?>"
@@ -2008,7 +2070,7 @@ foreach ($linkOrder as $linkType) {
             $buttonText = 'Download Answer Key';
         }
 ?>
-<tr>
+<tr id="important-links-answer-key">
     <td class="link-label">Answer Key</td>
     <td class="link-action">
         <a href="<?php echo e($answerKeyUrl); ?>"
@@ -2029,7 +2091,7 @@ foreach ($linkOrder as $linkType) {
             $resultLabel = 'Download Result';
         }
 ?>
-<tr>
+<tr id="important-links-result">
     <td class="link-label"><?php echo e($resultLabel); ?></td>
     <td class="link-action">
         <?php if ($resultLink1 !== '') { ?>

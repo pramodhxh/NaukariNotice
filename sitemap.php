@@ -78,17 +78,6 @@ function smLatestDatabaseDate(mysqli $conn, string $table, array $dateColumns, a
 $baseUrl = defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : 'https://www.naukarinotice.in';
 $type = strtolower(trim((string) ($_GET['type'] ?? 'index')));
 
-$manualRoutes = [
-    'result' => 'result',
-    'admit_card' => 'admit-card',
-    'answer_key' => 'answer-key',
-    'syllabus' => 'syllabus',
-    'admission' => 'admission',
-    'scholarship' => 'scholarship',
-    'scheme' => 'scheme',
-    'important_link' => 'important-link',
-];
-
 $typeMap = [
     'results' => 'result',
     'admit-cards' => 'admit_card',
@@ -133,6 +122,7 @@ if ($type === 'index') {
             ['updated_at', 'published_at', 'created_at'],
             array_values(array_filter([
                 smColumnExists($conn, 'mock_tests', 'publication_status') ? "publication_status = 'published'" : null,
+                smColumnExists($conn, 'mock_tests', 'visibility') ? "(visibility = 'public' OR visibility IS NULL OR visibility = '')" : null,
                 smColumnExists($conn, 'mock_tests', 'start_at') ? '(start_at IS NULL OR start_at <= NOW())' : null,
                 smColumnExists($conn, 'mock_tests', 'expire_at') ? '(expire_at IS NULL OR expire_at >= NOW())' : null,
             ]))
@@ -211,7 +201,7 @@ if ($type === 'jobs' && smTableExists($conn, 'jobs')) {
     foreach (['updated_at', 'published_at', 'created_at', 'post_update'] as $column) {
         if (smColumnExists($conn, 'jobs', $column)) $select[] = $column;
     }
-    $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
+    $conditions = ['id > 0'];
     if (smColumnExists($conn, 'jobs', 'publication_status')) $conditions[] = "publication_status = 'published'";
     elseif (smColumnExists($conn, 'jobs', 'status')) $conditions[] = "status = 'published'";
     if (smColumnExists($conn, 'jobs', 'deleted_at')) $conditions[] = 'deleted_at IS NULL';
@@ -240,6 +230,7 @@ if ($type === 'mock-tests') {
         $conditions = ["slug IS NOT NULL", "TRIM(slug) <> ''"];
         if (smColumnExists($conn, 'mock_tests', 'publication_status')) $conditions[] = "publication_status = 'published'";
         elseif (smColumnExists($conn, 'mock_tests', 'status')) $conditions[] = "status = 'published'";
+        if (smColumnExists($conn, 'mock_tests', 'visibility')) $conditions[] = "(visibility = 'public' OR visibility IS NULL OR visibility = '')";
         if (smColumnExists($conn, 'mock_tests', 'start_at')) $conditions[] = '(start_at IS NULL OR start_at <= NOW())';
         if (smColumnExists($conn, 'mock_tests', 'expire_at')) $conditions[] = '(expire_at IS NULL OR expire_at >= NOW())';
 
@@ -248,7 +239,7 @@ if ($type === 'mock-tests') {
         if ($result instanceof mysqli_result) {
             while ($test = $result->fetch_assoc()) {
                 $dateValue = $test['updated_at'] ?? $test['published_at'] ?? $test['created_at'] ?? '';
-                $addUrl($baseUrl . '/mock-test/' . rawurlencode((string) $test['slug']), smDate($dateValue));
+                $addUrl($baseUrl . '/public-test/' . rawurlencode((string) $test['slug']), smDate($dateValue));
             }
         }
     }
@@ -288,17 +279,15 @@ if ($contentType !== '' && smTableExists($conn, 'manual_contents')) {
     foreach (['updated_at', 'published_at', 'created_at'] as $column) {
         if (smColumnExists($conn, 'manual_contents', $column)) $select[] = $column;
     }
-    $conditions = ["content_type = '" . $conn->real_escape_string($contentType) . "'", "slug IS NOT NULL", "TRIM(slug) <> ''"];
+    $conditions = ["content_type = '" . $conn->real_escape_string($contentType) . "'"];
     if (smColumnExists($conn, 'manual_contents', 'publication_status')) $conditions[] = "publication_status = 'published'";
 
     $sql = 'SELECT ' . implode(', ', array_unique($select)) . ' FROM manual_contents WHERE ' . implode(' AND ', $conditions) . ' ORDER BY id DESC';
     $result = $conn->query($sql);
     if ($result instanceof mysqli_result) {
         while ($content = $result->fetch_assoc()) {
-            $route = $manualRoutes[$contentType] ?? '';
-            if ($route === '') continue;
             $dateValue = $content['updated_at'] ?? $content['published_at'] ?? $content['created_at'] ?? '';
-            $addUrl($baseUrl . '/' . $route . '/' . rawurlencode((string) $content['slug']), smDate($dateValue));
+            $addUrl(contentPublicUrl($content, $contentType), smDate($dateValue));
         }
     }
     smPrintUrlset($urls);

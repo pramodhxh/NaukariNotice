@@ -1,5 +1,6 @@
 <?php
 include 'includes/db.php';
+require_once __DIR__ . '/includes/url-helper.php';
 
 $seoTitle = 'Government Schemes 2026: Eligibility & Benefits | NaukariNotice';
 $seoDescription = 'Discover current government schemes, eligibility criteria, benefits, deadlines and official application links.';
@@ -99,15 +100,7 @@ $queryError = $conn->error;
                 $schemeTarget = '';
 
                 if (($row['source_type'] ?? '') === 'cms') {
-                    if (!empty($row['slug'])) {
-                        $schemeUrl = rtrim(SITE_URL, '/')
-                            . '/scheme/'
-                            . rawurlencode((string) $row['slug']);
-                    } else {
-                        $schemeUrl = rtrim(SITE_URL, '/')
-                            . '/content-details.php?id='
-                            . (int) $row['id'];
-                    }
+                    $schemeUrl = contentPublicUrl($row, 'scheme');
                 } elseif (!empty($row['scheme_link'])) {
                     $schemeUrl = (string) $row['scheme_link'];
                     $schemeTarget = ' target="_blank" rel="noopener noreferrer"';
