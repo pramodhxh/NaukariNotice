@@ -211,3 +211,34 @@
 .vacancy-public-table th > a > .vacancy-cell-list {
     color: inherit;
 }
+
+/* Add Job: custom important links belong to the Important Links & Notification block. */
+.form-section.links + .form-section.custom {
+    margin-top: -21px !important;
+    border-top: 0 !important;
+    border-radius: 0 0 15px 15px !important;
+    box-shadow: 0 10px 24px rgba(22,34,52,.075) !important;
+}
+.form-section.links + .form-section.custom > .form-section-title {
+    display: none !important;
+}
+.form-section.links + .form-section.custom > .form-section-body {
+    display: block !important;
+    padding-top: 4px !important;
+    background: linear-gradient(180deg, #ecfdf5 0, #fff 56px) !important;
+}
+.form-section.links + .form-section.custom > .form-section-body::before {
+    content: "Custom Important Links";
+    display: block;
+    margin: 0 0 12px;
+    color: #115e59;
+    font-size: 1rem;
+    font-weight: 800;
+}
+.form-section.links {
+    margin-bottom: 20px !important;
+    border-radius: 15px 15px 0 0 !important;
+}
+.form-section.links > .form-section-body {
+    padding-bottom: 10px !important;
+}
