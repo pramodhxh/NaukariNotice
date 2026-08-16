@@ -1,0 +1,92 @@
+name: Deploy Latest Jobs UI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'jobs.php'
+      - 'assets/css/jobs-news.css'
+      - '.github/workflows/deploy-latest-jobs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nn-latest-jobs-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy Latest Jobs UI to Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER || secrets.FTP_SERVER || secrets.FTP_HOST }}
+      FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME || secrets.FTP_USERNAME || secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD || secrets.FTP_PASSWORD || secrets.FTP_PASS }}
+      REMOTE_ROOT: ${{ secrets.HOSTINGER_PUBLIC_REMOTE_DIR || '/public_html' }}
+
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate Latest Jobs files
+        run: |
+          php -l jobs.php
+          test -s assets/css/jobs-news.css
+
+      - name: Require FTP credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${FTP_SERVER:-}" || { echo '::error::FTP server secret is missing'; exit 1; }
+          test -n "${FTP_USERNAME:-}" || { echo '::error::FTP username secret is missing'; exit 1; }
+          test -n "${FTP_PASSWORD:-}" || { echo '::error::FTP password secret is missing'; exit 1; }
+
+      - name: Install FTP client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload Latest Jobs files
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER="$FTP_SERVER"
+          case "$SERVER" in
+            ftp://*|ftps://*) ;;
+            *) SERVER="ftp://$SERVER" ;;
+          esac
+
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 20
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate no
+          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
+          mkdir -p "$REMOTE_ROOT/assets/css"
+          put -O "$REMOTE_ROOT" jobs.php
+          put -O "$REMOTE_ROOT/assets/css" assets/css/jobs-news.css
+          bye
+          LFTP
+
+      - name: Verify live Latest Jobs UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            page="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/jobs.php?ui_deploy=${GITHUB_SHA}-${attempt}" || true)"
+            css="$(curl -fsSL --connect-timeout 12 --max-time 35 "https://naukarinotice.in/assets/css/jobs-news.css?ui_deploy=${GITHUB_SHA}-${attempt}" || true)"
+            if printf '%s' "$page" | grep -Fq 'jobs-news-page' && printf '%s' "$css" | grep -Fq 'Latest Government Jobs'; then
+              echo 'Latest Jobs NN News-style UI verified live.'
+              exit 0
+            fi
+            echo "Waiting for live deployment (attempt $attempt/12)"
+            sleep 8
+          done
+          echo '::error::Latest Jobs live verification failed.'
+          exit 1
