@@ -70,4 +70,60 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.mobile-sticky-actions').forEach(function (bar) {
         if (!bar.querySelector('a')) bar.remove();
     });
+
+    /*
+     * Permanent Naukari Notice utility rows for every Government/Private Job.
+     * These are presentation-only defaults, so no admin/database workflow is
+     * changed and editors do not need to add them to every job manually.
+     */
+    document.querySelectorAll('.important-links-table tbody').forEach(function (tbody) {
+        function hasRow(labelText) {
+            var wanted = labelText.toLowerCase();
+            return Array.from(tbody.querySelectorAll('tr .link-label')).some(function (label) {
+                var value = label.textContent.trim().toLowerCase();
+                if (wanted === 'nn image resizer') {
+                    return value === 'nn image resizer' || value === 'image resizer';
+                }
+                return value === wanted;
+            });
+        }
+
+        function addPermanentRow(labelText, buttonText, href, buttonClass) {
+            if (hasRow(labelText)) return;
+
+            var row = document.createElement('tr');
+            var labelCell = document.createElement('td');
+            var actionCell = document.createElement('td');
+            var link = document.createElement('a');
+
+            labelCell.className = 'link-label';
+            labelCell.textContent = labelText;
+
+            actionCell.className = 'link-action';
+            link.className = 'btn ' + buttonClass + ' btn-sm';
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = buttonText;
+
+            actionCell.appendChild(link);
+            row.appendChild(labelCell);
+            row.appendChild(actionCell);
+            tbody.appendChild(row);
+        }
+
+        addPermanentRow(
+            'How to Apply',
+            'Watch Video',
+            'https://www.youtube.com/@naukarinotice',
+            'btn-danger'
+        );
+
+        addPermanentRow(
+            'NN Image Resizer',
+            'Open Tool',
+            '/image-resizer.php',
+            'btn-primary'
+        );
+    });
 });
