@@ -11,6 +11,13 @@ Options -Indexes -MultiViews
 
     RewriteRule ^staging(?:/.*)?$ - [R=410,L,NC]
 
+    # Keep one crawlable production origin. This prevents HTTP/non-www duplicates
+    # from competing with the canonical https://www.naukarinotice.in URLs.
+    RewriteCond %{HTTP_HOST} ^(?:www\.)?naukarinotice\.in$ [NC]
+    RewriteCond %{HTTPS} !=on [OR]
+    RewriteCond %{HTTP_HOST} !^www\.naukarinotice\.in$ [NC]
+    RewriteRule ^ https://www.naukarinotice.in%{REQUEST_URI} [R=301,L,NE]
+
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
     RewriteRule ^mock-tests-sitemap\.xml$ public-mock-sitemap.php [L,NC]
     RewriteRule ^(static|jobs|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
