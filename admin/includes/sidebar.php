@@ -42,10 +42,9 @@ $managementOpen = adminSidebarOpen(['/admin/media/', '/admin/activity-logs.php',
         <button class="side-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#jobsMenu" aria-expanded="<?= $jobsOpen ? 'true' : 'false' ?>"><i class="bi bi-briefcase"></i> Jobs <i class="bi bi-chevron-down ms-auto"></i></button>
         <div class="collapse side-sub<?= $jobsOpen ? ' show' : '' ?>" id="jobsMenu">
             <a class="side-link<?= adminSidebarActive('/admin/jobs/import-notification.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/import-notification.php"><i class="bi bi-file-earmark-search me-1"></i> Free Notification Import</a>
-            <a class="side-link<?= adminSidebarActive('/admin/jobs/add-job-easy.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/add-job-easy.php?job_type=government"><i class="bi bi-lightning-charge-fill me-1"></i> Add Government Job — Easy</a>
-            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job-easy.php?job_type=private"><i class="bi bi-lightning-charge-fill me-1"></i> Add Private Job — Easy</a>
-            <a class="side-link<?= adminSidebarActive('/admin/jobs/add-job.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=government"><i class="bi bi-sliders me-1"></i> Advanced Job Editor</a>
+            <a class="side-link<?= adminSidebarActive('/admin/jobs/add-job.php', $currentPath) ?>" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=government">Add Government Job</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=government">Government Jobs</a>
+            <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/add-job.php?job_type=private">Add Private Job</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?job_type=private">Private Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php">All Jobs</a>
             <a class="side-link" href="<?= SITE_URL ?>/admin/jobs/manage-jobs.php?publication_status=draft">Draft Jobs</a>
