@@ -1,0 +1,116 @@
+name: Deploy Latest Jobs UI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'jobs.php'
+      - 'assets/css/jobs-news.css'
+      - '.github/workflows/deploy-latest-jobs.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nn-latest-jobs-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy or verify Latest Jobs UI on Hostinger
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER || secrets.FTP_SERVER || secrets.FTP_HOST }}
+      FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME || secrets.FTP_USERNAME || secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD || secrets.FTP_PASSWORD || secrets.FTP_PASS }}
+      REMOTE_ROOT: ${{ secrets.HOSTINGER_PUBLIC_REMOTE_DIR || '/public_html' }}
+
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+
+      - name: Validate Latest Jobs files
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l jobs.php
+          test -s assets/css/jobs-news.css
+          grep -Fq 'jobs-news-page' jobs.php
+          grep -Fq 'jobs-news-card' jobs.php
+          grep -Fq 'Latest Government Jobs' assets/css/jobs-news.css
+
+      - name: Detect optional FTP credentials
+        id: ftp
+        shell: bash
+        run: |
+          if [ -n "${FTP_SERVER:-}" ] && [ -n "${FTP_USERNAME:-}" ] && [ -n "${FTP_PASSWORD:-}" ]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+            echo 'FTP credentials detected.'
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::FTP credentials are absent. Hostinger native Git deployment will be verified instead.'
+          fi
+
+      - name: Install secure FTP client
+        if: steps.ftp.outputs.ready == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload Latest Jobs files
+        if: steps.ftp.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER="$FTP_SERVER"
+          case "$SERVER" in
+            ftp://*|ftps://*) ;;
+            *) SERVER="ftp://$SERVER" ;;
+          esac
+
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 20
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate no
+          open -u "$FTP_USERNAME","$FTP_PASSWORD" "$SERVER"
+          mkdir -p "$REMOTE_ROOT/assets/css"
+          put -O "$REMOTE_ROOT" jobs.php
+          put -O "$REMOTE_ROOT/assets/css" assets/css/jobs-news.css
+          bye
+          LFTP
+
+      - name: Verify live Latest Jobs UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            stamp="${GITHUB_SHA}-${attempt}-$(date +%s)"
+            page="$(curl -fsSL --connect-timeout 12 --max-time 35 -A 'Mozilla/5.0 GitHubActions NaukariNotice' "https://www.naukarinotice.in/jobs.php?deploy_check=${stamp}" || true)"
+            css="$(curl -fsSL --connect-timeout 12 --max-time 35 -A 'Mozilla/5.0 GitHubActions NaukariNotice' "https://www.naukarinotice.in/assets/css/jobs-news.css?deploy_check=${stamp}" || true)"
+
+            if printf '%s' "$page" | grep -Fq 'jobs-news-page' \
+               && printf '%s' "$page" | grep -Fq 'jobs-news-card' \
+               && printf '%s' "$css" | grep -Fq 'jobs-news-card'; then
+              echo 'Latest Jobs NN News-style UI verified live.'
+              exit 0
+            fi
+
+            echo "Waiting for Hostinger deployment (attempt $attempt/18)"
+            sleep 10
+          done
+
+          echo '::error::Latest Jobs files are still not live on production.'
+          exit 1
