@@ -213,3 +213,4 @@ function jobsNewsExcerpt(array $row): string
 <?php include 'includes/footer.php'; ?>
 
 </div>
+<!-- NN_LATEST_JOBS_NATIVE_DEPLOY_20260817 -->
