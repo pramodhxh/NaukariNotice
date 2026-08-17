@@ -20,11 +20,48 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function installQuestionMedia() {
+        if (!document.getElementById('nn-question-media-style')) {
+            var style = document.createElement('style');
+            style.id = 'nn-question-media-style';
+            style.textContent = '.mt-question-media{display:block;max-width:min(100%,720px);max-height:520px;width:auto;height:auto;object-fit:contain;margin:14px 0 18px;border:1px solid #dbe4ef;border-radius:12px;background:#fff;padding:8px}.mt-review-item .mt-question-media{max-width:min(100%,560px);max-height:380px;margin:10px 0 12px}@media(max-width:767px){.mt-question-media{max-height:400px;padding:5px;border-radius:9px}}';
+            document.head.appendChild(style);
+        }
+
+        document.querySelectorAll('.mt-question h2, .mt-review-item strong').forEach(function (heading) {
+            if (heading.dataset.mediaReady === '1') return;
+            var html = heading.innerHTML;
+            var match = html.match(/\[IMG:([^|\]]+)(?:\|([^\]]*))?\]/i);
+            if (!match) return;
+
+            var source = String(match[1] || '').trim();
+            var safeData = /^data:image\/(?:webp|png|jpe?g|gif);base64,[a-z0-9+/=\s]+$/i.test(source);
+            var safeAsset = /^\/?assets\/images\/mock-tests\/[a-z0-9_./-]+$/i.test(source);
+            if (!safeData && !safeAsset) return;
+
+            heading.innerHTML = html.replace(match[0], '').replace(/(?:<br\s*\/?>\s*)+$/i, '');
+            heading.dataset.mediaReady = '1';
+
+            var image = document.createElement('img');
+            image.className = 'mt-question-media';
+            image.loading = 'lazy';
+            image.decoding = 'async';
+            image.alt = String(match[2] || 'Question figure').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+            image.src = safeAsset ? '/' + source.replace(/^\/+/, '') : source.replace(/\s+/g, '');
+            heading.insertAdjacentElement('afterend', image);
+        });
+    }
+
     keepOnlyNativeMarksheet();
-    var resultObserver = new MutationObserver(keepOnlyNativeMarksheet);
+    installQuestionMedia();
+    var resultObserver = new MutationObserver(function () {
+        keepOnlyNativeMarksheet();
+        installQuestionMedia();
+    });
     resultObserver.observe(document.documentElement, { childList: true, subtree: true });
     window.setTimeout(function () {
         keepOnlyNativeMarksheet();
+        installQuestionMedia();
         resultObserver.disconnect();
     }, 4000);
 
