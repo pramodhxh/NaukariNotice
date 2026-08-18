@@ -57,6 +57,25 @@ $isHomePage = $currentPublicPage === '' || $currentPublicPage === 'index.php';
 $isNnNewsPage = in_array($currentPublicPage, ['nn-news.php', 'nn-news-detail.php'], true);
 $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job-details.php'], true);
 $needsVacancyCss = in_array($currentPublicPage, ['job-details.php', 'content-details.php'], true);
+
+/*
+ * AdSense inventory-quality guard.
+ *
+ * Google Publisher Policies prohibit Google-served ads on screens without
+ * publisher content or with low-value/navigation-only content. Therefore the
+ * global AdSense loader is deliberately limited to substantive detail pages.
+ * Listing pages, search, tools, mock-test interactions, chess/game screens,
+ * policy pages and other utility/navigation screens remain ad-free.
+ */
+$adsenseContentPages = [
+    'job-details.php',
+    'content-details.php',
+    'nn-news-detail.php',
+];
+$adsenseAllowedPage = in_array($currentPublicPage, $adsenseContentPages, true);
+$adsenseRobotsValue = strtolower(trim((string) ($seoRobots ?? 'index,follow')));
+$adsenseAllowedPage = $adsenseAllowedPage
+    && !str_contains($adsenseRobotsValue, 'noindex');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -173,7 +192,12 @@ $needsVacancyCss = in_array($currentPublicPage, ['job-details.php', 'content-det
     <?php } ?>
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/institute-registration-menu.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
 
-    <!-- Ads are non-critical for first paint; inject after window load to avoid competing with LCP. -->
+    <?php if ($adsenseAllowedPage) { ?>
+    <!--
+        Ads are loaded only on substantive content detail pages. This prevents
+        Google ad code from being associated with navigation, tools, games,
+        test interaction screens or other low-content inventory.
+    -->
     <script>
         window.addEventListener('load', function () {
             var loadAds = function () {
@@ -192,6 +216,7 @@ $needsVacancyCss = in_array($currentPublicPage, ['job-details.php', 'content-det
             }
         }, {once: true});
     </script>
+    <?php } ?>
 
 </head>
 
