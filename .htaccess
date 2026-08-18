@@ -18,6 +18,9 @@ Options -Indexes -MultiViews
     RewriteCond %{HTTP_HOST} !^www\.naukarinotice\.in$ [NC]
     RewriteRule ^ https://www.naukarinotice.in%{REQUEST_URI} [R=301,L,NE]
 
+    # ads.txt must resolve as a plain root-level file for the AdSense crawler.
+    RewriteRule ^ads\.txt$ - [L,NC]
+
     # Remove crawlable aliases for the homepage and friendly public listings.
     RewriteCond %{THE_REQUEST} \s/+index\.php(?:[?\s]) [NC]
     RewriteRule ^index\.php$ / [R=301,L,NE]
@@ -80,6 +83,10 @@ Options -Indexes -MultiViews
     RewriteRule ^important-link/([^/]+)/?$ content-details.php?slug=$1&type=important_link [L,QSA,NC]
 </IfModule>
 
+<Files "ads.txt">
+    Require all granted
+</Files>
+
 <FilesMatch "(^\.|composer\.(json|lock)$|package(-lock)?\.json$|.*\.(env|ini|log|sql|bak|dist|sh|md)$)">
     Require all denied
 </FilesMatch>
@@ -91,6 +98,11 @@ Options -Indexes -MultiViews
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     Header always unset X-Powered-By
     Header append Vary Accept-Encoding
+
+    <Files "ads.txt">
+        Header set Content-Type "text/plain; charset=utf-8"
+        Header set Cache-Control "public, max-age=3600"
+    </Files>
 
     <FilesMatch "\.(php)$">
         Header set Cache-Control "no-cache, must-revalidate"
