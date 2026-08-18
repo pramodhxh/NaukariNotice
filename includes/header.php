@@ -36,9 +36,6 @@ $pageTitle = isset($pageTitle) && trim((string) $pageTitle) !== ''
 
 /*
  * Backward-compatible SEO bridge.
- * Several public modules were built before the central SEO engine and still
- * set $pageTitle, $metaDescription and $canonicalUrl. Map those values only
- * when the newer $seo* variables were not explicitly provided.
  */
 if (!isset($seoTitle) || trim((string) $seoTitle) === '') {
     $seoTitle = $pageTitle;
@@ -59,13 +56,43 @@ $isManualContentPage = in_array($currentPublicPage, ['content-details.php', 'job
 $needsVacancyCss = in_array($currentPublicPage, ['job-details.php', 'content-details.php'], true);
 
 /*
+ * Search-inventory quality guard.
+ *
+ * Page 2+ archives and filtered news archives largely repeat titles/excerpts
+ * already discoverable from the main category page. Keep them crawlable for
+ * link discovery, but do not ask Google to index those near-duplicate screens.
+ */
+$archiveListingPages = [
+    'jobs.php',
+    'private-jobs.php',
+    'results.php',
+    'admit-card.php',
+    'answer-keys.php',
+    'syllabus.php',
+    'admissions.php',
+    'scholarships.php',
+    'schemes.php',
+    'important-links.php',
+    'nn-news.php',
+    'mock-tests.php',
+];
+$requestedArchivePage = isset($_GET['page']) && is_scalar($_GET['page'])
+    ? max(1, (int) $_GET['page'])
+    : 1;
+$hasNewsCategoryFilter = $currentPublicPage === 'nn-news.php'
+    && isset($_GET['category'])
+    && trim((string) $_GET['category']) !== '';
+if (in_array($currentPublicPage, $archiveListingPages, true)
+    && ($requestedArchivePage > 1 || $hasNewsCategoryFilter)) {
+    $seoRobots = 'noindex,follow';
+}
+
+/*
  * AdSense inventory-quality guard.
  *
  * Google Publisher Policies prohibit Google-served ads on screens without
  * publisher content or with low-value/navigation-only content. Therefore the
  * global AdSense loader is deliberately limited to substantive detail pages.
- * Listing pages, search, tools, mock-test interactions, chess/game screens,
- * policy pages and other utility/navigation screens remain ad-free.
  */
 $adsenseContentPages = [
     'job-details.php',
@@ -82,13 +109,8 @@ $adsenseAllowedPage = $adsenseAllowedPage
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <!--
-        Ensure every relative link resolves from the website root.
-        This is required for friendly URLs such as /job/example-slug.
-    -->
     <base href="<?php echo htmlspecialchars(rtrim(SITE_URL, '/') . '/', ENT_QUOTES, 'UTF-8'); ?>">
 
     <?php require_once __DIR__ . '/seo.php'; ?>
@@ -111,7 +133,6 @@ $adsenseAllowedPage = $adsenseAllowedPage
     ?>
 
     <?php if ($analyticsAllowed) { ?>
-    <!-- Load analytics after the initial page load so it cannot compete with FCP/LCP resources. -->
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
@@ -133,18 +154,15 @@ $adsenseAllowedPage = $adsenseAllowedPage
 
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
-    <!-- Bootstrap CSS remains critical because the public layout uses Bootstrap utilities above the fold. -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
 
-    <!-- Icons are decorative; load them without blocking first paint. -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
           rel="stylesheet"
           media="print"
           onload="this.media='all'">
     <noscript><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"></noscript>
 
-    <!-- Google Font: load without blocking first paint -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect"
           href="https://fonts.gstatic.com"
@@ -155,33 +173,27 @@ $adsenseAllowedPage = $adsenseAllowedPage
           onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
-    <!-- Main Website CSS -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/style.css'), ENT_QUOTES, 'UTF-8'); ?>">
 
     <?php if ($needsVacancyCss) { ?>
-    <!-- Vacancy tables are only used on detail pages; do not block the homepage with this CSS. -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/vacancy-builder.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <?php } ?>
 
-    <!-- UI Typography and Spacing Polish -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/naukarinotice-ui-polish-v3.css'), ENT_QUOTES, 'UTF-8'); ?>">
 
-    <!-- Mobile-only NaukriNotice v3 layer -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/mobile-v3.css'), ENT_QUOTES, 'UTF-8'); ?>"
           media="(max-width: 991.98px)">
 
     <?php if ($isHomePage) { ?>
-    <!-- Current chess hero has its own scoped styles; only the homepage UX sheet is needed here. -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/home-ux.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <?php } ?>
 
     <?php if ($isHomePage || $isNnNewsPage) { ?>
-    <!-- NN News styles only where NN News cards/content are rendered -->
     <link rel="stylesheet"
           href="<?php echo htmlspecialchars(assetUrl('css/nn-news.css'), ENT_QUOTES, 'UTF-8'); ?>">
     <?php } ?>
@@ -193,11 +205,6 @@ $adsenseAllowedPage = $adsenseAllowedPage
     <script defer src="<?php echo htmlspecialchars(assetUrl('js/institute-registration-menu.js'), ENT_QUOTES, 'UTF-8'); ?>"></script>
 
     <?php if ($adsenseAllowedPage) { ?>
-    <!--
-        Ads are loaded only on substantive content detail pages. This prevents
-        Google ad code from being associated with navigation, tools, games,
-        test interaction screens or other low-content inventory.
-    -->
     <script>
         window.addEventListener('load', function () {
             var loadAds = function () {
