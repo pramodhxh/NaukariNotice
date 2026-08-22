@@ -1,10 +1,25 @@
 <?php
-$seoTitle = 'Latest Government Jobs, Results, Admit Cards & Exam Updates | NaukariNotice';
-$seoDescription = 'Find the latest government job notifications, online forms, results, admit cards, answer keys, syllabus, admissions, scholarships and government schemes.';
+$seoTitle = 'Naukari Notice – Latest Government Jobs, Results & Admit Cards';
+$seoDescription = 'Naukari Notice provides latest government job notifications, online forms, results, admit cards, answer keys, syllabus, admissions, scholarships and exam updates.';
 $seoCanonical = defined('SITE_URL')
     ? rtrim((string) SITE_URL, '/') . '/'
     : '/';
 $seoType = 'website';
+$seoAdditionalSchemas = [[
+    '@type' => 'WebPage',
+    '@id' => $seoCanonical . '#webpage',
+    'url' => $seoCanonical,
+    'name' => $seoTitle,
+    'description' => $seoDescription,
+    'isPartOf' => ['@id' => rtrim($seoCanonical, '/') . '/#website'],
+    'about' => [
+        ['@type' => 'Thing', 'name' => 'Government Jobs in India'],
+        ['@type' => 'Thing', 'name' => 'Government Exam Results'],
+        ['@type' => 'Thing', 'name' => 'Admit Cards'],
+        ['@type' => 'Thing', 'name' => 'Competitive Exam Updates']
+    ],
+    'inLanguage' => ['en-IN', 'hi-IN']
+]];
 
 include 'includes/visitor-counter.php';
 include 'includes/header.php';
