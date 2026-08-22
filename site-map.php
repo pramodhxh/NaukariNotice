@@ -19,7 +19,10 @@ $sections = [
         '/admissions.php' => 'Admissions', '/scholarships.php' => 'Scholarships', '/schemes.php' => 'Government Schemes',
         '/important-links.php' => 'Important Links', '/mock-tests' => 'Mock Tests', '/nn-news' => 'NN News',
     ],
-    'Candidate Tools' => ['/tools/image-resizer' => 'Naukari Notice Image Resizer'],
+    'Candidate Tools' => [
+        '/tools/image-resizer' => 'Naukari Notice Image Resizer',
+        '/chess/' => 'Play Chess Online - NN Chess Arena',
+    ],
     'About & Policies' => [
         '/about-us.php' => 'About Us', '/why-trust-us.php' => 'Why Trust Us', '/editorial-policy.php' => 'Editorial Policy',
         '/contact-us.php' => 'Contact Us', '/privacy-policy.php' => 'Privacy Policy', '/terms-and-conditions.php' => 'Terms and Conditions',
