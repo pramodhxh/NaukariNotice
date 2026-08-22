@@ -8,17 +8,17 @@ $nnHomeToolsBase = rtrim((string) SITE_URL, '/');
     <div class="container">
         <h2 id="nnHomeToolsTitle">Free Tools & Practice</h2>
         <nav class="nn-home-tools__grid" aria-label="Naukari Notice free tools and practice">
-            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/mock-tests', ENT_QUOTES, 'UTF-8'); ?>">
+            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/mock-tests', ENT_QUOTES, 'UTF-8'); ?>" title="Practice free online mock tests">
                 <span aria-hidden="true">📝</span>
                 <strong>Mock Tests</strong>
             </a>
-            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/tools/image-resizer', ENT_QUOTES, 'UTF-8'); ?>">
+            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/tools/image-resizer', ENT_QUOTES, 'UTF-8'); ?>" title="Free online image resizer for photos and signatures">
                 <span aria-hidden="true">🖼️</span>
-                <strong>Image Resizer</strong>
+                <strong>Image Resizer Online</strong>
             </a>
-            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/chess/', ENT_QUOTES, 'UTF-8'); ?>">
+            <a href="<?php echo htmlspecialchars($nnHomeToolsBase . '/chess/', ENT_QUOTES, 'UTF-8'); ?>" title="Play chess online free with friends">
                 <span aria-hidden="true">♟️</span>
-                <strong>Play Chess</strong>
+                <strong>Play Chess Online</strong>
             </a>
         </nav>
     </div>
