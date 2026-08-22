@@ -1,15 +1,43 @@
 <?php
 require_once 'includes/config.php';
-$pageTitle = 'Naukari Notice Image Resizer';
-$metaDescription = 'Resize, crop and compress passport photos, signatures and documents for government job application portals with the free Naukari Notice Image Resizer.';
-$canonicalUrl = rtrim(SITE_URL, '/') . '/tools/image-resizer';
+$seoTitle = 'Image Resizer Online – Resize Photo for Government Forms | Naukari Notice';
+$seoDescription = 'Free online image resizer to resize, crop and compress passport photos, signatures and documents by pixels or KB for government and exam application forms.';
+$seoCanonical = rtrim(SITE_URL, '/') . '/tools/image-resizer';
+$seoType = 'website';
+$seoBreadcrumbs = [
+    ['name' => 'Naukari Notice', 'url' => rtrim(SITE_URL, '/') . '/'],
+    ['name' => 'Image Resizer', 'url' => $seoCanonical],
+];
+$seoAdditionalSchemas = [
+    [
+        '@type' => 'WebApplication',
+        '@id' => $seoCanonical . '#app',
+        'name' => 'Naukari Notice Image Resizer',
+        'url' => $seoCanonical,
+        'applicationCategory' => 'UtilitiesApplication',
+        'operatingSystem' => 'Any',
+        'browserRequirements' => 'Requires a modern web browser with JavaScript enabled',
+        'description' => $seoDescription,
+        'isAccessibleForFree' => true,
+        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'],
+        'featureList' => ['Resize images by pixels', 'Compress JPG images by target KB', 'Crop passport photos', 'Resize signatures', 'Browser-based private image processing']
+    ],
+    [
+        '@type' => 'FAQPage',
+        '@id' => $seoCanonical . '#faq',
+        'mainEntity' => [
+            ['@type' => 'Question', 'name' => 'Is my photograph uploaded to Naukari Notice?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'No. Resizing, cropping and compression happen locally inside your browser.']],
+            ['@type' => 'Question', 'name' => 'Can the image resizer make an image 20 KB or 50 KB?', 'acceptedAnswer' => ['@type' => 'Answer', 'text' => 'For JPG output, the tool finds the best quality at or below your selected maximum whenever possible.']]
+        ]
+    ]
+];
 include 'includes/header.php';
 include 'includes/navbar.php';
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(assetUrl('css/image-resizer.css'), ENT_QUOTES, 'UTF-8') ?>">
 
 <main class="ir-page"><div class="container">
-<section class="ir-hero ir-hero-compact"><h1><i class="bi bi-aspect-ratio me-2"></i>Naukari <span style="color:#ff3b30">Notice</span> Image Resizer</h1><p>Resize, crop and compress photos, signatures and documents for government application portals.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Processed privately in your browser.</div></section>
+<section class="ir-hero ir-hero-compact"><h1><i class="bi bi-aspect-ratio me-2"></i>Free Online Image Resizer for Government Forms</h1><p>Resize image online by pixels or KB, crop passport photos and compress signatures or documents for government job and exam application forms.</p><div class="ir-privacy"><i class="bi bi-shield-check"></i> Processed privately in your browser.</div></section>
 
 <div class="ir-panel ir-panel-compact mb-3"><div class="ir-panel-head"><h2>Upload, Zoom and Resize</h2></div><div class="ir-panel-body">
 <div id="irUploadShell"><label class="ir-upload" id="irDrop"><input type="file" id="irFile" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"><i class="bi bi-cloud-arrow-up"></i><strong>Choose or drop an image</strong><small>JPG, PNG or WEBP · Maximum 25 MB</small></label></div>
@@ -32,8 +60,9 @@ include 'includes/navbar.php';
 </div>
 </div></div>
 
+<section class="my-4" aria-labelledby="irHowTitle"><h2 id="irHowTitle" class="h4 fw-bold">Resize Photos and Signatures for Online Forms</h2><p>Use this free image resizer when an application portal asks for a specific photo or signature size. Choose a preset or enter your required width, height and maximum file size, then position the image and download the resized result. Always compare the final dimensions and file size with the official recruitment or admission notification before uploading.</p><p class="mb-0">Looking for opportunities after preparing your documents? Browse <a href="<?= htmlspecialchars(rtrim(SITE_URL, '/') . '/jobs.php', ENT_QUOTES, 'UTF-8') ?>">latest government jobs</a>, practice with <a href="<?= htmlspecialchars(rtrim(SITE_URL, '/') . '/mock-tests', ENT_QUOTES, 'UTF-8') ?>">online mock tests</a>, or visit <a href="<?= htmlspecialchars(rtrim(SITE_URL, '/') . '/', ENT_QUOTES, 'UTF-8') ?>">Naukari Notice</a>.</p></section>
 <div class="d-none" aria-hidden="true"><span id="irUploadFileName">—</span><span id="irOriginalSize">—</span><span id="irOriginalDim">—</span><span id="irOutputSize">—</span><span id="irOutputDim">—</span><img id="irOriginalPreview" alt=""><img id="irOutputPreview" alt=""><div id="irPreviewHint"></div><img id="irCompareOriginal" alt=""><div id="irOriginalHint"></div><span id="irCompareOriginalSize">—</span><span id="irCompareOriginalDim">—</span></div>
-<section class="ir-faq"><h2 class="h4 fw-bold mb-3">Frequently Asked Questions</h2><div class="accordion" id="irFaq"><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq1">Is my photograph uploaded to NaukariNotice?</button></h3><div id="irFaq1" class="accordion-collapse collapse show" data-bs-parent="#irFaq"><div class="accordion-body">No. Resizing, cropping and compression happen locally inside your browser.</div></div></div><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq2">Can the tool make an image exactly 20 KB or 50 KB?</button></h3><div id="irFaq2" class="accordion-collapse collapse" data-bs-parent="#irFaq"><div class="accordion-body">For JPG output, the tool finds the best quality at or below your selected maximum whenever possible.</div></div></div></div></section>
+<section class="ir-faq"><h2 class="h4 fw-bold mb-3">Frequently Asked Questions</h2><div class="accordion" id="irFaq"><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq1">Is my photograph uploaded to Naukari Notice?</button></h3><div id="irFaq1" class="accordion-collapse collapse show" data-bs-parent="#irFaq"><div class="accordion-body">No. Resizing, cropping and compression happen locally inside your browser.</div></div></div><div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#irFaq2">Can the image resizer make an image 20 KB or 50 KB?</button></h3><div id="irFaq2" class="accordion-collapse collapse" data-bs-parent="#irFaq"><div class="accordion-body">For JPG output, the tool finds the best quality at or below your selected maximum whenever possible.</div></div></div></div></section>
 </div></main>
 <script src="<?= htmlspecialchars(assetUrl('js/image-resizer.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script>
