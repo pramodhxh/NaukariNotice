@@ -4,24 +4,21 @@ Options -Indexes -MultiViews
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # The retired staging hostname must never serve duplicate production content.
-    # 410 tells search engines that every URL on this host has been permanently removed.
+    # Retired staging content must disappear from Google's index, not redirect
+    # into production as a duplicate. Return 410 for both the old staging host
+    # and any accidentally exposed /staging path on production.
     RewriteCond %{HTTP_HOST} ^staging\.naukarinotice\.in(?::[0-9]+)?$ [NC]
     RewriteRule ^ - [G,L]
+    RewriteRule ^staging(?:/.*)?$ - [G,L,NC]
 
-    RewriteRule ^staging(?:/.*)?$ - [R=410,L,NC]
-
-    # Keep one crawlable production origin. This prevents HTTP/non-www duplicates
-    # from competing with the canonical https://www.naukarinotice.in URLs.
+    # Keep one production origin: HTTPS + WWW.
     RewriteCond %{HTTP_HOST} ^(?:www\.)?naukarinotice\.in$ [NC]
     RewriteCond %{HTTPS} !=on [OR]
     RewriteCond %{HTTP_HOST} !^www\.naukarinotice\.in$ [NC]
     RewriteRule ^ https://www.naukarinotice.in%{REQUEST_URI} [R=301,L,NE]
 
-    # ads.txt must resolve as a plain root-level file for the AdSense crawler.
     RewriteRule ^ads\.txt$ - [L,NC]
 
-    # Remove crawlable aliases for the homepage and friendly public listings.
     RewriteCond %{THE_REQUEST} \s/+index\.php(?:[?\s]) [NC]
     RewriteRule ^index\.php$ / [R=301,L,NE]
     RewriteCond %{THE_REQUEST} \s/+nn-news\.php(?:[?\s]) [NC]
@@ -29,20 +26,19 @@ Options -Indexes -MultiViews
     RewriteCond %{THE_REQUEST} \s/+site-map\.php(?:[?\s]) [NC]
     RewriteRule ^site-map\.php$ /site-map [R=301,L,NE]
 
-    # Friendly public URLs use no trailing slash (the chess landing page is the
-    # intentional exception and remains /chess/).
     RewriteRule ^((?:job|result|admit-card|answer-key|syllabus|admission|scholarship|scheme|important-link|nn-news|public-test|private-test|mock-test)/[^/]+)/$ /$1 [R=301,L,NE,NC]
     RewriteRule ^(nn-news|mock-tests|tools/image-resizer|site-map)/$ /$1 [R=301,L,NE,NC]
 
+    # Sitemap index + every child sitemap advertised by sitemap.php.
     RewriteRule ^sitemap\.xml$ sitemap.php?type=index [L,QSA,NC]
-    RewriteRule ^mock-tests-sitemap\.xml$ public-mock-sitemap.php [L,NC]
+    RewriteRule ^mock-tests-sitemap\.xml$ sitemap.php?type=mock-tests [L,QSA,NC]
+    RewriteRule ^chess-sitemap\.xml$ chess-sitemap.xml [L,NC]
     RewriteRule ^(static|jobs|nn-news|results|admit-cards|answer-keys|syllabus|admissions|scholarships|schemes|important-links)-sitemap\.xml$ sitemap.php?type=$1 [L,QSA,NC]
     RewriteRule ^google-news-sitemap\.xml$ google-news-sitemap.php [L,NC]
     RewriteRule ^image-sitemap\.xml$ image-sitemap.php [L,NC]
     RewriteRule ^rss\.xml$ rss.php [L,NC]
     RewriteRule ^site-map/?$ site-map.php [L,QSA,NC]
 
-    # Consolidate legacy PHP URLs to their public canonical paths.
     RewriteCond %{THE_REQUEST} \s/+image-resizer\.php(?:[?\s]) [NC]
     RewriteRule ^image-resizer\.php$ /tools/image-resizer [R=301,L,NE]
     RewriteCond %{THE_REQUEST} \s/+mock-tests\.php(?:[?\s]) [NC]
@@ -50,19 +46,16 @@ Options -Indexes -MultiViews
 
     RewriteRule ^tools/image-resizer/?$ image-resizer.php [L,QSA,NC]
 
-    # Public chess landing page is indexable; game/session pages keep their own rules.
     RewriteRule ^chess/index\.php$ /chess/ [R=301,L,NC]
     RewriteRule ^chess/?$ chess/public-index.php [L,QSA,NC]
 
     RewriteRule ^nn-news/?$ nn-news.php [L,QSA,NC]
     RewriteRule ^nn-news/([^/]+)/?$ nn-news-detail.php?slug=$1 [L,QSA,NC]
 
-    # Mock-test modules are deliberately isolated.
     RewriteRule ^mock-tests/?$ mock-tests.php [L,QSA,NC]
     RewriteRule ^register-institute/?$ register-institute.php [L,QSA,NC]
     RewriteRule ^public-test/([^/]+)/?$ public-mock-test.php?slug=$1 [L,QSA,NC]
     RewriteRule ^private-test/([^/]+)/?$ private-mock-test.php?slug=$1 [L,QSA,NC]
-    # Preserve old shared URLs through a strict visibility dispatcher.
     RewriteRule ^mock-test/([^/]+)/?$ mock-test.php?slug=$1 [L,QSA,NC]
 
     RewriteRule ^about\.php$ /about-us.php [R=301,L,NC]
@@ -72,7 +65,6 @@ Options -Indexes -MultiViews
     RewriteRule ^admission/content/?$ /admission/up-iti-admission-2026-government-private-college-seat-matrix [R=301,L,NC]
 
     RewriteRule ^job/([^/]+)/?$ job-details.php?slug=$1 [L,QSA,NC]
-
     RewriteRule ^result/([^/]+)/?$ content-details.php?slug=$1&type=result [L,QSA,NC]
     RewriteRule ^admit-card/([^/]+)/?$ content-details.php?slug=$1&type=admit_card [L,QSA,NC]
     RewriteRule ^answer-key/([^/]+)/?$ content-details.php?slug=$1&type=answer_key [L,QSA,NC]
