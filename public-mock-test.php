@@ -11,6 +11,12 @@ function nnPublicCandidateH($value): string
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
+function nnPublicFormatNumber($value): string
+{
+    $formatted = number_format((float) $value, 2, '.', '');
+    return rtrim(rtrim($formatted, '0'), '.');
+}
+
 $states = [
     'Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh',
     'Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana',
@@ -24,7 +30,7 @@ if ($examSlug === '') {
     exit('Public mock-test slug is required.');
 }
 
-$previewStmt = $conn->prepare("SELECT t.id,t.title,t.slug,t.description,t.duration_minutes,t.marks_per_correct,t.negative_marks,t.passing_percentage,t.language,
+$previewStmt = $conn->prepare("SELECT t.id,t.title,t.slug,t.exam_name,t.description,t.instructions,t.duration_minutes,t.marks_per_correct,t.negative_marks,t.passing_percentage,t.language,
     (SELECT COUNT(*) FROM mock_test_questions q WHERE q.test_id=t.id) AS question_count
     FROM mock_tests t
     WHERE t.slug=? AND t.publication_status='published'
@@ -114,11 +120,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['public_candidate_regi
 if (!$candidate && !$isExamSubmission) {
     $pageTitle = $publicTest['title'] . ' | Free Online Mock Test - Naukari Notice';
     $testDescription = trim((string) ($publicTest['description'] ?? ''));
+    $testExamName = trim((string) ($publicTest['exam_name'] ?? ''));
+    $testInstructions = trim(strip_tags((string) ($publicTest['instructions'] ?? '')));
     $metaDescription = $testDescription !== ''
         ? $testDescription
         : 'Practice ' . $publicTest['title'] . ' online with ' . (int) $publicTest['question_count']
             . ' questions, a ' . (int) $publicTest['duration_minutes'] . '-minute timer and an instant result.';
     $canonicalUrl = $publicTestCanonical;
+    $relatedPublicTests = [];
+    $relatedPublicStmt = $conn->prepare("SELECT t.title,t.slug,t.duration_minutes,
+        (SELECT COUNT(*) FROM mock_test_questions q WHERE q.test_id=t.id) AS question_count
+        FROM mock_tests t
+        WHERE t.id<>? AND t.publication_status='published'
+          AND (t.visibility='public' OR t.visibility IS NULL OR t.visibility='')
+          AND (t.start_at IS NULL OR t.start_at<=NOW())
+          AND (t.expire_at IS NULL OR t.expire_at>=NOW())
+          AND t.slug IS NOT NULL AND TRIM(t.slug)<>''
+        ORDER BY COALESCE(t.updated_at,t.created_at) DESC,t.id DESC
+        LIMIT 6");
+    if ($relatedPublicStmt) {
+        $relatedPublicStmt->bind_param('i', $publicTest['id']);
+        $relatedPublicStmt->execute();
+        $relatedPublicResult = $relatedPublicStmt->get_result();
+        while ($relatedPublicResult && $relatedPublicTest = $relatedPublicResult->fetch_assoc()) {
+            $relatedPublicTests[] = $relatedPublicTest;
+        }
+        $relatedPublicStmt->close();
+    }
     $seoBreadcrumbs = [
         ['name' => 'Home', 'url' => rtrim(SITE_URL, '/') . '/'],
         ['name' => 'Mock Tests', 'url' => rtrim(SITE_URL, '/') . '/mock-tests'],
@@ -129,7 +157,7 @@ if (!$candidate && !$isExamSubmission) {
     ?>
     <link rel="stylesheet" href="<?=nnPublicCandidateH(assetUrl('css/mock-tests.css'))?>">
     <style>
-    .candidate-page{padding:38px 0 55px;background:linear-gradient(135deg,#eef5ff,#f8f2ff 55%,#fff9ed);min-height:72vh}.candidate-card{max-width:920px;margin:auto;border:0;border-radius:24px;overflow:hidden;box-shadow:0 22px 65px rgba(15,23,42,.15)}.candidate-head{padding:30px 24px;text-align:center;color:#fff;background:linear-gradient(135deg,#173f8c,#245fc8 58%,#11a5bd)}.candidate-head h1{font-size:clamp(1.35rem,3vw,2rem);font-weight:800}.candidate-body{padding:28px 30px 32px}.candidate-facts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}.candidate-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #e3e8f0;border-radius:999px;background:#f8fafc;color:#172033;font-size:.82rem;font-weight:700}.candidate-form .form-control,.candidate-form .form-select{min-height:52px;border-radius:13px}.candidate-start{min-height:54px;border:0;border-radius:13px;background:linear-gradient(135deg,#1677e8,#0f9fa8);font-weight:750}.privacy-note{font-size:.8rem;color:#64748b}.required-note{font-size:.78rem;color:#64748b}.optional-note{font-size:.72rem;color:#7b8798;font-weight:600}@media(max-width:767.98px){.candidate-page{padding:18px 0 38px}.candidate-page>.container{padding-left:8px;padding-right:8px}.candidate-body{padding:20px 14px 26px}.candidate-head{padding:24px 15px}.candidate-card{border-radius:20px}}
+    .candidate-page{padding:38px 0 55px;background:linear-gradient(135deg,#eef5ff,#f8f2ff 55%,#fff9ed);min-height:72vh}.candidate-card{max-width:920px;margin:auto;border:0;border-radius:24px;overflow:hidden;box-shadow:0 22px 65px rgba(15,23,42,.15)}.candidate-head{padding:30px 24px;text-align:center;color:#fff;background:linear-gradient(135deg,#173f8c,#245fc8 58%,#11a5bd)}.candidate-head h1{font-size:clamp(1.35rem,3vw,2rem);font-weight:800}.candidate-body{padding:28px 30px 32px}.candidate-facts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:26px}.candidate-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid #e3e8f0;border-radius:999px;background:#f8fafc;color:#172033;font-size:.82rem;font-weight:700}.candidate-guide{margin-bottom:24px;padding:18px 20px;border:1px solid #dce6f2;border-radius:16px;background:#f8fbff}.candidate-guide h2{font-size:1.08rem;font-weight:800;color:#172033}.candidate-guide p{color:#536176;line-height:1.65}.candidate-rules{margin:0;padding-left:20px;color:#334155;line-height:1.7}.candidate-form .form-control,.candidate-form .form-select{min-height:52px;border-radius:13px}.candidate-start{min-height:54px;border:0;border-radius:13px;background:linear-gradient(135deg,#1677e8,#0f9fa8);font-weight:750}.candidate-related{max-width:920px;margin:22px auto 0;padding:18px 20px;border:1px solid #dce6f2;border-radius:18px;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.08)}.candidate-related h2{font-size:1.12rem;font-weight:800}.candidate-related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.candidate-related a{display:block;padding:12px 13px;border:1px solid #e2e8f0;border-radius:12px;color:#172033;text-decoration:none}.candidate-related a:hover{border-color:#7da7dc;background:#f8fbff}.candidate-related strong{display:block;font-size:.88rem;line-height:1.4}.candidate-related small{display:block;margin-top:4px;color:#64748b}.privacy-note{font-size:.8rem;color:#64748b}.required-note{font-size:.78rem;color:#64748b}.optional-note{font-size:.72rem;color:#7b8798;font-weight:600}@media(max-width:767.98px){.candidate-page{padding:18px 0 38px}.candidate-page>.container{padding-left:8px;padding-right:8px}.candidate-body{padding:20px 14px 26px}.candidate-head{padding:24px 15px}.candidate-card{border-radius:20px}.candidate-guide{padding:15px}.candidate-related{margin-left:0;margin-right:0;padding:15px}.candidate-related-grid{grid-template-columns:1fr}}
     </style>
     <main class="candidate-page"><div class="container">
         <section class="card candidate-card">
@@ -140,6 +168,7 @@ if (!$candidate && !$isExamSubmission) {
             </div>
             <div class="candidate-body">
                 <div class="candidate-facts">
+                    <?php if ($testExamName !== ''): ?><span class="candidate-chip"><i class="bi bi-book text-primary"></i><?=nnPublicCandidateH($testExamName)?></span><?php endif; ?>
                     <span class="candidate-chip"><i class="bi bi-question-circle text-primary"></i><?=(int)$publicTest['question_count']?> Questions</span>
                     <span class="candidate-chip"><i class="bi bi-clock text-primary"></i><?=(int)$publicTest['duration_minutes']?> Minutes</span>
                     <span class="candidate-chip"><i class="bi bi-award text-success"></i><?=nnPublicCandidateH($publicTest['passing_percentage'])?>% Passing</span>
@@ -151,6 +180,20 @@ if (!$candidate && !$isExamSubmission) {
                     <p class="mb-0 small text-muted"><?=nl2br(nnPublicCandidateH($testDescription))?></p>
                 </section>
                 <?php endif; ?>
+                <section class="candidate-guide" aria-labelledby="publicTestDetailsTitle">
+                    <h2 id="publicTestDetailsTitle" class="mb-2">Test details and instructions</h2>
+                    <p class="mb-2">This free practice test contains <strong><?=(int)$publicTest['question_count']?> questions</strong> and must be completed within <strong><?=(int)$publicTest['duration_minutes']?> minutes</strong>. It is available in <strong><?=nnPublicCandidateH($publicTest['language'])?></strong> and the passing score is <strong><?=nnPublicCandidateH(nnPublicFormatNumber($publicTest['passing_percentage']))?>%</strong>.</p>
+                    <?php if ($testInstructions !== ''): ?><p class="mb-2"><?=nl2br(nnPublicCandidateH($testInstructions))?></p><?php endif; ?>
+                    <ul class="candidate-rules">
+                        <li>Each correct answer carries <?=nnPublicCandidateH(nnPublicFormatNumber($publicTest['marks_per_correct']))?> mark<?=((float)$publicTest['marks_per_correct'] === 1.0) ? '' : 's'?>.</li>
+                        <?php if ((float)$publicTest['negative_marks'] > 0): ?>
+                        <li>Each incorrect answer deducts <?=nnPublicCandidateH(nnPublicFormatNumber($publicTest['negative_marks']))?> mark<?=((float)$publicTest['negative_marks'] === 1.0) ? '' : 's'?>.</li>
+                        <?php else: ?>
+                        <li>No negative marking is configured for this test.</li>
+                        <?php endif; ?>
+                        <li>Read every question carefully and submit before the timer ends. Answers are not exposed on this landing page.</li>
+                    </ul>
+                </section>
                 <?php if ($formError !== ''): ?><div class="alert alert-danger"><?=nnPublicCandidateH($formError)?></div><?php endif; ?>
                 <form method="post" class="candidate-form" novalidate>
                     <input type="hidden" name="public_candidate_register" value="1">
@@ -166,6 +209,19 @@ if (!$candidate && !$isExamSubmission) {
                 </form>
             </div>
         </section>
+        <?php if ($relatedPublicTests !== []): ?>
+        <section class="candidate-related" aria-labelledby="relatedPublicTestsTitle">
+            <h2 id="relatedPublicTestsTitle" class="mb-3">More free public mock tests</h2>
+            <div class="candidate-related-grid">
+                <?php foreach ($relatedPublicTests as $relatedPublicTest): ?>
+                <a href="<?=nnPublicCandidateH(rtrim(SITE_URL, '/') . '/public-test/' . rawurlencode((string)$relatedPublicTest['slug']))?>">
+                    <strong><?=nnPublicCandidateH($relatedPublicTest['title'])?></strong>
+                    <small><?=(int)$relatedPublicTest['question_count']?> questions · <?=(int)$relatedPublicTest['duration_minutes']?> minutes</small>
+                </a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+        <?php endif; ?>
     </div></main>
     <?php include __DIR__ . '/includes/footer.php';
     exit;
