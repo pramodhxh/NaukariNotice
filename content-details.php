@@ -87,6 +87,26 @@ $linkStmt->bind_param('i', $contentId);
 $linkStmt->execute();
 $links = $linkStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
+$relatedContents = [];
+$relatedStmt = $conn->prepare(
+    "SELECT id, title, slug, content_type
+     FROM manual_contents
+     WHERE content_type = ?
+       AND publication_status = 'published'
+       AND id <> ?
+     ORDER BY COALESCE(updated_at, published_at, created_at) DESC, id DESC
+     LIMIT 6"
+);
+if ($relatedStmt) {
+    $relatedStmt->bind_param('si', $contentType, $contentId);
+    $relatedStmt->execute();
+    $relatedResult = $relatedStmt->get_result();
+    while ($relatedResult && $relatedRow = $relatedResult->fetch_assoc()) {
+        $relatedContents[] = $relatedRow;
+    }
+    $relatedStmt->close();
+}
+
 $typeLabels = [
     'result' => 'Results', 'admit_card' => 'Admit Cards', 'answer_key' => 'Answer Keys',
     'syllabus' => 'Syllabus', 'admission' => 'Admissions', 'scholarship' => 'Scholarships',
@@ -128,8 +148,9 @@ include 'includes/header.php';
 .mc-important-links{margin-bottom:0}.mc-important-links td{vertical-align:middle}.mc-important-links .link-label{width:52%;font-weight:700;text-align:left}.mc-important-links .link-action{text-align:center}
 .mc-important-links .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:145px;min-height:34px;margin:2px;padding:7px 12px;border:0;border-radius:7px;font-size:14px;line-height:1.2;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.14);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}
 .mc-important-links .btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,0,0,.18);filter:brightness(1.03)}.mc-important-links .btn:active{transform:translateY(0);box-shadow:0 2px 5px rgba(0,0,0,.14)}.mc-important-links .btn-success{background:linear-gradient(135deg,#198754,#20a36a)}.mc-important-links .btn-primary{background:linear-gradient(135deg,#0d6efd,#2f80ff)}.mc-important-links .btn-danger{background:linear-gradient(135deg,#dc3545,#ef4d5b)}.mc-important-links .btn-warning{background:linear-gradient(135deg,#ffc107,#ffb300);color:#111!important}.mc-important-links .btn-info{background:linear-gradient(135deg,#0dcaf0,#39d3f2);color:#082f36!important}.mc-important-links .btn-dark{background:linear-gradient(135deg,#212529,#3b4147)}
+.mc-related{margin-top:22px;padding:16px 18px;border:1px solid #d9e2ec;border-radius:8px;background:#f8fafc}.mc-related h2{margin:0 0 10px;font-size:18px;color:#172033}.mc-related ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:0;padding-left:20px}.mc-related a{color:#174ea6;font-weight:650;text-decoration:none}.mc-related a:hover{text-decoration:underline;text-underline-offset:2px}
 @media(max-width:767px){.mc-title{padding:10px 12px}.mc-title h1{font-size:20px;line-height:1.28}.mc-section h3{font-size:15px}.mc-breadcrumb{gap:5px;padding:7px 9px;font-size:11px}}
-@media(max-width:575.98px){.mc-important-links td{padding:8px}.mc-important-links .link-label{width:42%;font-size:13px;line-height:1.3}.mc-important-links .link-action{width:58%}.mc-important-links .btn{width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border-radius:6px;font-size:13px}}
+@media(max-width:575.98px){.mc-important-links td{padding:8px}.mc-important-links .link-label{width:42%;font-size:13px;line-height:1.3}.mc-important-links .link-action{width:58%}.mc-important-links .btn{width:100%;min-width:0;min-height:32px;margin:0;padding:6px 8px;border-radius:6px;font-size:13px}.mc-related ul{grid-template-columns:1fr}}
 </style>
 <section class="mc-details-wrap"><div class="container">
 <nav class="mc-breadcrumb" aria-label="Breadcrumb">
@@ -257,6 +278,20 @@ foreach ($links as $link) {
 }
 ?>
 </tbody></table></div>
+<?php endif; ?>
+<?php if ($relatedContents !== []): ?>
+<section class="mc-related" aria-labelledby="relatedContentTitle">
+    <h2 id="relatedContentTitle">Related <?php echo htmlspecialchars($typeLabels[$contentType], ENT_QUOTES, 'UTF-8'); ?></h2>
+    <ul>
+        <?php foreach ($relatedContents as $relatedContent): ?>
+        <li>
+            <a href="<?php echo htmlspecialchars(contentPublicUrl($relatedContent, $contentType), ENT_QUOTES, 'UTF-8'); ?>">
+                <?php echo htmlspecialchars((string) $relatedContent['title'], ENT_QUOTES, 'UTF-8'); ?>
+            </a>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
 <?php endif; ?>
 </div></div></div></section>
 <script>

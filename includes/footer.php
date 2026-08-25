@@ -151,6 +151,10 @@ $socialItems = [
                         <i class="bi bi-chevron-right"></i> DMCA Policy
                     </a>
 
+                    <a href="<?php echo $baseUrl; ?>/site-map">
+                        <i class="bi bi-diagram-3-fill"></i> Site Map
+                    </a>
+
                     <a href="<?php echo $baseUrl; ?>/contact-us.php">
                         <i class="bi bi-chevron-right"></i> Contact Us
                     </a>

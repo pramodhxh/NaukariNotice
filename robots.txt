@@ -3,6 +3,10 @@ User-agent: *
 # Allow all public pages
 Allow: /
 
+# This script is intentionally loaded by public pages; keep the rest of
+# /includes/ blocked.
+Allow: /includes/footer-youtube-link.js
+
 # Block admin and sensitive folders
 Disallow: /admin/
 Disallow: /includes/

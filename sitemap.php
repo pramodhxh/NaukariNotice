@@ -97,7 +97,8 @@ if ($type === 'index') {
         '/answer-keys.php', '/syllabus.php', '/admissions.php', '/scholarships.php',
         '/schemes.php', '/important-links.php', '/contact-us.php', '/about-us.php',
         '/privacy-policy.php', '/disclaimer.php', '/terms-and-conditions.php',
-        '/editorial-policy.php', '/why-trust-us.php', '/dmca-policy.php', '/image-resizer.php',
+        '/editorial-policy.php', '/why-trust-us.php', '/dmca-policy.php', '/site-map.php',
+        '/image-resizer.php',
     ];
     $latestStaticTimestamp = 0;
     foreach ($staticFiles as $relativeFile) {
@@ -187,6 +188,12 @@ if ($type === 'static') {
         $file = __DIR__ . ($path === '/' ? '/index.php' : $path);
         if ($path !== '/' && !is_file($file)) continue;
         $addUrl($baseUrl . $path, is_file($file) ? date('c', filemtime($file)) : '');
+    }
+    $siteMapFile = __DIR__ . '/site-map.php';
+    if (is_file($siteMapFile)) {
+        // This human-readable sitemap also renders recent database content.
+        // Omit lastmod instead of publishing a misleading PHP file timestamp.
+        $addUrl($baseUrl . '/site-map');
     }
     $imageResizerFile = __DIR__ . '/image-resizer.php';
     if (is_file($imageResizerFile)) {
