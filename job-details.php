@@ -175,14 +175,22 @@ $seoSuffixMap = [
 
 $seoSuffix = $seoSuffixMap[$from] ?? 'Apply Online';
 
-$seoTitle = $seoJobTitle !== ''
-    ? ($isPreviewMode ? 'Preview: ' : '') . $seoJobTitle . ' ' . $seoSuffix . ' | Naukari Notice'
+$seoTitleHasSuffix = $seoJobTitle !== '' && stripos($seoJobTitle, $seoSuffix) !== false;
+$seoTitleCore = $seoJobTitle;
+if ($seoTitleCore !== '' && !$seoTitleHasSuffix) {
+    $seoTitleCore .= ' ' . $seoSuffix;
+}
+
+$seoTitle = $seoTitleCore !== ''
+    ? ($isPreviewMode ? 'Preview: ' : '') . $seoTitleCore . ' | Naukari Notice'
     : 'Government Job Details | Naukari Notice';
 
 $seoDescriptionParts = [];
 
 if ($seoJobTitle !== '') {
-    $seoDescriptionParts[] = $seoSuffix . ' for ' . $seoJobTitle . '.';
+    $seoDescriptionParts[] = $seoTitleHasSuffix
+        ? 'Check complete details for ' . $seoJobTitle . '.'
+        : $seoSuffix . ' for ' . $seoJobTitle . '.';
 }
 
 if ($seoVacancies !== '' && $seoVacancies !== '0') {
@@ -1258,9 +1266,9 @@ include 'includes/breaking-news.php';
 </div>
 
 <div style="background:#a0003d;color:#fff;padding:11px 14px;text-align:center;">
-    <div style="font-size:21px;line-height:1.35;font-weight:700;">
+    <h1 style="margin:0;font-size:21px;line-height:1.35;font-weight:700;">
         <?php echo e($job['title']); ?>
-    </div>
+    </h1>
     <?php if (hasValue($job['department'])) { ?>
     <div style="margin-top:6px;font-size:14px;font-weight:600;color:#ffe082;letter-spacing:.3px;">
         <?php echo e($job['department']); ?>

@@ -626,10 +626,10 @@ function homeBoxItemUrl(array $section, array $row): array
                 <div class="col-lg-4 col-md-6">
                     <div class="home-update-box" data-section="<?php echo homeBoxEscape($section['table']); ?>">
 
-                        <div class="home-update-box-title">
+                        <h2 class="home-update-box-title" style="margin:0;">
                             <span><?php echo homeBoxEscape($section['title']); ?></span>
                             <span class="nn-box-count"><?php echo $result ? (int) $result->num_rows : 0; ?> Updates</span>
-                        </div>
+                        </h2>
 
                         <ul class="home-update-list">
 

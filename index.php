@@ -29,6 +29,12 @@ include 'includes/header.php';
 
 <?php // include 'includes/topbar.php'; ?>
 <?php include 'includes/navbar.php'; ?>
+<header class="bg-light border-bottom py-3" aria-labelledby="nnHomePageTitle">
+    <div class="container">
+        <h1 id="nnHomePageTitle" class="h4 fw-bold mb-1">Latest Government Jobs, Results, Admit Cards &amp; Exam Updates</h1>
+        <p class="small text-muted mb-0">Find current recruitment notifications, eligibility, important dates, official links, results, syllabus and free exam-practice resources.</p>
+    </div>
+</header>
 <?php include 'includes/hero.php'; ?>
 <?php include 'includes/breaking-news.php'; ?>
 <?php include 'includes/nn-news-home.php'; ?>
